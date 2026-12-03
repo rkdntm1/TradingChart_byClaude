@@ -33,6 +33,7 @@ export interface Drawing {
   points: Point[]
   color?: string
   dashed?: boolean
+  lineWidth?: number
   /** Text memo content (type 'text'); may contain line breaks. */
   text?: string
 }
@@ -42,6 +43,8 @@ export const TEXT_PLACEHOLDER = '메모'
 
 /** Palette offered in the style bar for a selected drawing. */
 export const DRAW_COLORS = ['#4f8cff', '#e8473f', '#26a69a', '#f5b301', '#a78bfa', '#e6e8eb']
+export const DRAW_WIDTHS = [1, 1.5, 2, 3, 4]
+export const defaultDrawingWidth = (type: DrawingType) => type === 'fib' ? 1 : 1.5
 
 const DEFAULT_COLOR: Record<DrawingType, string> = {
   trend: '#4f8cff',
@@ -299,7 +302,9 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
   private drawOne(ctx: CanvasRenderingContext2D, d: Drawing, pts: XY[], width: number, selected: boolean) {
     const [a, b] = pts
     const color = colorOf(d)
-    ctx.lineWidth = selected ? 2 : 1.5
+    ctx.lineWidth = d.lineWidth !== undefined && DRAW_WIDTHS.includes(d.lineWidth)
+      ? d.lineWidth
+      : selected && d.type !== 'fib' ? 2 : defaultDrawingWidth(d.type)
     ctx.font = '11px Pretendard, "Malgun Gothic", system-ui, sans-serif'
     if (d.dashed && d.type !== 'fib') ctx.setLineDash([6, 4])
     switch (d.type) {
@@ -398,7 +403,6 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
           const y2 = levelY(FIB_LEVELS[i + 1])
           ctx.fillRect(x1, Math.min(y1, y2), x2 - x1, Math.abs(y2 - y1))
         }
-        ctx.lineWidth = 1
         FIB_LEVELS.forEach((lv, i) => {
           const y = levelY(lv)
           ctx.strokeStyle = FIB_COLORS[i]

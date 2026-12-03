@@ -31,6 +31,8 @@ import { swingPivots } from '../lib/indicators'
 import {
   colorOf,
   DRAW_COLORS,
+  DRAW_WIDTHS,
+  defaultDrawingWidth,
   DrawingsPrimitive,
   loadDrawings,
   POINTS_NEEDED,
@@ -309,7 +311,7 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
   const [, setStyleVersion] = useState(0)
   const selectedDrawing = selectedId ? primRef.current?.drawings.find((d) => d.id === selectedId) : undefined
   /** Change the selected drawing. `record: false` for keystrokes (history is taken once on focus). */
-  const updateStyle = (patch: Partial<Pick<Drawing, 'color' | 'dashed' | 'text'>>, record = true) => {
+  const updateStyle = (patch: Partial<Pick<Drawing, 'color' | 'dashed' | 'text' | 'lineWidth'>>, record = true) => {
     const prim = primRef.current!
     const d = prim.drawings.find((dr) => dr.id === prim.selectedId)
     if (!d) return
@@ -1064,6 +1066,13 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
               )}
               <span className="draw-sep-v" />
             </>
+          )}
+          {selectedDrawing.type !== 'text' && selectedDrawing.type !== 'measure' && (
+            <select className="tb-btn draw-width" aria-label="선 두께"
+              value={selectedDrawing.lineWidth ?? defaultDrawingWidth(selectedDrawing.type)}
+              onChange={(event) => updateStyle({ lineWidth: Number(event.target.value) })}>
+              {DRAW_WIDTHS.map((width) => <option key={width} value={width}>{width} px</option>)}
+            </select>
           )}
           <button className="tb-btn" onClick={deleteSelected}>
             삭제

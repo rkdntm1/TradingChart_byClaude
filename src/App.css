@@ -495,6 +495,28 @@
 .row.sel {
   background: var(--active);
 }
+.fav-grip {
+  float: left;
+  margin-right: 4px;
+  padding: 2px 3px;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: grab;
+}
+.draw-width option {
+  background: var(--panel);
+  color: var(--text);
+}
+.row-dragging {
+  opacity: 0.5;
+}
+.row-drop-before {
+  box-shadow: inset 0 2px var(--accent);
+}
+.row-drop-after {
+  box-shadow: inset 0 -2px var(--accent);
+}
 .row .name {
   min-width: 0;
 }
