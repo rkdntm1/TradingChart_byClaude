@@ -29,6 +29,7 @@ import {
 import { buildIndicator, DEFAULT_PARAMS, INDICATORS, type IndicatorGroup, type IndicatorId, type IndicatorParams } from '../lib/chartIndicators'
 import { swingPivots } from '../lib/indicators'
 import { swingResults } from '../lib/swingResults'
+import { downloadChart } from '../lib/chartCapture'
 import AnalysisDialog from './AnalysisDialog'
 import {
   colorOf,
@@ -200,6 +201,8 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
   const [precision, setPrecision] = useState(0)
   const [legend, setLegend] = useState<Legend | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [capturing, setCapturing] = useState(false)
+  const [captureFailed, setCaptureFailed] = useState(false)
 
   // Drawing tools
   const primRef = useRef<DrawingsPrimitive | null>(null)
@@ -1139,6 +1142,21 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
           </div>
         ))}
       <div className="chart-ctrls">
+        {active && <button type="button" className="ctrl-btn" disabled={status !== 'ready' || capturing}
+          data-tooltip="현재 차트를 PNG로 저장" onClick={async () => {
+            const chart = chartRef.current
+            if (!chart) return
+            setCapturing(true)
+            setCaptureFailed(false)
+            try {
+              await downloadChart(chart, market, interval)
+            } catch {
+              setCaptureFailed(true)
+            } finally {
+              setCapturing(false)
+            }
+          }}>{capturing ? '저장 중…' : '캡처'}</button>}
+        {captureFailed && <span role="status" className="ctrl-btn">캡처를 저장하지 못했습니다.</span>}
         {active && <button type="button" className="ctrl-btn" disabled={status !== 'ready'} onClick={() => {
           const bars = candlesRef.current
           if (bars.length < 2) return
