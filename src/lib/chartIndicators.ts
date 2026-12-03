@@ -1,5 +1,6 @@
 // Wires the indicator math to lightweight-charts series.
 import {
+  BaselineSeries,
   HistogramSeries,
   LineSeries,
   LineStyle,
@@ -189,8 +190,22 @@ export function buildIndicator(
     }
     case 'rsi': {
       const color = '#a78bfa'
-      const line = chart.addSeries(LineSeries, lineOpts(color, { lastValueVisible: true }), pane)
       const { length, overbought, oversold } = params.rsi
+      const band = (threshold: number, above: string, below: string) => chart.addSeries(BaselineSeries, {
+        baseValue: { type: 'price', price: threshold },
+        topFillColor1: above,
+        topFillColor2: above,
+        bottomFillColor1: below,
+        bottomFillColor2: below,
+        topLineColor: 'transparent',
+        bottomLineColor: 'transparent',
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      }, pane)
+      const upperFill = band(overbought, 'rgba(232,71,63,0.24)', 'transparent')
+      const lowerFill = band(oversold, 'transparent', 'rgba(59,116,240,0.26)')
+      const line = chart.addSeries(LineSeries, lineOpts(color, { lastValueVisible: true }), pane)
       line.createPriceLine({ price: overbought, color: 'rgba(232,71,63,0.5)', lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false })
       line.createPriceLine({ price: oversold, color: 'rgba(59,116,240,0.5)', lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false })
       let last: Series = []
@@ -198,10 +213,12 @@ export function buildIndicator(
         id,
         pane,
         title: `RSI(${length})`,
-        series: [line],
+        series: [upperFill, lowerFill, line],
         legend: [{ label: `RSI(${length})`, color }],
         render: (bars, lastOnly) => {
           last = rsi(bars.map((b) => b.close), length)
+          push(upperFill, bars, last, lastOnly)
+          push(lowerFill, bars, last, lastOnly)
           push(line, bars, last, lastOnly)
         },
         valuesAt: (i) => [{ label: 'RSI', color, value: at(last, i), kind: 'plain' }],
