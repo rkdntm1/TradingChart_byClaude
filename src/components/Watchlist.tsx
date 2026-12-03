@@ -282,7 +282,7 @@ interface RowProps {
   reorder?: {
     dragging: boolean
     drop?: 'before' | 'after'
-    start: (event: DragEvent<HTMLButtonElement>) => void
+    start: (event: DragEvent<HTMLDivElement>) => void
     end: () => void
     over: (event: DragEvent<HTMLDivElement>) => void
     finish: (event: DragEvent<HTMLDivElement>) => void
@@ -308,6 +308,7 @@ const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, on
   const cls = !ticker || ticker.change === 'EVEN' ? '' : ticker.change === 'RISE' ? 'up' : 'down'
   return (
     <div className={`row ${selected ? 'sel' : ''} ${reorder?.dragging ? 'row-dragging' : ''} ${reorder?.drop ? `row-drop-${reorder.drop}` : ''}`}
+      draggable={Boolean(reorder)} onDragStart={reorder?.start} onDragEnd={reorder?.end}
       onClick={() => onSelect(market.market)} onDragOver={reorder?.over} onDrop={reorder?.finish}>
       <button
         className={`star ${favorite ? 'on' : ''}`}
@@ -321,12 +322,11 @@ const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, on
       </button>
       <div className="name">
         {reorder && (
-          <button type="button" className="fav-grip" draggable
+          <button type="button" className="fav-grip"
             title="드래그 또는 Alt+↑/↓로 순서 변경"
             aria-label={`${market.korean_name} 순서 변경`}
             aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
             onClick={(event) => event.stopPropagation()}
-            onDragStart={reorder.start} onDragEnd={reorder.end}
             onKeyDown={(event) => {
               if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
               event.preventDefault()
