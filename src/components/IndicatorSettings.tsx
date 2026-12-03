@@ -13,6 +13,7 @@ type Draft = {
   ma: string[]
   bbLength: string
   bbMult: string
+  bbColor: string
   rsiLength: string
   rsiOver: string
   rsiUnder: string
@@ -26,6 +27,7 @@ const toDraft = (p: IndicatorParams): Draft => ({
   ma: p.ma.periods.map(String),
   bbLength: String(p.bb.length),
   bbMult: String(p.bb.mult),
+  bbColor: p.bb.color,
   rsiLength: String(p.rsi.length),
   rsiOver: String(p.rsi.overbought),
   rsiUnder: String(p.rsi.oversold),
@@ -37,7 +39,7 @@ const toDraft = (p: IndicatorParams): Draft => ({
 const fromDraft = (d: Draft): IndicatorParams =>
   normalizeParams({
     ma: { type: d.maType, periods: d.ma.map((v) => (v.trim() === '' ? 0 : Number(v))) },
-    bb: { length: Number(d.bbLength), mult: Number(d.bbMult) },
+    bb: { length: Number(d.bbLength), mult: Number(d.bbMult), color: d.bbColor },
     rsi: { length: Number(d.rsiLength), overbought: Number(d.rsiOver), oversold: Number(d.rsiUnder) },
     macd: { fast: Number(d.macdFast), slow: Number(d.macdSlow), signal: Number(d.macdSignal) },
   })
@@ -127,6 +129,8 @@ export default function IndicatorSettings({ params, onApply, onClose }: Props) {
           {num(draft.bbLength, (v) => set({ bbLength: v }), '볼린저밴드 기간')}
           <span>배수</span>
           {num(draft.bbMult, (v) => set({ bbMult: v }), '볼린저밴드 표준편차 배수', 0.1)}
+          <label>선 색상 <input type="color" aria-label="볼린저밴드 선 색상" value={draft.bbColor}
+            onChange={(event) => set({ bbColor: event.target.value })} /></label>
         </div>
       </section>
 

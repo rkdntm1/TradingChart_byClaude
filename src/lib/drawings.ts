@@ -34,12 +34,15 @@ export interface Drawing {
   color?: string
   dashed?: boolean
   lineWidth?: number
+  fontSize?: number
   /** Text memo content (type 'text'); may contain line breaks. */
   text?: string
 }
 
 /** Placeholder shown for a new or emptied memo. */
 export const TEXT_PLACEHOLDER = '메모'
+export const TEXT_SIZES = [11, 13, 16, 20, 24]
+export const DEFAULT_TEXT_SIZE = 13
 
 /** Palette offered in the style bar for a selected drawing. */
 export const DRAW_COLORS = ['#4f8cff', '#e8473f', '#26a69a', '#f5b301', '#a78bfa', '#e6e8eb']
@@ -341,8 +344,9 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
       }
       case 'text': {
         const lines = (d.text?.trim() ? d.text : TEXT_PLACEHOLDER).split('\n')
-        ctx.font = '600 13px Pretendard, "Malgun Gothic", system-ui, sans-serif'
-        const lineH = 18
+        const size = d.fontSize !== undefined && TEXT_SIZES.includes(d.fontSize) ? d.fontSize : DEFAULT_TEXT_SIZE
+        ctx.font = `600 ${size}px Pretendard, "Malgun Gothic", system-ui, sans-serif`
+        const lineH = Math.ceil(size * 1.35)
         const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 14
         const h = lines.length * lineH + 8
         const bx = a.x + 6

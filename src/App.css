@@ -508,6 +508,26 @@
   background: var(--panel);
   color: var(--text);
 }
+.analysis-dialog {
+  width: min(790px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+.analysis-dialog::backdrop { background: #0008; }
+.analysis-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.analysis-heading h2 { margin: 0; font-size: 18px; }
+.analysis-dialog p { color: var(--text-dim); font-size: 13px; }
+.analysis-dialog select { max-width: 75%; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 6px; }
+.analysis-table { overflow: auto; }
+.analysis-table table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.analysis-table th, .analysis-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+.analysis-table th:first-child, .analysis-table td:first-child { text-align: left; }
+.comparison-chart { height: clamp(220px, 44vh, 430px); }
 .row-dragging {
   opacity: 0.5;
 }

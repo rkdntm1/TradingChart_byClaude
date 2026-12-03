@@ -7,6 +7,7 @@ import { useAlerts } from './hooks/useAlerts'
 import { INDICATORS, normalizeParams, type IndicatorId, type IndicatorParams } from './lib/chartIndicators'
 import IndicatorSettings from './components/IndicatorSettings'
 import ShortcutHelp from './components/ShortcutHelp'
+import CompareChart from './components/CompareChart'
 import { intervalKey, isPlainKey, isTypingTarget } from './lib/shortcuts'
 import Watchlist from './components/Watchlist'
 import { useMarketData } from './hooks/useMarketData'
@@ -122,6 +123,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const [helpOpen, setHelpOpen] = useState(false)
+  const [compareOpen, setCompareOpen] = useState(false)
   const closeHelp = useCallback(() => setHelpOpen(false), [])
 
   // Global shortcuts: 1–9 interval, "/" search, "?" help. (Chart and Watchlist handle their own keys.)
@@ -262,6 +264,7 @@ export default function App() {
       )}
       <Toasts toasts={toasts} onDismiss={dismissToast} onOpen={setMarket} />
       {helpOpen && <ShortcutHelp onClose={closeHelp} />}
+      {compareOpen && <CompareChart key={market} market={market} markets={markets} onClose={() => setCompareOpen(false)} />}
 
       <main className="main">
         <div className="toolbar">
@@ -329,6 +332,7 @@ export default function App() {
             <option value="line">라인</option>
             <option value="heikin">하이킨아시</option>
           </select>
+          <button className="tb-btn" type="button" disabled={markets.length < 2} onClick={() => setCompareOpen(true)}>종목 비교</button>
           <button
             className="tb-btn kbd-btn"
             title="키보드 단축키 (?)"

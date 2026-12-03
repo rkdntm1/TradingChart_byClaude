@@ -28,6 +28,8 @@ import {
 } from '../lib/market'
 import { buildIndicator, DEFAULT_PARAMS, INDICATORS, type IndicatorGroup, type IndicatorId, type IndicatorParams } from '../lib/chartIndicators'
 import { swingPivots } from '../lib/indicators'
+import { swingResults } from '../lib/swingResults'
+import AnalysisDialog from './AnalysisDialog'
 import {
   colorOf,
   DRAW_COLORS,
@@ -38,6 +40,8 @@ import {
   POINTS_NEEDED,
   saveDrawings,
   TEXT_PLACEHOLDER,
+  TEXT_SIZES,
+  DEFAULT_TEXT_SIZE,
   type Drawing,
   type Point,
   type ToolId,
@@ -138,6 +142,7 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
   const onAlertAtRef = useRef(onAlertAt)
   onAlertAtRef.current = onAlertAt
   const containerRef = useRef<HTMLDivElement>(null)
+  const [validation, setValidation] = useState<{ rows: ReturnType<typeof swingResults>; first: number; last: number; count: number } | null>(null)
   const priceMenuRef = useRef<HTMLDivElement>(null)
   const [priceMenu, setPriceMenu] = useState<{ x: number; y: number; point: Point; market: string; interval: Interval } | null>(null)
   const menuOpen = priceMenu?.market === market && priceMenu.interval === interval
@@ -311,7 +316,7 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
   const [, setStyleVersion] = useState(0)
   const selectedDrawing = selectedId ? primRef.current?.drawings.find((d) => d.id === selectedId) : undefined
   /** Change the selected drawing. `record: false` for keystrokes (history is taken once on focus). */
-  const updateStyle = (patch: Partial<Pick<Drawing, 'color' | 'dashed' | 'text' | 'lineWidth'>>, record = true) => {
+  const updateStyle = (patch: Partial<Pick<Drawing, 'color' | 'dashed' | 'text' | 'lineWidth' | 'fontSize'>>, record = true) => {
     const prim = primRef.current!
     const d = prim.drawings.find((dr) => dr.id === prim.selectedId)
     if (!d) return
@@ -1074,6 +1079,13 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
               {DRAW_WIDTHS.map((width) => <option key={width} value={width}>{width} px</option>)}
             </select>
           )}
+          {selectedDrawing.type === 'text' && (
+            <select className="tb-btn draw-width" aria-label="글자 크기"
+              value={selectedDrawing.fontSize ?? DEFAULT_TEXT_SIZE}
+              onChange={(event) => updateStyle({ fontSize: Number(event.target.value) })}>
+              {TEXT_SIZES.map((size) => <option key={size} value={size}>{size} px</option>)}
+            </select>
+          )}
           <button className="tb-btn" onClick={deleteSelected}>
             삭제
           </button>
@@ -1127,6 +1139,11 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
           </div>
         ))}
       <div className="chart-ctrls">
+        {active && <button type="button" className="ctrl-btn" disabled={status !== 'ready'} onClick={() => {
+          const bars = candlesRef.current
+          if (bars.length < 2) return
+          setValidation({ rows: swingResults(bars), first: bars[0].time, last: bars[bars.length - 2].time, count: bars.length - 1 })
+        }}>신호 검증</button>}
         {awayFromLatest && (
           <button
             className="ctrl-btn latest"
@@ -1150,6 +1167,20 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
       </div>
       {status === 'loading' && <div className="chart-overlay">불러오는 중…</div>}
       {status === 'error' && <div className="chart-overlay">시세를 불러오지 못했습니다</div>}
+      {validation && <AnalysisDialog title="고점·저점 신호 검증" onClose={() => setValidation(null)}>
+        <p>{market} · {interval} · 마감 {validation.count}봉 · {new Date(validation.first * 1000).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })} ~ {new Date(validation.last * 1000).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })}</p>
+        <p>확인 직후 첫 봉의 시가부터 5·10·20번째 봉 마감까지의 등락률입니다. 고점은 하락, 저점은 상승을 방향 일치로 셉니다.</p>
+        <div className="analysis-table"><table>
+          <thead><tr><th>기준</th><th>후보</th><th>기간</th><th>집계 / 전체</th><th>방향 일치</th><th>등락률 중앙값</th></tr></thead>
+          <tbody>{validation.rows.map((row) => <tr key={String(row.filtered) + row.side + row.horizon}>
+            <td>{row.filtered ? '가격·RSI·거래량' : '가격만'}</td><td>{row.side === 'high' ? '고점' : '저점'}</td>
+            <td>{row.horizon}봉</td><td>{row.count} / {row.signals}</td>
+            <td>{row.count ? `${(100 * row.matches / row.count).toFixed(1)}% (${row.matches}/${row.count})` : '—'}</td>
+            <td>{row.median === null ? '—' : `${row.median.toFixed(2)}%`}</td>
+          </tr>)}</tbody>
+        </table></div>
+        <p>현재 불러온 봉의 과거 결과입니다. 기간이 끝나지 않은 신호와 아직 열린 봉은 집계에서 제외하며, 수수료는 반영하지 않습니다.</p>
+      </AnalysisDialog>}
       <div ref={containerRef} className="chart" onContextMenu={(event) => {
         const chart = chartRef.current
         const series = candleRef.current

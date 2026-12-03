@@ -6,8 +6,10 @@ export type Series = (number | null)[]
 type PriceBar = { high: number; low: number; close: number; volume: number }
 
 /** Require a clear local extreme, a two-sided move, and a confirming close. */
-export function swingPivots(bars: readonly PriceBar[]) {
-  const window = 5
+export const SWING_CONFIRM_BARS = 5
+
+export function swingPivots(bars: readonly PriceBar[], useFilters = true) {
+  const window = SWING_CONFIRM_BARS
   const ranges = bars.map((bar, i) => {
     const previous = bars[i - 1]?.close ?? bar.close
     return Math.max(bar.high, previous) - Math.min(bar.low, previous)
@@ -23,19 +25,20 @@ export function swingPivots(bars: readonly PriceBar[]) {
     const averageVolume = averageVolumes[i - 1]
     const pivotRsi = momentum[i]
     const confirmingRsi = momentum[i + window]
-    if (averageRange === null || averageRange <= 0 || averageVolume === null || averageVolume <= 0 ||
-      pivotRsi === null || confirmingRsi === null) continue
+    if (averageRange === null || averageRange <= 0) continue
     const peakVolume = Math.max(pivot.volume, bars[i + 1].volume, bars[i + 2].volume)
-    if (peakVolume < 1.25 * averageVolume) continue
+    if (useFilters && (averageVolume === null || averageVolume <= 0 || peakVolume < 1.25 * averageVolume)) continue
     const threshold = 1.5 * averageRange
     const confirmingClose = bars[i + window].close
     const sides = [bars.slice(i - window, i), bars.slice(i + 1, i + window + 1)]
-    if (pivotRsi >= 60 && pivotRsi - confirmingRsi >= 5 && pivot.high - confirmingClose >= averageRange &&
+    if ((!useFilters || (pivotRsi !== null && confirmingRsi !== null && pivotRsi >= 60 && pivotRsi - confirmingRsi >= 5)) &&
+      pivot.high - confirmingClose >= averageRange &&
       sides.every((side) => side.every((bar) => bar.high < pivot.high) &&
       side.some((bar) => pivot.high - bar.low >= threshold))) {
       pivots.push({ index: i, side: 'high' })
     }
-    if (pivotRsi <= 40 && confirmingRsi - pivotRsi >= 5 && confirmingClose - pivot.low >= averageRange &&
+    if ((!useFilters || (pivotRsi !== null && confirmingRsi !== null && pivotRsi <= 40 && confirmingRsi - pivotRsi >= 5)) &&
+      confirmingClose - pivot.low >= averageRange &&
       sides.every((side) => side.every((bar) => bar.low > pivot.low) &&
       side.some((bar) => bar.high - pivot.low >= threshold))) {
       pivots.push({ index: i, side: 'low' })

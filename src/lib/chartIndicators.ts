@@ -24,14 +24,14 @@ export const INDICATORS: { id: IndicatorId; label: string; pane: 'overlay' | 'se
 
 export interface IndicatorParams {
   ma: { type: 'sma' | 'ema'; periods: number[] } // 0 = line hidden
-  bb: { length: number; mult: number }
+  bb: { length: number; mult: number; color: string }
   rsi: { length: number; overbought: number; oversold: number }
   macd: { fast: number; slow: number; signal: number }
 }
 
 export const DEFAULT_PARAMS: IndicatorParams = {
   ma: { type: 'sma', periods: [5, 20, 60, 120, 200] },
-  bb: { length: 20, mult: 2 },
+  bb: { length: 20, mult: 2, color: '#4f8cff' },
   rsi: { length: 14, overbought: 70, oversold: 30 },
   macd: { fast: 12, slow: 26, signal: 9 },
 }
@@ -59,6 +59,7 @@ export function normalizeParams(raw: unknown): IndicatorParams {
     bb: {
       length: clampInt(r.bb?.length, 2, 200, d.bb.length),
       mult: Math.min(5, Math.max(0.5, Math.round(Number(r.bb?.mult ?? d.bb.mult) * 10) / 10 || d.bb.mult)),
+      color: typeof r.bb?.color === 'string' && /^#[0-9a-f]{6}$/i.test(r.bb.color) ? r.bb.color : d.bb.color,
     },
     rsi: {
       length: clampInt(r.rsi?.length, 2, 100, d.rsi.length),
@@ -162,7 +163,7 @@ export function buildIndicator(
       }
     }
     case 'bb': {
-      const color = '#4f8cff'
+      const color = params.bb.color
       const upper = chart.addSeries(LineSeries, lineOpts(color, { priceFormat }), pane)
       const mid = chart.addSeries(LineSeries, lineOpts(color, { priceFormat, lineStyle: LineStyle.Dashed }), pane)
       const lower = chart.addSeries(LineSeries, lineOpts(color, { priceFormat }), pane)
