@@ -127,7 +127,7 @@ export default function DrawingToolbar({
         <button
           key={t.id}
           className={`draw-btn ${tool === t.id ? 'on' : ''}`}
-          title={toolKey(t.id) ? `${t.label} (${toolKey(t.id)})` : t.label}
+          data-tooltip={toolKey(t.id) ? `${t.label} (${toolKey(t.id)})` : t.label}
           aria-label={t.label}
           onClick={() => onTool(t.id)}
         >
@@ -137,7 +137,7 @@ export default function DrawingToolbar({
       <span className="draw-sep" />
       <button
         className={`draw-btn ${magnet ? 'on' : ''}`}
-        title={magnet ? '자석 켜짐: 시가·고가·저가·종가에 붙음 (G)' : '자석 꺼짐 (G)'}
+        data-tooltip={magnet ? '자석 켜짐: 시가·고가·저가·종가에 붙음 (G)' : '자석 꺼짐 (G)'}
         aria-label="자석 모드"
         aria-pressed={magnet}
         onClick={onToggleMagnet}
@@ -149,16 +149,16 @@ export default function DrawingToolbar({
           </>,
         )}
       </button>
-      <button className="draw-btn" title="실행취소 (Ctrl+Z)" aria-label="실행취소" disabled={!canUndo} onClick={onUndo}>
+      <button className="draw-btn" data-tooltip="실행취소 (Ctrl+Z)" aria-label="실행취소" disabled={!canUndo} onClick={onUndo}>
         {icon(<path d="M6.5 5.5 3.5 8.5l3 3M3.5 8.5h7a4 4 0 0 1 0 8h-2" />)}
       </button>
-      <button className="draw-btn" title="다시실행 (Ctrl+Y)" aria-label="다시실행" disabled={!canRedo} onClick={onRedo}>
+      <button className="draw-btn" data-tooltip="다시실행 (Ctrl+Y)" aria-label="다시실행" disabled={!canRedo} onClick={onRedo}>
         {icon(<path d="M11.5 5.5l3 3-3 3M14.5 8.5h-7a4 4 0 0 0 0 8h2" />)}
       </button>
-      <button className="draw-btn" title="선택한 드로잉 삭제 (Delete)" aria-label="선택한 드로잉 삭제" disabled={!canDelete} onClick={onDelete}>
+      <button className="draw-btn" data-tooltip="선택한 드로잉 삭제 (Delete)" aria-label="선택한 드로잉 삭제" disabled={!canDelete} onClick={onDelete}>
         {icon(<path d="M4.5 4.5l9 9M13.5 4.5l-9 9" />)}
       </button>
-      <button className="draw-btn" title="모든 드로잉 삭제" aria-label="모든 드로잉 삭제" disabled={!canClear} onClick={onClear}>
+      <button className="draw-btn" data-tooltip="모든 드로잉 삭제" aria-label="모든 드로잉 삭제" disabled={!canClear} onClick={onClear}>
         {icon(
           <>
             <path d="M3 5h12M7 5V3.5h4V5M5 5l.8 10h6.4L13 5" />

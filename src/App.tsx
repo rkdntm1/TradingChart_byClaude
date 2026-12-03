@@ -8,6 +8,7 @@ import { INDICATORS, normalizeParams, type IndicatorId, type IndicatorParams } f
 import IndicatorSettings from './components/IndicatorSettings'
 import ShortcutHelp from './components/ShortcutHelp'
 import CompareChart from './components/CompareChart'
+import Tooltips from './components/Tooltips'
 import { intervalKey, isPlainKey, isTypingTarget } from './lib/shortcuts'
 import Watchlist from './components/Watchlist'
 import { useMarketData } from './hooks/useMarketData'
@@ -263,6 +264,7 @@ export default function App() {
         />
       )}
       <Toasts toasts={toasts} onDismiss={dismissToast} onOpen={setMarket} />
+      <Tooltips />
       {helpOpen && <ShortcutHelp onClose={closeHelp} />}
       {compareOpen && <CompareChart key={market} market={market} markets={markets} onClose={() => setCompareOpen(false)} />}
 
@@ -272,7 +274,7 @@ export default function App() {
             <button
               key={iv.id}
               className={`tb-btn ${iv.id === interval ? 'on' : ''}`}
-              title={intervalKey(i) ? `${iv.label} (${intervalKey(i)})` : iv.label}
+              data-tooltip={intervalKey(i) ? `${iv.label} (${intervalKey(i)})` : iv.label}
               onClick={() => setInterval(iv.id)}
             >
               {iv.label}
@@ -291,7 +293,7 @@ export default function App() {
           <button
             className={`tb-btn ${showSwings === 'on' ? 'on' : ''}`}
             aria-pressed={showSwings === 'on'}
-            title="가격 변동폭·RSI·거래량으로 선별한 고점·저점 후보 (이후 5봉 마감 시 표시)"
+            data-tooltip="가격 변동폭·RSI·거래량으로 선별한 고점·저점 후보 (이후 5봉 마감 시 표시)"
             onClick={() => setShowSwings(showSwings === 'on' ? 'off' : 'on')}
           >
             고점·저점
@@ -299,7 +301,7 @@ export default function App() {
           <button
             className={`tb-btn ${settingsOpen ? 'on' : ''}`}
             data-settings-toggle
-            title="지표 기간 설정"
+            data-tooltip="지표 설정"
             aria-label="지표 설정"
             onClick={() => setSettingsOpen((o) => !o)}
           >
@@ -313,7 +315,7 @@ export default function App() {
               <button
                 key={l.id}
                 className={`tb-btn layout-btn ${layout === l.id ? 'on' : ''}`}
-                title={l.label}
+                data-tooltip={l.label}
                 aria-label={l.label}
                 aria-pressed={layout === l.id}
                 onClick={() => setLayout(l.id)}
@@ -335,7 +337,7 @@ export default function App() {
           <button className="tb-btn" type="button" disabled={markets.length < 2} onClick={() => setCompareOpen(true)}>종목 비교</button>
           <button
             className="tb-btn kbd-btn"
-            title="키보드 단축키 (?)"
+            data-tooltip="키보드 단축키 (?)"
             aria-label="키보드 단축키"
             onClick={() => setHelpOpen(true)}
           >

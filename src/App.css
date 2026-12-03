@@ -149,6 +149,19 @@
   color: var(--accent);
   font-weight: 600;
 }
+.tool-tooltip {
+  position: fixed;
+  z-index: 200;
+  max-width: min(300px, calc(100vw - 12px));
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+  pointer-events: none;
+  box-shadow: 0 3px 12px #0003;
+}
 
 .chart-price-menu {
   position: fixed;

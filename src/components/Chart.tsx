@@ -1147,7 +1147,7 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
         {awayFromLatest && (
           <button
             className="ctrl-btn latest"
-            title="최신 봉으로 이동"
+            data-tooltip="최신 봉으로 이동"
             onClick={() => chartRef.current?.timeScale().scrollToRealTime()}
           >
             최신 ⇥
@@ -1157,7 +1157,7 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
           <button
             key={m}
             className={`ctrl-btn ${scaleMode === m ? 'on' : ''}`}
-            title={m === 'log' ? '로그 스케일 (L)' : '퍼센트 스케일 (화면 첫 봉 기준)'}
+            data-tooltip={m === 'log' ? '로그 스케일 (L)' : '퍼센트 스케일 (화면 첫 봉 기준)'}
             aria-pressed={scaleMode === m}
             onClick={() => setScaleMode((cur) => (cur === m ? 'normal' : m))}
           >
