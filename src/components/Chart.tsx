@@ -3,6 +3,7 @@ import {
   createChart,
   CandlestickSeries,
   HistogramSeries,
+  LineSeries,
   ColorType,
   CrosshairMode,
   LineStyle,
@@ -49,6 +50,13 @@ export const UP = '#e8473f'
 export const DOWN = '#3b74f0'
 
 const toTime = (utcSec: number) => (utcSec + KST_OFFSET) as UTCTimestamp
+export type ChartKind = 'candles' | 'line' | 'heikin'
+
+function heikinAshi(bar: Candle, previous?: Candle): Candle {
+  const close = (bar.open + bar.high + bar.low + bar.close) / 4
+  const open = previous ? (previous.open + previous.close) / 2 : (bar.open + bar.close) / 2
+  return { ...bar, open, close, high: Math.max(bar.high, open, close), low: Math.min(bar.low, open, close) }
+}
 
 interface Props {
   market: string
@@ -62,6 +70,8 @@ interface Props {
   indicatorParams?: IndicatorParams
   /** In a multi-chart layout, only the active chart reacts to keyboard shortcuts. */
   active?: boolean
+  sync?: EventTarget
+  kind: ChartKind
   /** Called when the user places an alert with the chart's alert tool. */
   onAlertAt: (price: number) => void
 }
@@ -110,7 +120,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, alertPrices, onAlertAt, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true }: Props) {
+export default function Chart({ market, interval, indicators, alertPrices, onAlertAt, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   const activeRef = useRef(active)
   activeRef.current = active
   /** Identifies this chart in drawing-change events, so it ignores its own. */
@@ -120,6 +130,7 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const candleRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const lineRef = useRef<ISeriesApi<'Line'> | null>(null)
   const volumeRef = useRef<ISeriesApi<'Histogram'> | null>(null)
   const candlesRef = useRef<Candle[]>([])
   const groupsRef = useRef<IndicatorGroup[]>([])
@@ -267,6 +278,7 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
       wickDownColor: DOWN,
     })
     candles.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.22 } })
+    lineRef.current = chart.addSeries(LineSeries, { color: '#4f8cff', lineWidth: 2 })
     const volume = chart.addSeries(HistogramSeries, {
       priceScaleId: 'vol',
       priceFormat: { type: 'volume' },
@@ -464,6 +476,64 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
     }
   }, [])
 
+  useEffect(() => {
+    const chart = chartRef.current
+    const series = candleRef.current
+    if (!sync || !chart || !series) return
+    const scale = chart.timeScale()
+    const crosshair = (event: Event) => {
+      const { source, time } = (event as CustomEvent<{ source: IChartApi; time?: UTCTimestamp }>).detail
+      if (source === chart) return
+      const bars = candlesRef.current
+      const utc = time === undefined ? NaN : time - KST_OFFSET
+      let low = 0
+      let high = bars.length
+      while (low < high) {
+        const mid = (low + high) >>> 1
+        if (bars[mid].time <= utc) low = mid + 1
+        else high = mid
+      }
+      const bar = bars[low - 1]
+      if (bar && utc >= bar.time && utc < bar.time + INTERVAL_SEC[interval]) {
+        chart.setCrosshairPosition(bar.close, toTime(bar.time), series)
+        setLegend(legendAt(bars, low - 1))
+      } else {
+        chart.clearCrosshairPosition()
+        if (bars.length) setLegend(legendAt(bars, bars.length - 1))
+      }
+      hoveringRef.current = !!bar && utc >= bar.time && utc < bar.time + INTERVAL_SEC[interval]
+    }
+    const rangeChanged = () => {
+      const range = scale.getVisibleRange()
+      if (active && range) sync.dispatchEvent(new CustomEvent('range', { detail: range }))
+    }
+    const receiveRange = (event: Event) => {
+      const range = (event as CustomEvent<NonNullable<ReturnType<typeof scale.getVisibleRange>>>).detail
+      if (!active && candlesRef.current.length && range.from < range.to) scale.setVisibleRange(range)
+    }
+    const sendCrosshair = (param: { time?: unknown; sourceEvent?: unknown }) => {
+      if (param.sourceEvent) sync.dispatchEvent(new CustomEvent('crosshair', {
+        detail: { source: chart, time: typeof param.time === 'number' ? param.time : undefined },
+      }))
+    }
+    const el = chart.chartElement()
+    const clearCrosshair = () => sync.dispatchEvent(new CustomEvent('crosshair', { detail: { source: chart } }))
+    el.addEventListener('pointerleave', clearCrosshair)
+    chart.subscribeCrosshairMove(sendCrosshair)
+    scale.subscribeVisibleTimeRangeChange(rangeChanged)
+    sync.addEventListener('crosshair', crosshair)
+    sync.addEventListener('range', receiveRange)
+    return () => {
+      el.removeEventListener('pointerleave', clearCrosshair)
+      if (chartRef.current === chart) {
+        chart.unsubscribeCrosshairMove(sendCrosshair)
+        scale.unsubscribeVisibleTimeRangeChange(rangeChanged)
+      }
+      sync.removeEventListener('crosshair', crosshair)
+      sync.removeEventListener('range', receiveRange)
+    }
+  }, [active, interval, sync])
+
   // Price scale: normal / logarithmic / percentage.
   useEffect(() => {
     candleRef.current?.priceScale().applyOptions({ mode: SCALE_MODE[scaleMode] })
@@ -597,14 +667,21 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
     built.forEach((g) => g.render(candlesRef.current, false))
   }, [indicators, precision, indicatorParams])
 
-  // Load data + live updates whenever the market or interval changes.
+  // Load data and render the selected chart type.
   useEffect(() => {
     const chart = chartRef.current!
     const candleSeries = candleRef.current!
+    const lineSeries = lineRef.current!
     const volumeSeries = volumeRef.current!
     let cancelled = false
     let loadingMore = false
     let reachedStart = false
+    let displayed: Candle[] = []
+    const lineMode = kind === 'line'
+    candleSeries.applyOptions({
+      upColor: lineMode ? 'transparent' : UP, downColor: lineMode ? 'transparent' : DOWN,
+      borderVisible: !lineMode, wickVisible: !lineMode, priceLineVisible: !lineMode, lastValueVisible: !lineMode,
+    })
 
     const volBar = (c: Candle) => ({
       time: toTime(c.time),
@@ -615,7 +692,12 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
 
     const renderAll = () => {
       const bars = candlesRef.current
-      candleSeries.setData(bars.map(ohlcBar))
+      displayed = []
+      if (kind === 'heikin') {
+        for (const bar of bars) displayed.push(heikinAshi(bar, displayed.at(-1)))
+      }
+      candleSeries.setData((kind === 'heikin' ? displayed : bars).map(ohlcBar))
+      lineSeries.setData(lineMode ? bars.map((bar) => ({ time: toTime(bar.time), value: bar.close })) : [])
       volumeSeries.setData(bars.map(volBar))
       groupsRef.current.forEach((g) => g.render(bars, false))
     }
@@ -627,9 +709,16 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
       frame = 0
       const bars = candlesRef.current
       const last = bars[bars.length - 1]
-      candleSeries.update(ohlcBar(last))
-      volumeSeries.update(volBar(last))
-      groupsRef.current.forEach((g) => g.render(bars, !newBar))
+      if (newBar && kind === 'heikin') {
+        renderAll()
+      } else {
+        const index = bars.length - 1
+        if (kind === 'heikin') displayed[index] = heikinAshi(last, displayed[index - 1])
+        candleSeries.update(ohlcBar(kind === 'heikin' ? displayed[index] : last))
+        if (lineMode) lineSeries.update({ time: toTime(last.time), value: last.close })
+        volumeSeries.update(volBar(last))
+        groupsRef.current.forEach((g) => g.render(bars, !newBar))
+      }
       newBar = false
       // Keep the OHLC legend on the live candle unless the user is hovering another bar.
       if (!hoveringRef.current) setLegend(legendAt(bars, bars.length - 1))
@@ -653,6 +742,7 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
         candleSeries.applyOptions({
           priceFormat: { type: 'price', precision, minMove: 1 / 10 ** precision },
         })
+        lineSeries.applyOptions({ priceFormat: { type: 'price', precision, minMove: 1 / 10 ** precision } })
         setPrecision(precision)
         renderAll()
         chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - 120), to: bars.length + 6 })
@@ -742,7 +832,7 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
       unsubscribe()
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange)
     }
-  }, [market, interval])
+  }, [market, interval, kind])
 
   const bar = legend?.bar
   const up = bar ? bar.close >= bar.open : true

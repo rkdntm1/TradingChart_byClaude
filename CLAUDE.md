@@ -67,7 +67,8 @@ worker/src/index.js       Alpaca relay: /snapshots /bars /assets /health (origin
 ## Conventions
 
 - Workflow the user expects: implement → `npx tsc -b` → verify in the browser
-  (dev server, then the live site after deploy) → commit + push per feature →
+  on the dev server → commit + push per feature → wait for GitHub Pages to
+  deploy the pushed commit → verify the feature on the live site →
   update the Obsidian notes in `D:\obsidian_doc\TradingChart_byClaude\`
   (feature note, `07 구축 과정` timeline/step, `00 프로젝트 개요` checklist) and README.
 - Commit messages end with `Co-Authored-By: Claude …` (see session instructions).

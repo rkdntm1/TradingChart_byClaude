@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import AlertPanel from './components/AlertPanel'
-import Chart from './components/Chart'
+import Chart, { type ChartKind } from './components/Chart'
 import ChartErrorBoundary from './components/ChartErrorBoundary'
 import Toasts from './components/Toasts'
 import { useAlerts } from './hooks/useAlerts'
@@ -74,6 +74,9 @@ export default function App() {
   // Up to four charts; the active one is what the header, market list, toolbar and shortcuts control.
   const { layout, setLayout, count, cells, activeIndex, setActive, market, interval, setMarket, setInterval } =
     useChartLayout()
+  const [syncCharts, setSyncCharts] = usePersisted<'on' | 'off'>('chartview:sync', 'off')
+  const [chartKind, setChartKind] = usePersisted<ChartKind>('chartview:kind', 'candles')
+  const [chartSync] = useState(() => new EventTarget())
   // Phones: only the active chart is mounted (no hidden charts holding data connections).
   const narrow = useNarrow()
   const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi')
@@ -307,6 +310,16 @@ export default function App() {
               </button>
             ))}
           </span>
+          {count > 1 && !narrow && (
+            <button className={`tb-btn ${syncCharts === 'on' ? 'on' : ''}`} aria-pressed={syncCharts === 'on'} onClick={() => setSyncCharts(syncCharts === 'on' ? 'off' : 'on')}>
+              차트 연동
+            </button>
+          )}
+          <select className="tb-btn" aria-label="차트 종류" value={chartKind} onChange={(event) => setChartKind(event.target.value as ChartKind)}>
+            <option value="candles">캔들</option>
+            <option value="line">라인</option>
+            <option value="heikin">하이킨아시</option>
+          </select>
           <button
             className="tb-btn kbd-btn"
             title="키보드 단축키 (?)"
@@ -345,6 +358,8 @@ export default function App() {
                   onAlertAt={(price) => addAlertFor(c.market, price)}
                   marketOpen={isMarketOpen(c.market)}
                   active={i === activeIndex}
+                  sync={syncCharts === 'on' && count > 1 && !narrow ? chartSync : undefined}
+                  kind={chartKind}
                 />
                 </ChartErrorBoundary>
               </div>
