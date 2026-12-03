@@ -62,6 +62,8 @@ export const SHORTCUT_GROUPS: { title: string; rows: ShortcutRow[] }[] = [
       { keys: ['A'], label: '가격 알림' },
       { keys: ['Ctrl', 'Z'], label: '실행취소' },
       { keys: ['Ctrl', 'Y'], label: '다시실행' },
+      { keys: ['Ctrl/Cmd', 'C'], label: '선택한 드로잉 복사' },
+      { keys: ['Ctrl/Cmd', 'V'], label: '같은 종목에 드로잉 붙여넣기' },
       { keys: ['Delete'], label: '선택한 드로잉 삭제' },
       { keys: ['Esc'], label: '그리기 취소 · 선택 해제 · 패널 닫기' },
     ],

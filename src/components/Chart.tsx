@@ -41,6 +41,7 @@ import { isPlainKey, isTypingTarget, TOOL_KEYS } from '../lib/shortcuts'
 
 /** Fired after a chart saves drawings, so other charts showing the same market can reload. */
 const DRAWINGS_EVENT = 'chartview:drawings'
+let drawingClipboard: { market: string; drawing: Drawing; pasteCount: number } | undefined
 
 function saveAndNotify(market: string, drawings: Drawing[], source: string) {
   saveDrawings(market, drawings)
@@ -242,6 +243,37 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
     if (next !== 'cursor') select(null)
     setTool(next)
     prim.update()
+  }
+
+  const copyDrawing = () => {
+    const prim = primRef.current
+    const drawing = prim?.drawings.find((item) => item.id === prim.selectedId)
+    if (!drawing) return false
+    drawingClipboard = { market, drawing: structuredClone(drawing), pasteCount: 0 }
+    return true
+  }
+
+  const pasteDrawing = (target?: Point) => {
+    const prim = primRef.current
+    const clip = drawingClipboard
+    if (!prim || !clip || clip.market !== market || !candlesRef.current.length) return false
+    const [anchor] = clip.drawing.points
+    const series = candleRef.current
+    const y = series?.priceToCoordinate(anchor.price)
+    const steps = clip.pasteCount + 1
+    const price = target?.price ?? (y == null ? undefined : series?.coordinateToPrice(y - 16 * steps))
+    const delta = price != null && Number.isFinite(price) ? price - anchor.price : anchor.price * 0.005 * steps
+    const timeDelta = target ? target.time - anchor.time : 2 * INTERVAL_SEC[interval] * steps
+    const points = clip.drawing.points.map((point) => ({ time: point.time + timeDelta, price: point.price + delta }))
+    if (points.some((point) => !Number.isFinite(point.price) || point.price <= 0)) return false
+    const drawing: Drawing = { ...clip.drawing, id: crypto.randomUUID(), points }
+    pushHistory()
+    prim.drawings = [...prim.drawings, drawing]
+    clip.pasteCount++
+    chooseTool('cursor')
+    select(drawing.id)
+    persist()
+    return true
   }
 
   const deleteSelected = () => {
@@ -638,6 +670,14 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
     const onKey = (e: KeyboardEvent) => {
       if (!activeRef.current || isTypingTarget(e)) return
       const mod = e.ctrlKey || e.metaKey
+      const key = e.key.toLowerCase()
+      if (mod && !e.altKey && !e.shiftKey && (
+        (key === 'c' && !window.getSelection()?.toString() && copyDrawing()) ||
+        (key === 'v' && pasteDrawing())
+      )) {
+        e.preventDefault()
+        return
+      }
       if (mod && e.key.toLowerCase() === 'z') {
         e.preventDefault()
         if (e.shiftKey) redo()
@@ -1087,8 +1127,8 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
         event.preventDefault()
         setPriceMenu({
           x: Math.max(4, Math.min(event.clientX, window.innerWidth - 232)),
-          y: Math.max(4, Math.min(event.clientY, window.innerHeight - 126)),
-          point: { time: last.time, price }, market, interval,
+          y: Math.max(4, Math.min(event.clientY, window.innerHeight - 176)),
+          point: { time: primRef.current?.fromXY(x, y)?.time ?? last.time, price }, market, interval,
         })
       }} />
       {menuOpen && priceMenu && createPortal(
@@ -1111,6 +1151,14 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
             onAlertAt(priceMenu.point.price)
             setPriceMenu(null)
           }}>{canAlertAt ? '가격 알림 추가' : '현재가 수신 대기 중'}</button>
+          {selectedId && <button type="button" onClick={() => {
+            copyDrawing()
+            setPriceMenu(null)
+          }}>선택한 드로잉 복사</button>}
+          {drawingClipboard?.market === market && <button type="button" onClick={() => {
+            pasteDrawing(priceMenu.point)
+            setPriceMenu(null)
+          }}>여기에 드로잉 붙여넣기</button>}
         </div>, document.body)}
       </div>
     </div>
