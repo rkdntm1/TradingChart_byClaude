@@ -543,29 +543,35 @@
 .validation-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .validation-range label { display: inline-flex; align-items: center; gap: 6px; }
 .validation-range input { color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 6px; }
-.comparison-chart { height: clamp(220px, 44vh, 430px); }
-.comparison-search { position: relative; }
-.comparison-search label { display: flex; align-items: center; gap: 10px; }
+.comparison-chart { height: clamp(220px, 44vh, 430px); position: relative; }
+.comparison-chart-canvas { height: 100%; }
+.comparison-chart > [role="status"] { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; }
+.comparison-search { display: flex; align-items: center; gap: 10px; }
+.comparison-search label { flex-shrink: 0; }
+.comparison-search-field { position: relative; flex: 1; min-width: 0; max-width: 340px; }
 .comparison-search input {
-  flex: 1;
-  min-width: 0;
-  max-width: 340px;
+  width: 100%;
   padding: 7px 9px;
   color: var(--text);
   background: var(--panel-2);
   border: 1px solid var(--border);
   border-radius: 6px;
 }
-.comparison-search ul {
-  max-width: 450px;
-  max-height: 210px;
-  overflow: auto;
-  list-style: none;
-  margin: 4px 0;
+.comparison-search-results {
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% + 4px) 0 auto;
+  max-height: min(220px, 36dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 6px 20px #0004;
 }
+.comparison-search-results ul { margin: 0; padding: 0; list-style: none; }
+.comparison-search-results p { margin: 4px 8px; }
 .comparison-search li button { display: flex; justify-content: space-between; gap: 12px; width: 100%; text-align: left; color: var(--text); }
 .comparison-search li small { color: var(--text-dim); }
 .row-dragging {
