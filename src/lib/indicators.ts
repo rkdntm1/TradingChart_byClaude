@@ -3,6 +3,35 @@
 
 export type Series = (number | null)[]
 
+type PriceBar = { high: number; low: number; close: number }
+
+/** A pivot needs three closed bars on each side and a move of one average true range on both sides. */
+export function swingPivots(bars: readonly PriceBar[]) {
+  const window = 3
+  const ranges = bars.map((bar, i) => {
+    const previous = bars[i - 1]?.close ?? bar.close
+    return Math.max(bar.high, previous) - Math.min(bar.low, previous)
+  })
+  const averageRanges = sma(ranges, 14)
+  const pivots: { index: number; side: 'high' | 'low' }[] = []
+  // The newest candle may still be forming.
+  for (let i = 13; i + window < bars.length - 1; i++) {
+    const pivot = bars[i]
+    const threshold = averageRanges[i]
+    if (threshold === null || threshold <= 0) continue
+    const sides = [bars.slice(i - window, i), bars.slice(i + 1, i + window + 1)]
+    if (sides.every((side) => side.every((bar) => bar.high < pivot.high) &&
+      side.some((bar) => pivot.high - bar.low >= threshold))) {
+      pivots.push({ index: i, side: 'high' })
+    }
+    if (sides.every((side) => side.every((bar) => bar.low > pivot.low) &&
+      side.some((bar) => bar.high - pivot.low >= threshold))) {
+      pivots.push({ index: i, side: 'low' })
+    }
+  }
+  return pivots
+}
+
 export function sma(values: number[], period: number): Series {
   const out: Series = new Array(values.length).fill(null)
   let sum = 0

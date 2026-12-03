@@ -80,6 +80,7 @@ export default function App() {
   // Phones: only the active chart is mounted (no hidden charts holding data connections).
   const narrow = useNarrow()
   const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi')
+  const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on')
   const indicators = useMemo(
     () => indicatorStr.split(',').filter((s): s is IndicatorId => INDICATORS.some((d) => d.id === s)),
     [indicatorStr],
@@ -285,6 +286,14 @@ export default function App() {
             </button>
           ))}
           <button
+            className={`tb-btn ${showSwings === 'on' ? 'on' : ''}`}
+            aria-pressed={showSwings === 'on'}
+            title="앞뒤 3개 봉과 변동폭으로 판별한 고점·저점 후보. 이후 3개 봉이 마감되면 표시됩니다."
+            onClick={() => setShowSwings(showSwings === 'on' ? 'off' : 'on')}
+          >
+            고점·저점
+          </button>
+          <button
             className={`tb-btn ${settingsOpen ? 'on' : ''}`}
             data-settings-toggle
             title="지표 기간 설정"
@@ -353,6 +362,7 @@ export default function App() {
                   market={c.market}
                   interval={c.interval}
                   indicators={indicators}
+                  showSwings={showSwings === 'on'}
                   indicatorParams={indicatorParams}
                   alertPrices={alertPricesByMarket[c.market] ?? EMPTY}
                   onAlertAt={(price) => addAlertFor(c.market, price)}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   createChart,
+  createSeriesMarkers,
   CandlestickSeries,
   HistogramSeries,
   LineSeries,
@@ -11,6 +12,8 @@ import {
   PriceScaleMode,
   type IChartApi,
   type ISeriesApi,
+  type ISeriesMarkersPluginApi,
+  type Time,
   type UTCTimestamp,
 } from 'lightweight-charts'
 import {
@@ -24,6 +27,7 @@ import {
   type Interval,
 } from '../lib/market'
 import { buildIndicator, DEFAULT_PARAMS, INDICATORS, type IndicatorGroup, type IndicatorId, type IndicatorParams } from '../lib/chartIndicators'
+import { swingPivots } from '../lib/indicators'
 import {
   colorOf,
   DRAW_COLORS,
@@ -64,6 +68,7 @@ interface Props {
   market: string
   interval: Interval
   indicators: IndicatorId[]
+  showSwings: boolean
   /** Active alert prices for this market, drawn as dashed lines. */
   alertPrices: number[]
   /** False while the market is closed (US stocks off-hours or on a holiday): hides the bar countdown. */
@@ -123,7 +128,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, alertPrices, onAlertAt, canAlertAt, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, showSwings, alertPrices, onAlertAt, canAlertAt, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   const activeRef = useRef(active)
   activeRef.current = active
   /** Identifies this chart in drawing-change events, so it ignores its own. */
@@ -157,7 +162,24 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
   }, [menuOpen])
   const chartRef = useRef<IChartApi | null>(null)
   const candleRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const swingMarkersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const lineRef = useRef<ISeriesApi<'Line'> | null>(null)
+  const swingsEnabled = useRef(showSwings)
+  function renderSwings() {
+    const bars = candlesRef.current
+    swingMarkersRef.current?.setMarkers(swingsEnabled.current ? swingPivots(bars).map(({ index, side }) => {
+      const bar = bars[index]
+      const high = side === 'high'
+      return {
+        time: toTime(bar.time),
+        position: high ? 'atPriceTop' : 'atPriceBottom',
+        price: high ? bar.high : bar.low,
+        shape: high ? 'arrowDown' : 'arrowUp',
+        color: high ? '#e8473f' : '#2877e6',
+        text: high ? '고점 후보' : '저점 후보',
+      }
+    }) : [])
+  }
   const volumeRef = useRef<ISeriesApi<'Histogram'> | null>(null)
   const candlesRef = useRef<Candle[]>([])
   const groupsRef = useRef<IndicatorGroup[]>([])
@@ -521,6 +543,7 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
 
     chartRef.current = chart
     candleRef.current = candles
+    swingMarkersRef.current = createSeriesMarkers(candles)
     volumeRef.current = volume
     return () => {
       el.removeEventListener('pointerdown', onPointerDown, true)
@@ -528,11 +551,17 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
       el.removeEventListener('pointerup', onPointerUp, true)
       el.removeEventListener('pointercancel', onPointerUp, true)
       chart.remove()
+      swingMarkersRef.current = null
       chartRef.current = null
       primRef.current = null
       groupsRef.current = []
     }
   }, [])
+
+  useEffect(() => {
+    swingsEnabled.current = showSwings
+    renderSwings()
+  }, [showSwings])
 
   useEffect(() => {
     const chart = chartRef.current
@@ -766,6 +795,7 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
       lineSeries.setData(lineMode ? bars.map((bar) => ({ time: toTime(bar.time), value: bar.close })) : [])
       volumeSeries.setData(bars.map(volBar))
       groupsRef.current.forEach((g) => g.render(bars, false))
+      renderSwings()
     }
 
     // Live trades can arrive dozens of times a second; draw at most once per frame.
@@ -784,6 +814,7 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
         if (lineMode) lineSeries.update({ time: toTime(last.time), value: last.close })
         volumeSeries.update(volBar(last))
         groupsRef.current.forEach((g) => g.render(bars, !newBar))
+        if (newBar) renderSwings()
       }
       newBar = false
       // Keep the OHLC legend on the live candle unless the user is hovering another bar.
