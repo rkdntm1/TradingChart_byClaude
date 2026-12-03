@@ -336,7 +336,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
         const y = Math.min(a.y, b.y)
         const w = Math.abs(b.x - a.x)
         const h = Math.abs(b.y - a.y)
-        ctx.fillStyle = color + '26'
+        ctx.fillStyle = color + (selected ? '73' : '47')
         ctx.fillRect(x, y, w, h)
         ctx.strokeStyle = color
         ctx.strokeRect(x, y, w, h)

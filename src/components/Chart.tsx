@@ -88,6 +88,8 @@ interface Props {
   /** Called when the user places an alert with the chart's alert tool. */
   onAlertAt: (price: number) => void
   canAlertAt: boolean
+  fullscreen?: boolean
+  onToggleFullscreen?: () => void
 }
 
 interface Legend {
@@ -134,7 +136,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, showSwings, alertPrices, onAlertAt, canAlertAt, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, showSwings, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   const activeRef = useRef(active)
   activeRef.current = active
   /** Identifies this chart in drawing-change events, so it ignores its own. */
@@ -1028,6 +1030,20 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
         onRedo={redo}
       />
       <div className={`chart-area ${tool !== 'cursor' || pickingPrice ? 'drawing' : ''}`}>
+      {onToggleFullscreen && (
+        <button type="button" className="chart-expand"
+          aria-label={fullscreen ? '전체화면 닫기' : '차트 전체화면'}
+          data-tooltip={fullscreen ? '전체화면 닫기' : '차트 전체화면'}
+          aria-pressed={fullscreen}
+          onClick={onToggleFullscreen}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={fullscreen
+              ? 'M4 9h5V4 M20 9h-5V4 M4 15h5v5 M20 15h-5v5'
+              : 'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5'} />
+          </svg>
+        </button>
+      )}
       {pickingPrice && <div className="draw-hint">차트에서 가격 위치를 누르세요</div>}
       {tool !== 'cursor' && (
         <div className="draw-hint">

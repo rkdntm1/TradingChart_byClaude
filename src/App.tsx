@@ -319,12 +319,6 @@ export default function App() {
             </button>
           ))}
           </div>
-          {(narrow || chartOnly) && (
-            <button type="button" className="tb-btn chart-only-toggle" aria-pressed={chartOnly}
-              onClick={chartOnly ? exitChartOnly : enterChartOnly}>
-              {chartOnly ? '전체화면 닫기' : '차트 전체화면'}
-            </button>
-          )}
           <span className="sep" />
           {INDICATORS.map((d) => (
             <button
@@ -418,6 +412,8 @@ export default function App() {
                   alertPrices={alertPricesByMarket[c.market] ?? EMPTY}
                   onAlertAt={(price) => addAlertFor(c.market, price)}
                   canAlertAt={tk?.trade_price !== undefined}
+                  fullscreen={chartOnly}
+                  onToggleFullscreen={narrow || chartOnly ? (chartOnly ? exitChartOnly : enterChartOnly) : undefined}
                   marketOpen={isMarketOpen(c.market)}
                   active={i === activeIndex}
                   sync={syncCharts === 'on' && count > 1 && !singleChart ? chartSync : undefined}

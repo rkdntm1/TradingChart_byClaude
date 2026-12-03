@@ -158,7 +158,6 @@
 .mobile-chart-tool,
 .favorite-order-toggle,
 .favorite-order-actions { display: none; }
-.chart-only-toggle { min-height: 36px; white-space: nowrap; }
 html:has(.app.chart-only) { overflow: hidden; }
 .app.chart-only > .topbar,
 .app.chart-only > .side { visibility: hidden; }
@@ -169,7 +168,7 @@ html:has(.app.chart-only) { overflow: hidden; }
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .chart-only .toolbar { flex-wrap: nowrap; }
-.chart-only .toolbar > :not(.interval-strip, .chart-only-toggle) { display: none; }
+.chart-only .toolbar > :not(.interval-strip) { display: none; }
 .chart-only .interval-strip { flex: 1 1 auto; min-width: 0; overflow-x: auto; }
 .chart-only .chart-grid { grid-template: minmax(0, 1fr) / minmax(0, 1fr) !important; }
 .chart-only .cell-head,
@@ -254,6 +253,24 @@ html:has(.app.chart-only) { overflow: hidden; }
 .chart-area.drawing .chart {
   cursor: crosshair;
 }
+.chart-expand {
+  position: absolute;
+  z-index: 6;
+  top: 6px;
+  right: 6px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+}
+.chart-expand:hover,
+.chart-expand:focus-visible { color: var(--accent); }
+.chart-area:has(.chart-expand) > .chart-legend { right: 52px; }
 
 /* ---------- drawing toolbar ---------- */
 .draw-bar {
@@ -1316,6 +1333,17 @@ kbd {
     display: none;
   }
   .interval-strip { flex: 0 0 100%; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+  .toolbar .tb-btn.on,
+  .tabs .tb-btn.on,
+  .chart-ctrls .ctrl-btn.on {
+    color: var(--text);
+    background: color-mix(in srgb, var(--accent) 27%, var(--panel));
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .row.sel {
+    background: color-mix(in srgb, var(--accent) 23%, var(--panel));
+    box-shadow: inset 3px 0 var(--accent);
+  }
   .toolbar .interval-strip > button { min-width: 40px; min-height: 36px; flex: none; }
   .toolbar .interval-strip + .sep { display: none; }
   .mobile-chart-tool { display: inline-block; }
