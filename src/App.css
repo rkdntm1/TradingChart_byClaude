@@ -1351,6 +1351,14 @@ kbd {
   .chart-legend.is-expanded { padding: 4px; background: var(--panel); border-radius: 4px; }
   .chart-area { display: flex; flex-direction: column; }
   .chart-area .chart { position: relative; inset: auto; order: 0; flex: 1; min-height: 0; }
+  .chart-area:has(.chart-expand) > .draw-props {
+    top: 52px;
+    left: 6px;
+    right: 6px;
+    transform: none;
+    flex-wrap: wrap;
+  }
+  .chart-area:has(.chart-expand) > .draw-props .memo-input { max-width: 100%; }
   .chart-ctrls {
     position: relative;
     inset: auto;
