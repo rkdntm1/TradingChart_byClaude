@@ -42,13 +42,21 @@ interface Props {
   /** Add a searched US stock; returns its market code, or null when the list is full. */
   onAddUs: (symbol: string, name: string) => string | null
   onRemoveUs: (market: string) => void
+  onCloseSheet?: () => void
 }
 
-export default function Watchlist({ markets, tickers, selected, onSelect, onAddUs, onRemoveUs }: Props) {
+export default function Watchlist({ markets, tickers, selected, onSelect, onAddUs, onRemoveUs, onCloseSheet }: Props) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<Tab>(() => sourceOf(selected).id)
   const [favorites, setFavorites] = useState<string[]>(loadFavorites)
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
+  const sheetRef = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const sheet = sheetRef.current
+    if (!sheet || !onCloseSheet) return
+    sheet.showModal()
+    return () => sheet.close()
+  }, [onCloseSheet])
   const [dragged, setDragged] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<{ code: string; after: boolean } | null>(null)
   const manualOrder = tab === 'fav' && sort.key === 'value' && sort.dir === -1
@@ -166,8 +174,12 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
 
   const arrow = (key: SortKey) => (sort.key === key ? (sort.dir === -1 ? ' ▼' : ' ▲') : '')
 
-  return (
+  const content = (
     <aside className="side">
+      {onCloseSheet && <div className="ap-head">
+        <b>종목 선택</b>
+        <button type="button" className="ap-x" onClick={onCloseSheet} aria-label="종목 목록 닫기">✕</button>
+      </div>}
       <div className="side-head">
         <input
           className="search"
@@ -268,6 +280,12 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
       </div>
     </aside>
   )
+  return onCloseSheet ? (
+    <dialog ref={sheetRef} className="mobile-sheet market-sheet" aria-label="종목 선택"
+      onCancel={(event) => { event.preventDefault(); onCloseSheet() }}>
+      {content}
+    </dialog>
+  ) : content
 }
 
 interface RowProps {

@@ -123,6 +123,8 @@ export default function App() {
   }, [])
   const [settingsOpen, setSettingsOpen] = useState(false)
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
+  const [marketsOpen, setMarketsOpen] = useState(false)
+  const closeMarkets = useCallback(() => setMarketsOpen(false), [])
   const [helpOpen, setHelpOpen] = useState(false)
   const [compareOpen, setCompareOpen] = useState(false)
   const closeHelp = useCallback(() => setHelpOpen(false), [])
@@ -195,8 +197,17 @@ export default function App() {
           ChartView
         </div>
         <div className="symbol">
-          <span className="symbol-name">{info?.korean_name ?? market}</span>
-          <span className="symbol-code">{pairLabel(market)}</span>
+          {narrow ? (
+            <button type="button" className="symbol-picker" aria-label="종목 검색 및 관심 목록"
+              aria-haspopup="dialog" onClick={() => setMarketsOpen(true)}>
+              <span className="symbol-name">{info?.korean_name ?? market}</span>
+              <span className="symbol-code">{pairLabel(market)}</span>
+              <span aria-hidden="true">▾</span>
+            </button>
+          ) : <>
+            <span className="symbol-name">{info?.korean_name ?? market}</span>
+            <span className="symbol-code">{pairLabel(market)}</span>
+          </>}
           {session && (
             <span
               className={`mkt-status ${holiday ? 'closed' : session}`}
@@ -308,7 +319,7 @@ export default function App() {
             ⚙ 설정
           </button>
           {settingsOpen && (
-            <IndicatorSettings params={indicatorParams} onApply={applyIndicatorParams} onClose={closeSettings} />
+            <IndicatorSettings params={indicatorParams} onApply={applyIndicatorParams} onClose={closeSettings} mobile={narrow} />
           )}
           <span className="layout-btns" role="group" aria-label="차트 배치">
             {LAYOUTS.map((l) => (
@@ -389,7 +400,8 @@ export default function App() {
         markets={markets}
         tickers={tickers}
         selected={market}
-        onSelect={setMarket}
+        onSelect={(code) => { setMarket(code); closeMarkets() }}
+        onCloseSheet={narrow && marketsOpen ? closeMarkets : undefined}
         onAddUs={(symbol, name) => addUsMarket(symbol, name)?.market ?? null}
         onRemoveUs={(code) => {
           removeUsMarket(code)

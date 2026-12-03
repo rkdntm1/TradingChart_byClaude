@@ -5,6 +5,7 @@ interface Props {
   params: IndicatorParams
   onApply: (p: IndicatorParams) => void
   onClose: () => void
+  mobile?: boolean
 }
 
 /** Form values are kept as strings while typing; numbers are validated on apply. */
@@ -44,12 +45,21 @@ const fromDraft = (d: Draft): IndicatorParams =>
     macd: { fast: Number(d.macdFast), slow: Number(d.macdSlow), signal: Number(d.macdSignal) },
   })
 
-export default function IndicatorSettings({ params, onApply, onClose }: Props) {
+export default function IndicatorSettings({ params, onApply, onClose, mobile = false }: Props) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(params))
   const ref = useRef<HTMLDivElement>(null)
+  const sheetRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const sheet = sheetRef.current
+    if (!mobile || !sheet) return
+    sheet.showModal()
+    return () => sheet.close()
+  }, [mobile])
 
   // Close on outside click / Esc.
   useEffect(() => {
+    if (mobile) return
     const onDown = (e: PointerEvent) => {
       const t = e.target as HTMLElement
       if (ref.current && !ref.current.contains(t) && !t.closest('[data-settings-toggle]')) onClose()
@@ -61,7 +71,7 @@ export default function IndicatorSettings({ params, onApply, onClose }: Props) {
       window.removeEventListener('pointerdown', onDown)
       window.removeEventListener('keydown', onKey)
     }
-  }, [onClose])
+  }, [mobile, onClose])
 
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
   const apply = () => {
@@ -87,8 +97,8 @@ export default function IndicatorSettings({ params, onApply, onClose }: Props) {
     />
   )
 
-  return (
-    <div className="ind-settings" ref={ref} role="dialog" aria-label="지표 설정">
+  const contents = (
+    <>
       <div className="ap-head">
         <b>지표 설정</b>
         <button className="ap-x" aria-label="닫기" onClick={onClose}>
@@ -96,6 +106,7 @@ export default function IndicatorSettings({ params, onApply, onClose }: Props) {
         </button>
       </div>
 
+      <div className="is-body">
       <section>
         <h4>이동평균</h4>
         <div className="is-row">
@@ -158,6 +169,7 @@ export default function IndicatorSettings({ params, onApply, onClose }: Props) {
         </div>
       </section>
 
+      </div>
       <div className="is-actions">
         <button className="tb-btn" onClick={reset}>
           기본값
@@ -166,6 +178,13 @@ export default function IndicatorSettings({ params, onApply, onClose }: Props) {
           적용
         </button>
       </div>
-    </div>
+    </>
   )
+  return mobile ? (
+    <dialog ref={sheetRef} className="mobile-sheet settings-sheet" aria-label="지표 설정"
+      onCancel={(event) => { event.preventDefault(); onClose() }}
+      onKeyDown={(event) => event.stopPropagation()}>
+      <div className="settings-sheet-content">{contents}</div>
+    </dialog>
+  ) : <div className="ind-settings" ref={ref} role="dialog" aria-label="지표 설정">{contents}</div>
 }
