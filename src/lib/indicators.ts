@@ -5,9 +5,9 @@ export type Series = (number | null)[]
 
 type PriceBar = { high: number; low: number; close: number }
 
-/** A pivot needs three closed bars on each side and a move of one average true range on both sides. */
+/** Require a clear local extreme, a two-sided move, and a confirming close. */
 export function swingPivots(bars: readonly PriceBar[]) {
-  const window = 3
+  const window = 5
   const ranges = bars.map((bar, i) => {
     const previous = bars[i - 1]?.close ?? bar.close
     return Math.max(bar.high, previous) - Math.min(bar.low, previous)
@@ -17,14 +17,18 @@ export function swingPivots(bars: readonly PriceBar[]) {
   // The newest candle may still be forming.
   for (let i = 13; i + window < bars.length - 1; i++) {
     const pivot = bars[i]
-    const threshold = averageRanges[i]
-    if (threshold === null || threshold <= 0) continue
+    const averageRange = averageRanges[i]
+    if (averageRange === null || averageRange <= 0) continue
+    const threshold = 1.5 * averageRange
+    const confirmingClose = bars[i + window].close
     const sides = [bars.slice(i - window, i), bars.slice(i + 1, i + window + 1)]
-    if (sides.every((side) => side.every((bar) => bar.high < pivot.high) &&
+    if (pivot.high - confirmingClose >= averageRange &&
+      sides.every((side) => side.every((bar) => bar.high < pivot.high) &&
       side.some((bar) => pivot.high - bar.low >= threshold))) {
       pivots.push({ index: i, side: 'high' })
     }
-    if (sides.every((side) => side.every((bar) => bar.low > pivot.low) &&
+    if (confirmingClose - pivot.low >= averageRange &&
+      sides.every((side) => side.every((bar) => bar.low > pivot.low) &&
       side.some((bar) => bar.high - pivot.low >= threshold))) {
       pivots.push({ index: i, side: 'low' })
     }
