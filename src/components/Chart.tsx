@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   createChart,
   CandlestickSeries,
@@ -74,6 +75,7 @@ interface Props {
   kind: ChartKind
   /** Called when the user places an alert with the chart's alert tool. */
   onAlertAt: (price: number) => void
+  canAlertAt: boolean
 }
 
 interface Legend {
@@ -120,7 +122,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, alertPrices, onAlertAt, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, alertPrices, onAlertAt, canAlertAt, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   const activeRef = useRef(active)
   activeRef.current = active
   /** Identifies this chart in drawing-change events, so it ignores its own. */
@@ -128,6 +130,30 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
   const onAlertAtRef = useRef(onAlertAt)
   onAlertAtRef.current = onAlertAt
   const containerRef = useRef<HTMLDivElement>(null)
+  const priceMenuRef = useRef<HTMLDivElement>(null)
+  const [priceMenu, setPriceMenu] = useState<{ x: number; y: number; point: Point; market: string; interval: Interval } | null>(null)
+  const menuOpen = priceMenu?.market === market && priceMenu.interval === interval
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = () => setPriceMenu(null)
+    const outside = (event: PointerEvent) => {
+      if (!priceMenuRef.current?.contains(event.target as Node)) close()
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      close()
+    }
+    window.addEventListener('pointerdown', outside, true)
+    window.addEventListener('keydown', escape, true)
+    window.addEventListener('resize', close)
+    return () => {
+      window.removeEventListener('pointerdown', outside, true)
+      window.removeEventListener('keydown', escape, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [menuOpen])
   const chartRef = useRef<IChartApi | null>(null)
   const candleRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const lineRef = useRef<ISeriesApi<'Line'> | null>(null)
@@ -735,7 +761,13 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
     const source = sourceOf(market)
     source
       .fetchCandles(market, interval)
-      .then((bars) => {
+      .then(async (initial) => {
+        let bars = initial
+        if (!cancelled && initial.length >= 200) {
+          // Warm up MA200 while keeping the latest 120 bars in view.
+          const older = await source.fetchCandles(market, interval, initial[0].time).catch(() => [])
+          bars = [...older.filter((bar) => bar.time < initial[0].time), ...initial]
+        }
         if (cancelled) return
         candlesRef.current = bars
         const precision = priceDecimals(market, bars[bars.length - 1]?.close ?? 1)
@@ -1039,7 +1071,47 @@ export default function Chart({ market, interval, indicators, alertPrices, onAle
       </div>
       {status === 'loading' && <div className="chart-overlay">불러오는 중…</div>}
       {status === 'error' && <div className="chart-overlay">시세를 불러오지 못했습니다</div>}
-      <div ref={containerRef} className="chart" />
+      <div ref={containerRef} className="chart" onContextMenu={(event) => {
+        const chart = chartRef.current
+        const series = candleRef.current
+        const last = candlesRef.current.at(-1)
+        if (!chart || !series || !last) return
+        const bounds = event.currentTarget.getBoundingClientRect()
+        const x = event.clientX - bounds.left
+        const y = event.clientY - bounds.top
+        if (x < 0 || x >= chart.timeScale().width() || y < 0 || y >= chart.paneSize(0).height) return
+        const raw = series.coordinateToPrice(y)
+        if (raw === null || !Number.isFinite(raw) || raw <= 0) return
+        const price = +raw.toFixed(priceDecimals(market, last.close))
+        if (price <= 0) return
+        event.preventDefault()
+        setPriceMenu({
+          x: Math.max(4, Math.min(event.clientX, window.innerWidth - 232)),
+          y: Math.max(4, Math.min(event.clientY, window.innerHeight - 126)),
+          point: { time: last.time, price }, market, interval,
+        })
+      }} />
+      {menuOpen && priceMenu && createPortal(
+        <div ref={priceMenuRef} className="chart-price-menu" role="group" aria-label="가격 작업"
+          style={{ left: priceMenu.x, top: priceMenu.y }}>
+          <b>{formatPrice(priceMenu.point.price, market)}</b>
+          <button type="button" autoFocus onClick={() => {
+            const prim = primRef.current
+            if (prim) {
+              pushHistory()
+              const drawing: Drawing = { id: crypto.randomUUID(), type: 'hline', points: [priceMenu.point] }
+              prim.drawings = [...prim.drawings, drawing]
+              chooseTool('cursor')
+              select(drawing.id)
+              persist()
+            }
+            setPriceMenu(null)
+          }}>수평선 추가</button>
+          <button type="button" disabled={!canAlertAt} onClick={() => {
+            onAlertAt(priceMenu.point.price)
+            setPriceMenu(null)
+          }}>{canAlertAt ? '가격 알림 추가' : '현재가 수신 대기 중'}</button>
+        </div>, document.body)}
       </div>
     </div>
   )

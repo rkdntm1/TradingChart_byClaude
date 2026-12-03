@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { DEFAULT_PARAMS, normalizeParams, type IndicatorParams } from '../lib/chartIndicators'
+import { DEFAULT_PARAMS, MA_COLORS, normalizeParams, type IndicatorParams } from '../lib/chartIndicators'
 
 interface Props {
   params: IndicatorParams
   onApply: (p: IndicatorParams) => void
   onClose: () => void
 }
-
-const MA_COLORS = ['#f5b301', '#d64fd9', '#26a69a', '#ff7a45']
 
 /** Form values are kept as strings while typing; numbers are validated on apply. */
 type Draft = {

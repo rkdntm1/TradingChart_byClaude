@@ -150,6 +150,40 @@
   font-weight: 600;
 }
 
+.chart-price-menu {
+  position: fixed;
+  z-index: 100;
+  width: min(224px, calc(100vw - 8px));
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 6px 20px #0004;
+}
+.chart-price-menu b,
+.chart-price-menu button {
+  display: block;
+  padding: 6px 8px;
+}
+.chart-price-menu button {
+  width: 100%;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.chart-price-menu button:hover,
+.chart-price-menu button:focus-visible {
+  background: var(--hover);
+}
+.chart-price-menu button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .chart-wrap {
   display: flex;
   flex: 1;

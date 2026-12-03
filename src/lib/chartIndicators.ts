@@ -23,20 +23,20 @@ export const INDICATORS: { id: IndicatorId; label: string; pane: 'overlay' | 'se
 // ---- user-configurable parameters ----
 
 export interface IndicatorParams {
-  ma: { type: 'sma' | 'ema'; periods: number[] } // up to 4 lines; 0 = line hidden
+  ma: { type: 'sma' | 'ema'; periods: number[] } // 0 = line hidden
   bb: { length: number; mult: number }
   rsi: { length: number; overbought: number; oversold: number }
   macd: { fast: number; slow: number; signal: number }
 }
 
 export const DEFAULT_PARAMS: IndicatorParams = {
-  ma: { type: 'sma', periods: [5, 20, 60, 120] },
+  ma: { type: 'sma', periods: [5, 20, 60, 120, 200] },
   bb: { length: 20, mult: 2 },
   rsi: { length: 14, overbought: 70, oversold: 30 },
   macd: { fast: 12, slow: 26, signal: 9 },
 }
 
-const MA_COLORS = ['#f5b301', '#d64fd9', '#26a69a', '#ff7a45']
+export const MA_COLORS = ['#f5b301', '#d64fd9', '#26a69a', '#ff7a45', '#818cf8']
 
 const clampInt = (v: unknown, min: number, max: number, fallback: number) => {
   const n = Math.round(Number(v))
@@ -54,7 +54,7 @@ export function normalizeParams(raw: unknown): IndicatorParams {
   return {
     ma: {
       type: r.ma?.type === 'ema' ? 'ema' : 'sma',
-      periods: [0, 1, 2, 3].map((i) => clampInt(periods[i], 0, 500, d.ma.periods[i])),
+      periods: d.ma.periods.map((fallback, i) => clampInt(periods[i], 0, 500, fallback)),
     },
     bb: {
       length: clampInt(r.bb?.length, 2, 200, d.bb.length),

@@ -356,6 +356,7 @@ export default function App() {
                   indicatorParams={indicatorParams}
                   alertPrices={alertPricesByMarket[c.market] ?? EMPTY}
                   onAlertAt={(price) => addAlertFor(c.market, price)}
+                  canAlertAt={tk?.trade_price !== undefined}
                   marketOpen={isMarketOpen(c.market)}
                   active={i === activeIndex}
                   sync={syncCharts === 'on' && count > 1 && !narrow ? chartSync : undefined}
