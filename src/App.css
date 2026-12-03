@@ -153,6 +153,11 @@
   background: var(--border);
   margin: 0 6px;
 }
+.interval-strip { display: flex; align-items: center; gap: 4px; }
+.interval-strip > button { white-space: nowrap; }
+.mobile-chart-tool,
+.favorite-order-toggle,
+.favorite-order-actions { display: none; }
 .tb-btn {
   border: 0;
   background: transparent;
@@ -596,6 +601,7 @@
 .comparison-search-results p { margin: 4px 8px; }
 .comparison-search li button { display: flex; justify-content: space-between; gap: 12px; width: 100%; text-align: left; color: var(--text); }
 .comparison-search li small { color: var(--text-dim); }
+.comparison-search li button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .row-dragging {
   opacity: 0.5;
 }
@@ -1270,7 +1276,7 @@ kbd {
 @media (max-width: 900px) {
   .app {
     grid-template-columns: 1fr;
-    grid-template-rows: auto 60vh 1fr;
+    grid-template-rows: auto minmax(390px, 60vh) 1fr;
     height: auto;
     min-height: 100%;
   }
@@ -1292,6 +1298,29 @@ kbd {
   .chart-grid .chart-cell.active::after {
     display: none;
   }
+  .interval-strip { flex: 0 0 100%; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+  .toolbar .interval-strip > button { min-width: 40px; min-height: 36px; flex: none; }
+  .toolbar .interval-strip + .sep { display: none; }
+  .mobile-chart-tool { display: inline-block; }
+  .chart-legend:not(.is-expanded) { display: none; }
+  .chart-legend.is-expanded { padding: 4px; background: var(--panel); border-radius: 4px; }
+  .chart-area { display: flex; flex-direction: column; }
+  .chart-area .chart { position: relative; inset: auto; order: 0; flex: 1; min-height: 0; }
+  .chart-ctrls {
+    position: relative;
+    inset: auto;
+    order: 1;
+    flex: none;
+    flex-wrap: wrap;
+    padding: 4px;
+    border-top: 1px solid var(--border);
+  }
+  .chart-ctrls .ctrl-btn { min-height: 28px; white-space: nowrap; }
+  .favorite-order-toggle { display: block; align-self: flex-start; margin: 4px 8px; min-height: 36px; }
+  .row.row-order-editing { height: auto; min-height: 46px; padding-block: 4px; }
+  .favorite-order-actions { grid-column: 2 / -1; display: flex; justify-content: flex-end; gap: 4px; }
+  .favorite-order-actions button { min-height: 34px; }
+  .favorite-order-actions button:disabled { opacity: 0.45; cursor: default; }
 }
 
 /* Phones: keep the legend from covering the chart. */

@@ -281,6 +281,7 @@ export default function App() {
 
       <main className="main">
         <div className="toolbar">
+          <div className="interval-strip" role="group" aria-label="시간봉">
           {INTERVALS.map((iv, i) => (
             <button
               key={iv.id}
@@ -291,6 +292,7 @@ export default function App() {
               {iv.label}
             </button>
           ))}
+          </div>
           <span className="sep" />
           {INDICATORS.map((d) => (
             <button

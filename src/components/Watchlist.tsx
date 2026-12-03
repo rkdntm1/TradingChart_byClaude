@@ -50,6 +50,7 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
   const [tab, setTab] = useState<Tab>(() => sourceOf(selected).id)
   const [favorites, setFavorites] = useState<string[]>(loadFavorites)
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
+  const [editingOrder, setEditingOrder] = useState(false)
   const sheetRef = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const sheet = sheetRef.current
@@ -201,6 +202,10 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
       {tab === 'fav' && !manualOrder && (
         <button className="tb-btn" onClick={() => setSort(DEFAULT_SORT)}>저장한 순서로 보기</button>
       )}
+      {manualOrder && <button type="button" className="tb-btn favorite-order-toggle"
+        aria-pressed={editingOrder} onClick={() => setEditingOrder((editing) => !editing)}>
+        {editingOrder ? '순서 편집 완료' : '순서 편집'}
+      </button>}
       <div className="list-head">
         <i />
         <i>종목</i>
@@ -227,6 +232,9 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
             onToggleFav={toggleFav}
             onRemove={isUserAddedUs(m.market) ? onRemoveUs : undefined}
             reorder={manualOrder ? {
+              editing: editingOrder,
+              canMoveUp: index > 0,
+              canMoveDown: index + 1 < rows.length,
               dragging: dragged === m.market,
               drop: dropTarget?.code === m.market ? (dropTarget.after ? 'after' : 'before') : undefined,
               start: (event) => {
@@ -298,6 +306,9 @@ interface RowProps {
   /** Present for user-added US stocks: removes the row from the list. */
   onRemove?: (market: string) => void
   reorder?: {
+    editing: boolean
+    canMoveUp: boolean
+    canMoveDown: boolean
     dragging: boolean
     drop?: 'before' | 'after'
     start: (event: DragEvent<HTMLDivElement>) => void
@@ -325,7 +336,7 @@ const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, on
 
   const cls = !ticker || ticker.change === 'EVEN' ? '' : ticker.change === 'RISE' ? 'up' : 'down'
   return (
-    <div className={`row ${selected ? 'sel' : ''} ${reorder?.dragging ? 'row-dragging' : ''} ${reorder?.drop ? `row-drop-${reorder.drop}` : ''}`}
+    <div className={`row ${selected ? 'sel' : ''} ${reorder?.editing ? 'row-order-editing' : ''} ${reorder?.dragging ? 'row-dragging' : ''} ${reorder?.drop ? `row-drop-${reorder.drop}` : ''}`}
       draggable={Boolean(reorder)} onDragStart={reorder?.start} onDragEnd={reorder?.end}
       onClick={() => onSelect(market.market)} onDragOver={reorder?.over} onDrop={reorder?.finish}>
       <button
@@ -374,6 +385,12 @@ const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, on
         {ticker ? `${ticker.signed_change_rate > 0 ? '+' : ''}${(ticker.signed_change_rate * 100).toFixed(2)}%` : '-'}
       </span>
       <span className="num vol">{ticker ? formatVolume(ticker.acc_trade_price_24h, market.market) : '-'}</span>
+      {reorder?.editing && <div className="favorite-order-actions" onClick={(event) => event.stopPropagation()}>
+        <button type="button" className="tb-btn" disabled={!reorder.canMoveUp}
+          aria-label={`${market.korean_name} ${pairLabel(market.market)} 위로 이동`} onClick={() => reorder.step(-1)}>↑ 위</button>
+        <button type="button" className="tb-btn" disabled={!reorder.canMoveDown}
+          aria-label={`${market.korean_name} ${pairLabel(market.market)} 아래로 이동`} onClick={() => reorder.step(1)}>↓ 아래</button>
+      </div>}
     </div>
   )
 })

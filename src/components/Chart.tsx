@@ -145,6 +145,9 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
   const [validation, setValidation] = useState<Candle[] | null>(null)
   const priceMenuRef = useRef<HTMLDivElement>(null)
   const [priceMenu, setPriceMenu] = useState<{ x: number; y: number; point: Point; market: string; interval: Interval } | null>(null)
+  const [pickingPrice, setPickingPrice] = useState(false)
+  const pickingPriceRef = useRef(false)
+  const [legendExpanded, setLegendExpanded] = useState(false)
   const menuOpen = priceMenu?.market === market && priceMenu.interval === interval
 
   useEffect(() => {
@@ -270,10 +273,37 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
     const prim = primRef.current!
     prim.draft = null
     setDrafting(false)
+    pickingPriceRef.current = false
+    setPickingPrice(false)
     if (next !== 'cursor') select(null)
     setTool(next)
     prim.update()
   }
+
+  const openPriceMenu = (clientX: number, clientY: number) => {
+    const chart = chartRef.current
+    const series = candleRef.current
+    const last = candlesRef.current.at(-1)
+    const bounds = containerRef.current?.getBoundingClientRect()
+    if (!chart || !series || !last || !bounds) return false
+    const x = clientX - bounds.left
+    const y = clientY - bounds.top
+    if (x < 0 || x >= chart.timeScale().width() || y < 0 || y >= chart.paneSize(0).height) return false
+    const raw = series.coordinateToPrice(y)
+    if (raw === null || !Number.isFinite(raw) || raw <= 0) return false
+    const price = +raw.toFixed(priceDecimals(market, last.close))
+    if (price <= 0) return false
+    setPriceMenu({
+      x: Math.max(4, Math.min(clientX, window.innerWidth - 232)),
+      y: Math.max(4, Math.min(clientY, window.innerHeight - 176)),
+      point: { time: primRef.current?.fromXY(x, y)?.time ?? last.time, price }, market, interval,
+    })
+    pickingPriceRef.current = false
+    setPickingPrice(false)
+    return true
+  }
+  const openPriceMenuRef = useRef(openPriceMenu)
+  openPriceMenuRef.current = openPriceMenu
 
   const copyDrawing = () => {
     const prim = primRef.current
@@ -455,7 +485,7 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
 
     const onPointerDown = (e: PointerEvent) => {
       down = e.button === 0 ? { x: e.clientX, y: e.clientY } : null
-      if (!down || toolRef.current !== 'cursor') return
+      if (!down || toolRef.current !== 'cursor' || pickingPriceRef.current) return
       const pos = local(e)
       if (!pos) return
       const handle = prim.handleAt(pos.x, pos.y)
@@ -509,7 +539,11 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
       if (!down || e.button !== 0) return
       const dragged = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4 // panning, not a click
       down = null
-      if (dragged) return
+      if (dragged || e.type === 'pointercancel') return
+      if (pickingPriceRef.current) {
+        openPriceMenuRef.current(e.clientX, e.clientY)
+        return
+      }
       const pos = local(e)
       if (pos) onPoint(pos.x, pos.y)
     }
@@ -993,7 +1027,8 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
         onUndo={undo}
         onRedo={redo}
       />
-      <div className={`chart-area ${tool !== 'cursor' ? 'drawing' : ''}`}>
+      <div className={`chart-area ${tool !== 'cursor' || pickingPrice ? 'drawing' : ''}`}>
+      {pickingPrice && <div className="draw-hint">차트에서 가격 위치를 누르세요</div>}
       {tool !== 'cursor' && (
         <div className="draw-hint">
           {drafting
@@ -1093,7 +1128,7 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
           </button>
         </div>
       )}
-      <div className="chart-legend">
+      <div className={`chart-legend ${legendExpanded ? 'is-expanded' : ''}`}>
         {bar && (
           <>
             <span>시 <b className={up ? 'up' : 'down'}>{formatPrice(bar.open, market)}</b></span>
@@ -1141,6 +1176,15 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
           </div>
         ))}
       <div className="chart-ctrls">
+        <button type="button" className="ctrl-btn mobile-chart-tool" aria-pressed={legendExpanded}
+          onClick={() => setLegendExpanded((shown) => !shown)}>차트 값</button>
+        <button type="button" className="ctrl-btn mobile-chart-tool" aria-pressed={pickingPrice} disabled={status !== 'ready'}
+          onClick={() => {
+            const next = !pickingPrice
+            chooseTool('cursor')
+            pickingPriceRef.current = next
+            setPickingPrice(next)
+          }}>{pickingPrice ? '가격 선택 취소' : '가격 작업'}</button>
         {active && <button type="button" className="ctrl-btn" disabled={status !== 'ready' || capturing}
           data-tooltip="현재 차트를 PNG로 저장" onClick={async () => {
             const chart = chartRef.current
@@ -1186,24 +1230,7 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
       {status === 'error' && <div className="chart-overlay">시세를 불러오지 못했습니다</div>}
       {validation && <SwingValidation bars={validation} market={market} interval={interval} onClose={() => setValidation(null)} />}
       <div ref={containerRef} className="chart" onContextMenu={(event) => {
-        const chart = chartRef.current
-        const series = candleRef.current
-        const last = candlesRef.current.at(-1)
-        if (!chart || !series || !last) return
-        const bounds = event.currentTarget.getBoundingClientRect()
-        const x = event.clientX - bounds.left
-        const y = event.clientY - bounds.top
-        if (x < 0 || x >= chart.timeScale().width() || y < 0 || y >= chart.paneSize(0).height) return
-        const raw = series.coordinateToPrice(y)
-        if (raw === null || !Number.isFinite(raw) || raw <= 0) return
-        const price = +raw.toFixed(priceDecimals(market, last.close))
-        if (price <= 0) return
-        event.preventDefault()
-        setPriceMenu({
-          x: Math.max(4, Math.min(event.clientX, window.innerWidth - 232)),
-          y: Math.max(4, Math.min(event.clientY, window.innerHeight - 176)),
-          point: { time: primRef.current?.fromXY(x, y)?.time ?? last.time, price }, market, interval,
-        })
+        if (openPriceMenu(event.clientX, event.clientY)) event.preventDefault()
       }} />
       {menuOpen && priceMenu && createPortal(
         <div ref={priceMenuRef} className="chart-price-menu" role="group" aria-label="가격 작업"

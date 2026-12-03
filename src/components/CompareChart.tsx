@@ -14,6 +14,7 @@ export default function CompareChart({ market, markets, onClose }: { market: str
   const [failed, setFailed] = useState('')
   const host = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
+  const results = useRef<HTMLUListElement>(null)
   const requestKey = market + '|' + other
   const rows = result?.market === market && result.other === other ? result.rows : null
   const term = query.trim().toLowerCase()
@@ -69,15 +70,26 @@ export default function CompareChart({ market, markets, onClose }: { market: str
     <AnalysisDialog title="종목 수익률 비교" onClose={onClose}>
       <div className="comparison-search">
         <label htmlFor="compare-market-search">비교할 종목</label>
-        <div className="comparison-search-field">
+        <div className="comparison-search-field" onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return
+          if (event.key === 'Escape' && query) {
+            event.preventDefault()
+            setQuery('')
+            search.current?.focus()
+          }
+          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+          const buttons = Array.from(results.current?.querySelectorAll('button') ?? [])
+          if (!buttons.length) return
+          event.preventDefault()
+          const i = buttons.indexOf(document.activeElement as HTMLButtonElement)
+          const next = event.key === 'ArrowDown' ? buttons[i + 1] ?? buttons[0]
+            : i === -1 ? buttons.at(-1) : buttons[i - 1] ?? search.current
+          next?.focus()
+        }}>
           <input id="compare-market-search" ref={search} type="search" autoFocus autoComplete="off" value={query}
             placeholder="종목명 또는 심볼 검색"
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Escape' && query) {
-                event.preventDefault()
-                setQuery('')
-              }
               if (event.key === 'Enter' && !event.nativeEvent.isComposing && matches[0]) {
                 event.preventDefault()
                 selectMarket(matches[0].m.market)
@@ -85,7 +97,7 @@ export default function CompareChart({ market, markets, onClose }: { market: str
             }} />
           {term && <div className="comparison-search-results">
             {matches.length ? (
-              <ul aria-label="비교 종목 검색 결과">
+              <ul ref={results} aria-label="비교 종목 검색 결과">
                 {matches.slice(0, 12).map(({ m }) => (
                   <li key={m.market}>
                     <button type="button" className={`tb-btn ${m.market === other ? 'on' : ''}`}
