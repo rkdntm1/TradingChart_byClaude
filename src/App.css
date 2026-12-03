@@ -158,6 +158,23 @@
 .mobile-chart-tool,
 .favorite-order-toggle,
 .favorite-order-actions { display: none; }
+.chart-only-toggle { min-height: 36px; white-space: nowrap; }
+html:has(.app.chart-only) { overflow: hidden; }
+.app.chart-only > .topbar,
+.app.chart-only > .side { visibility: hidden; }
+.app.chart-only > .main {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.chart-only .toolbar { flex-wrap: nowrap; }
+.chart-only .toolbar > :not(.interval-strip, .chart-only-toggle) { display: none; }
+.chart-only .interval-strip { flex: 1 1 auto; min-width: 0; overflow-x: auto; }
+.chart-only .chart-grid { grid-template: minmax(0, 1fr) / minmax(0, 1fr) !important; }
+.chart-only .cell-head,
+.chart-only .draw-bar,
+.chart-only .chart-cell.active::after { display: none; }
 .tb-btn {
   border: 0;
   background: transparent;

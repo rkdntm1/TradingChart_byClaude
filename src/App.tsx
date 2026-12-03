@@ -127,13 +127,39 @@ export default function App() {
   const closeMarkets = useCallback(() => setMarketsOpen(false), [])
   const [helpOpen, setHelpOpen] = useState(false)
   const [compareOpen, setCompareOpen] = useState(false)
+  const [chartOnly, setChartOnly] = useState(false)
   const closeHelp = useCallback(() => setHelpOpen(false), [])
+  const singleChart = narrow || chartOnly
+
+  useEffect(() => {
+    const onFullscreen = () => {
+      if (!document.fullscreenElement) setChartOnly(false)
+    }
+    document.addEventListener('fullscreenchange', onFullscreen)
+    return () => document.removeEventListener('fullscreenchange', onFullscreen)
+  }, [])
+
+  const exitChartOnly = useCallback(() => {
+    setChartOnly(false)
+    if (document.fullscreenElement === document.documentElement) {
+      void document.exitFullscreen().catch(() => {})
+    }
+  }, [])
+
+  const enterChartOnly = () => {
+    setChartOnly(true)
+    if (document.fullscreenEnabled && !document.fullscreenElement) {
+      void document.documentElement.requestFullscreen().catch(() => {})
+    }
+  }
 
   // Global shortcuts: 1–9 interval, "/" search, "?" help. (Chart and Watchlist handle their own keys.)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTypingTarget(e) || !isPlainKey(e)) return
-      if (e.key === '?') {
+      if (e.key === 'Escape' && chartOnly) {
+        exitChartOnly()
+      } else if (e.key === '?') {
         e.preventDefault()
         setHelpOpen((o) => !o)
       } else if (e.key === '/') {
@@ -148,7 +174,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [setInterval])
+  }, [chartOnly, exitChartOnly, setInterval])
   const closeAlerts = useCallback(() => setAlertsOpen(false), [])
   const alertPricesByMarket = useMemo(() => {
     const map: Record<string, number[]> = {}
@@ -190,7 +216,7 @@ export default function App() {
   }, [t, market])
 
   return (
-    <div className="app">
+    <div className={`app ${chartOnly ? 'chart-only' : ''}`}>
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" />
@@ -293,6 +319,12 @@ export default function App() {
             </button>
           ))}
           </div>
+          {(narrow || chartOnly) && (
+            <button type="button" className="tb-btn chart-only-toggle" aria-pressed={chartOnly}
+              onClick={chartOnly ? exitChartOnly : enterChartOnly}>
+              {chartOnly ? '전체화면 닫기' : '차트 전체화면'}
+            </button>
+          )}
           <span className="sep" />
           {INDICATORS.map((d) => (
             <button
@@ -359,7 +391,7 @@ export default function App() {
         </div>
         <div className={`chart-grid layout-${layout}`}>
           {cells.slice(0, count).map((c, i) => {
-            if (narrow && i !== activeIndex) return null
+            if (singleChart && i !== activeIndex) return null
             const tk = tickers[c.market]
             const tone = !tk || tk.change === 'EVEN' ? '' : tk.change === 'RISE' ? 'up' : 'down'
             return (
@@ -388,7 +420,7 @@ export default function App() {
                   canAlertAt={tk?.trade_price !== undefined}
                   marketOpen={isMarketOpen(c.market)}
                   active={i === activeIndex}
-                  sync={syncCharts === 'on' && count > 1 && !narrow ? chartSync : undefined}
+                  sync={syncCharts === 'on' && count > 1 && !singleChart ? chartSync : undefined}
                   kind={chartKind}
                 />
                 </ChartErrorBoundary>
