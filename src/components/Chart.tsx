@@ -176,7 +176,6 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
         price: high ? bar.high : bar.low,
         shape: high ? 'arrowDown' : 'arrowUp',
         color: high ? '#e8473f' : '#2877e6',
-        text: high ? '고점 후보' : '저점 후보',
       }
     }) : [])
   }
