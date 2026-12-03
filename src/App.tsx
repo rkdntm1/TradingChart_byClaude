@@ -288,7 +288,7 @@ export default function App() {
           <button
             className={`tb-btn ${showSwings === 'on' ? 'on' : ''}`}
             aria-pressed={showSwings === 'on'}
-            title="앞뒤 5봉의 극값과 변동폭, 다섯 번째 봉의 종가로 확인한 고점·저점 후보"
+            title="가격 변동폭·RSI·거래량으로 선별한 고점·저점 후보 (이후 5봉 마감 시 표시)"
             onClick={() => setShowSwings(showSwings === 'on' ? 'off' : 'on')}
           >
             고점·저점
