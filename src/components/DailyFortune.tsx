@@ -66,7 +66,9 @@ export default function DailyFortune() {
           <div className={`fortune-character ${spriteReady ? 'is-ready' : ''}`} role="img" aria-label={character.alt}
             data-motion={motions[fortune.motionIndex]}>
             <img className="fortune-idle" src={character.image} width="144" height="144" alt="" />
-            <img className="fortune-sprite" src={character.sheet} width="704" height="352" alt=""
+            <img className="fortune-sprite fortune-pose-a" src={character.sheet} width="704" height="352" alt=""
+              style={{ left: `${fortune.motionIndex * -100}%` }} />
+            <img className="fortune-sprite fortune-pose-b" src={character.sheet} width="704" height="352" alt=""
               style={{ left: `${fortune.motionIndex * -100}%` }} onLoad={() => setSpriteReady(true)} />
           </div>
           <div>
