@@ -10,6 +10,10 @@ export default function DailyFortune() {
 
   useEffect(() => {
     const today = dailyFortune()
+    if (new URLSearchParams(window.location.search).get('fortune') === 'preview') {
+      setFortune(today)
+      return
+    }
     if (seenInPage === today.date) return
     seenInPage = today.date
     try {
