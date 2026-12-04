@@ -398,8 +398,10 @@ html:has(.app.chart-only) { overflow: hidden; }
   background: transparent;
   cursor: pointer;
   visibility: hidden;
+  touch-action: none;
   transform-origin: center 44px;
 }
+.chart-mascot[data-motion="grab"] { cursor: grabbing; }
 .chart-mascot:disabled { pointer-events: none; }
 .chart-mascot:focus-visible { outline: 2px solid var(--accent); }
 .mascot-body, .mascot-climb, .mascot-foot, .mascot-paw {
@@ -407,17 +409,17 @@ html:has(.app.chart-only) { overflow: hidden; }
   transform-origin: center bottom;
 }
 .mascot-dust, .mascot-falling-face { opacity: 0; }
-.mascot-cheer, .mascot-climb { display: none; }
-.chart-mascot:is([data-motion="cheer"], [data-motion="crawl"]) .mascot-body { display: none; }
-.chart-mascot[data-motion="cheer"] .mascot-cheer,
+.mascot-cheer-face, .mascot-cheer-stars, .mascot-climb { display: none; }
+.chart-mascot[data-motion="cheer"] :is(.mascot-cheer-face, .mascot-cheer-stars),
 .chart-mascot[data-motion="crawl"] .mascot-climb { display: inline; }
+.chart-mascot[data-motion="crawl"] .mascot-body { display: none; }
 .chart-mascot[data-motion="walk"] .mascot-body { animation: mascot-step .42s ease-in-out infinite alternate; }
 .chart-mascot[data-motion="crawl"] .mascot-climb { animation: mascot-crawl .64s ease-in-out infinite alternate; }
 .chart-mascot[data-motion="crawl"] .mascot-paw { animation: mascot-reach .64s ease-in-out infinite alternate; }
 .chart-mascot[data-motion="crawl"] .mascot-paw-back { animation-direction: alternate-reverse; }
 .chart-mascot[data-motion="slide"] .mascot-body { animation: mascot-shiver .16s ease-in-out infinite alternate; }
 .chart-mascot[data-motion="slide"] .mascot-foot { transform: translateX(6px) rotate(24deg); }
-.chart-mascot[data-motion="slide"] :is(.mascot-open-eyes, .mascot-mouth) { opacity: 0; }
+.chart-mascot:is([data-motion="slide"], [data-motion="cheer"]) :is(.mascot-open-eyes, .mascot-mouth) { opacity: 0; }
 .chart-mascot[data-motion="slide"] .mascot-falling-face {
   opacity: 1;
   transform-box: fill-box;
@@ -425,6 +427,10 @@ html:has(.app.chart-only) { overflow: hidden; }
   transform: scale(1.12);
 }
 .chart-mascot[data-motion="slide"] .mascot-dust { animation: mascot-dust .42s ease-out infinite; }
+@media (prefers-reduced-motion: no-preference) {
+  .chart-mascot[data-motion="cheer"] .mascot-cheer-stars { animation: mascot-sparkle .65s ease-in-out infinite alternate; }
+}
+@keyframes mascot-sparkle { from { opacity: .45; } to { opacity: .95; } }
 
 @keyframes mascot-step { to { transform: translateY(-3px) rotate(3deg); } }
 @keyframes mascot-crawl {

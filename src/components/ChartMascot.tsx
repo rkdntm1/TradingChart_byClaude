@@ -9,9 +9,24 @@ interface Props {
   interactive: boolean
 }
 
+interface Grab {
+  pointerId: number
+  startX: number
+  startY: number
+  anchorX: number
+  anchorY: number
+  x: number
+  y: number
+  moved: boolean
+}
+
 export default function ChartMascot({ chartRef, seriesRef, candlesRef, interactive }: Props) {
   const spriteRef = useRef<HTMLButtonElement>(null)
   const pauseUntil = useRef(0)
+  const anchor = useRef({ x: 0, y: 0 })
+  const grab = useRef<Grab | null>(null)
+  const droppedAt = useRef<number | null>(null)
+  const suppressClick = useRef(false)
 
   useEffect(() => {
     const sprite = spriteRef.current!
@@ -43,9 +58,19 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
       const end = Math.min(width - 30, right)
       const distance = end - start
       if (distance < 24) return
+      const height = chart.panes()[0]?.getHeight() ?? 0
+      if (height < 96) return
       const barsPerPixel = last / (right - left)
-      const paused = now < pauseUntil.current
       const reduced = motionPreference.matches
+
+      if (grab.current?.moved) {
+        const x = Math.max(27, Math.min(width - 27, grab.current.x))
+        const y = Math.max(44, Math.min(height, grab.current.y))
+        sprite.dataset.motion = 'grab'
+        sprite.style.transform = `translate3d(${x - 27}px, ${y - 44}px, 0)`
+        sprite.style.visibility = 'visible'
+        return
+      }
 
       // Keep the same candle when the canvas resizes or older candles are prepended.
       if (position !== undefined && firstTime !== bars[0].time) {
@@ -54,6 +79,14 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
       }
       firstTime = bars[0].time
       position ??= ((reduced ? (start + end) / 2 : start) - left) * barsPerPixel
+      if (droppedAt.current !== null) {
+        position = (Math.max(start, Math.min(end, droppedAt.current)) - left) * barsPerPixel
+        droppedAt.current = null
+        pauseUntil.current = 0
+        frozenPrice = null
+        speed = 0
+      }
+      const paused = now < pauseUntil.current
       if (!paused && !reduced) {
         const before = left + position / barsPerPixel
         if (before <= start) direction = 1
@@ -87,17 +120,15 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
       const grade = (y2 - y1) / sampleWidth
       const downhill = grade * direction > 0.12
       const uphill = grade * direction < -0.16
-      const height = chart.panes()[0]?.getHeight() ?? 0
-      if (height < 96) return
       const y = paused && frozenPrice !== null ? series.priceToCoordinate(frozenPrice) : yAt(position)
       if (y == null || y < 0 || y >= height) return
+      anchor.current = { x, y }
       frozenPrice = paused ? frozenPrice ?? series.coordinateToPrice(y) : null
-      const frontal = paused || reduced
-      const angle = frontal ? 0 : Math.max(-32, Math.min(32, Math.atan(grade) * 180 / Math.PI))
+      const angle = reduced ? 0 : Math.max(-32, Math.min(32, Math.atan(grade) * 180 / Math.PI))
       sprite.dataset.motion = paused ? 'cheer' : reduced ? 'rest' : downhill ? 'slide' : uphill ? 'crawl' : 'walk'
-      sprite.style.transform = `translate3d(${x - 27}px, ${y - 44}px, 0) rotate(${angle}deg) scaleX(${frontal ? 1 : direction})`
+      sprite.style.transform = `translate3d(${x - 27}px, ${y - 44}px, 0) rotate(${angle}deg) scaleX(${reduced ? 1 : direction})`
       sprite.style.visibility = 'visible'
-      speed = downhill ? 22 : uphill ? 23 : 42
+      speed = downhill ? 22 : uphill ? 19 : 42
     }
 
     frame = requestAnimationFrame(animate)
@@ -105,16 +136,49 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
   }, [chartRef, seriesRef, candlesRef])
 
   return (
-    <button ref={spriteRef} className="chart-mascot" type="button" aria-label="치이카와 응원 보기" disabled={!interactive}
+    <button ref={spriteRef} className="chart-mascot" type="button" aria-label="치이카와 응원 보기"
+      aria-description="드래그해서 다른 캔들로 이동" disabled={!interactive}
       onPointerDown={(event) => {
-        if (event.button === 0) event.currentTarget.setPointerCapture(event.pointerId)
+        if (event.button !== 0 || !event.isPrimary) return
+        const { x, y } = anchor.current
+        grab.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+          anchorX: x, anchorY: y, x, y, moved: false }
+        suppressClick.current = false
+        event.currentTarget.setPointerCapture(event.pointerId)
+      }} onPointerMove={(event) => {
+        const activeGrab = grab.current
+        if (activeGrab?.pointerId !== event.pointerId) return
+        const dx = event.clientX - activeGrab.startX
+        const dy = event.clientY - activeGrab.startY
+        if (!activeGrab.moved && Math.hypot(dx, dy) < 6) return
+        activeGrab.moved = true
+        activeGrab.x = activeGrab.anchorX + dx
+        activeGrab.y = activeGrab.anchorY + dy
+      }} onPointerUp={(event) => {
+        const activeGrab = grab.current
+        if (activeGrab?.pointerId !== event.pointerId) return
+        if (activeGrab.moved) {
+          droppedAt.current = activeGrab.anchorX + event.clientX - activeGrab.startX
+          suppressClick.current = true
+        }
+        grab.current = null
+      }} onLostPointerCapture={(event) => {
+        if (grab.current?.pointerId === event.pointerId) grab.current = null
       }} onClick={(event) => {
         event.stopPropagation()
+        if (event.detail > 0 && suppressClick.current) {
+          suppressClick.current = false
+          return
+        }
         pauseUntil.current = performance.now() + 3000
       }}>
     <svg width="54" height="46" viewBox="0 0 54 46" aria-hidden="true">
       <g className="mascot-dust" fill="none" stroke="#e4a7ba" strokeWidth="1.8" strokeLinecap="round">
         <path d="M3 35h6M1 39h7M6 43h5" />
+      </g>
+      <g className="mascot-cheer-stars" strokeLinecap="round" strokeLinejoin="round">
+        <path fill="#fff1a3" d="M2 10a4 4 0 1 1 8 0 4 4 0 0 1-8 0m19-5a4 4 0 1 1 8 0 4 4 0 0 1-8 0m22 5a4 4 0 1 1 8 0 4 4 0 0 1-8 0M1 29a3 3 0 1 1 6 0 3 3 0 0 1-6 0m46-1a3 3 0 1 1 6 0 3 3 0 0 1-6 0" />
+        <path fill="#fffdf9" stroke="#9f7336" strokeWidth=".85" d="M6 7.6q.5 2 2.4 2.4Q6.5 10.5 6 12.4 5.5 10.5 3.6 10 5.5 9.6 6 7.6zm19-5q.5 2 2.4 2.4-1.9.5-2.4 2.4-.5-1.9-2.4-2.4 1.9-.4 2.4-2.4zm22 5q.5 2 2.4 2.4-1.9.5-2.4 2.4-.5-1.9-2.4-2.4 1.9-.4 2.4-2.4zM4 27.5v3M2.5 29h3m44.5-2.5v3M48.5 28h3" />
       </g>
       <g className="mascot-body" fill="#fffdf9" stroke="#171417" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round">
         <path d="M14.5 31.5c.8 4.5 4.2 8.8 8.8 9.8l1.4 1.9c.6.8 1.6.5 1.7-.6l.1-1c4.5.1 9.8-1.6 12.5-5.2l1.9-5z" />
@@ -131,6 +195,11 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
           <path fill="#fff" d="M20.8 18.8c-.1-.6 1.4-1.1 1.6-.5.2.6-1.4 1.1-1.6.5zm12.5 0c-.1-.6 1.4-1.1 1.6-.5.2.6-1.4 1.1-1.6.5z" />
         </g>
         <path className="mascot-mouth" fill="none" strokeWidth="1.1" d="M25.3 24.2q1.4 1.6 2.3-.2l.2-.5.2.5q.8 1.9 2.4.2m-3.2 2.5h1.3" />
+        <g className="mascot-cheer-face">
+          <path fill="#171417" stroke="none" d="M18.4 19.6a3.1 3.25 0 1 1 6.2 0 3.1 3.25 0 0 1-6.2 0zm12.5 0a3.1 3.25 0 1 1 6.2 0 3.1 3.25 0 0 1-6.2 0z" />
+          <path fill="white" stroke="none" d="M19.5 18.5c.2-1.2 2.9-1.7 3.3-.6.3.9-3.5 1.7-3.3.6zm12.5 0c.2-1.2 2.9-1.7 3.3-.6.3.9-3.5 1.7-3.3.6zm-12.1 2.9q1.1-1 2.9-.6-.6 1.3-2.9.6zm12.5 0q1.1-1 2.9-.6-.6 1.3-2.9.6z" />
+          <path fill="none" strokeWidth="1.15" d="M24.9 24.5q1.7 1.6 2.9-.5 1.3 2.1 2.9.5m-3.7 2.3h1.6" />
+        </g>
         <g className="mascot-falling-face">
           <path fill="none" strokeWidth=".95" d="m24 14.9.7 1.4.8-.4m5-.1.8.4.7-1.4" />
           <path fill="#171417" stroke="none" d="M18.8 20c.2-3.8 5.8-3.7 5.8-.3 0 2.8-5.9 3.2-5.8.3zm12.4-.2c0-3.4 5.7-3.4 5.9.2.1 2.9-5.9 2.7-5.9-.2z" />
@@ -156,18 +225,6 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
         <path fill="none" strokeWidth=".9" d="m14.4 21.2-.6 1.6m2.6-1.7-.5 1.7m2.5-1.5-.5 1.5m17.8-1.5-.5 1.5m2.5-1.7-.5 1.7m2.4-1.6-.5 1.6M20.1 15.4q1-.7 2.4-.5m8.9 0q1.4-.2 2.4.5" />
         <path fill="none" strokeWidth="1.25" d="M18.6 19.4q2-2.1 4.2-1.2m8.4 0q2.3-.9 4.2 1.2m-9.7 6.2q1.2.7 2.6 0" />
         <path fill="#f6ccd2" strokeWidth="1.1" d="M23.9 20.9q1.7 1.9 3.2-.6 1.4 2.5 3.1.6l-1.5 1.3c-.2 2.4-1 3.3-1.6 3.3-1 0-1.7-1.3-1.6-3.2z" />
-      </g>
-      <g className="mascot-cheer" fill="#fffdf9" stroke="#171417" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round">
-        <path fill="#fff1a3" stroke="none" d="M2 10a4 4 0 1 1 8 0 4 4 0 0 1-8 0m11-4a5 5 0 1 1 10 0 5 5 0 0 1-10 0m17-1a5 5 0 1 1 10 0 5 5 0 0 1-10 0m14 5a4 4 0 1 1 8 0 4 4 0 0 1-8 0M1 34a4 4 0 1 1 8 0 4 4 0 0 1-8 0m44 1a4 4 0 1 1 8 0 4 4 0 0 1-8 0" />
-        <path fill="#fffdf9" strokeWidth=".85" d="M6 7.6q.5 2 2.4 2.4Q6.5 10.5 6 12.4 5.5 10.5 3.6 10 5.5 9.6 6 7.6zm12-4q.5 1.7 2.1 2.1-1.6.4-2.1 2.1-.4-1.7-2.1-2.1 1.7-.4 2.1-2.1zm17-.3q.5 1.7 2.1 2.1-1.6.4-2.1 2.1-.4-1.7-2.1-2.1 1.7-.4 2.1-2.1zm13 4.5q.4 1.6 2 2-1.6.4-2 2-.4-1.6-2-2 1.6-.4 2-2zM4 17v3m-1.5-1.5h3m45-.5v3M49 19.5h3" />
-        <path d="M12.5 14.2c-2.1-2.5-.7-5.8 1.8-5.8 1.5 0 2.6 1 3 2.6 5.2-2.3 14.3-2.3 19.4 0 .5-1.7 1.7-2.6 3.3-2.5 2.4.2 3.5 3.2 1.5 5.7 5.6 4 8.2 9.6 7.8 15.6-.3 4.5-2.4 8.1-5.2 10.5l.4 2.6H9.5l.4-2.6c-3.4-2.6-5-6.2-5.2-10.5-.4-6 2-11.7 7.8-15.6z" />
-        <path fill="none" strokeWidth=".95" d="M17.5 18.2q1.1-.6 2.5-.5m13.9 0q1.4-.1 2.6.5" />
-        <ellipse fill="#efafbf" stroke="none" cx="15.3" cy="28.1" rx="4.2" ry="2.9" />
-        <ellipse fill="#efafbf" stroke="none" cx="38.7" cy="28.1" rx="4.2" ry="2.9" />
-        <path fill="none" strokeWidth=".95" d="m13.1 27.4-.7 1.5m2.8-1.8-.7 1.8m2.8-1.6-.7 1.6m20.9-1.5-.8 1.5m2.8-1.8-.8 1.8m2.8-1.6-.8 1.6" />
-        <path fill="#171417" stroke="none" d="M16 23.6a3.4 3.6 0 1 1 6.8 0 3.4 3.6 0 0 1-6.8 0zm15.2 0a3.4 3.6 0 1 1 6.8 0 3.4 3.6 0 0 1-6.8 0z" />
-        <path fill="white" stroke="none" d="M17.3 22.4c.1-1.4 3.3-1.8 3.6-.6.2 1-3.7 1.8-3.6.6zm15.2 0c.1-1.4 3.3-1.8 3.6-.6.2 1-3.7 1.8-3.6.6zM17.8 25.6q1.3-1.1 3.2-.6-.6 1.4-3.2.6zm15.2 0q1.3-1.1 3.2-.6-.6 1.4-3.2.6z" />
-        <path fill="none" strokeWidth="1.15" d="M24.1 29.3q1.6 1.8 2.9-.5 1.3 2.3 3 .5m-3.8 2.4h1.6m-6.9 10.5c1.2-2.1 1.9-4.5 3.6-4.5 1.8.1 2 2.3.8 4.8m7.8-.3c-1.2-2.1-1.9-4.5-3.6-4.5-1.8.1-2 2.3-.8 4.8" />
       </g>
     </svg>
     </button>
