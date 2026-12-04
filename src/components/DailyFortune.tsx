@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { dailyFortune, previewFortune } from '../lib/dailyFortune'
 import AnalysisDialog from './AnalysisDialog'
-import FortuneCastPreview, { fortuneCast } from './FortuneCastPreview'
+import FortuneCastPreview, { fortuneCast, fortuneCastSource } from './FortuneCastPreview'
 import fortuneTiger from '../assets/fortune-tiger.png'
 import fortuneRabbit from '../assets/fortune-rabbit.png'
 import fortuneMagpie from '../assets/fortune-magpie.png'
@@ -171,7 +171,7 @@ export default function DailyFortune() {
         <div className="fortune-speaker">
           <div ref={avatarRef} className={`fortune-avatar ${spriteReady ? 'is-ready' : ''}`} role="img"
             aria-label={cast?.name ?? character.alt} data-motion-paused={motionPaused}>
-            {cast ? <FortuneCastPreview key={cast.id} character={cast.id} /> : <>
+            {cast ? <FortuneCastPreview key={cast.id} character={cast} /> : <>
               <img className="fortune-idle" src={character.image} width="144" height="144" alt="" />
               {poses(0, 'fortune-greeting', !entered)}
               {poses(fortune.motionIndex, 'fortune-reaction', entered)}
@@ -189,6 +189,7 @@ export default function DailyFortune() {
         </blockquote>
       </div>
       <div className="fortune-footer">
+        {cast && <a className="fortune-cast-source" href={fortuneCastSource} target="_blank" rel="noreferrer">공식 이미지 출처</a>}
         <button className="tb-btn fortune-motion-toggle" type="button" onClick={() => setMotionPaused((paused) => !paused)}
           aria-label={motionPaused ? '캐릭터 모션 재생' : '캐릭터 모션 일시정지'}>
           {motionPaused ? '▶' : 'Ⅱ'}
