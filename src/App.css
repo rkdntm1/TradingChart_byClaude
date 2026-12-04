@@ -612,6 +612,14 @@ html:has(.app.chart-only) { overflow: hidden; }
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+.fortune-dialog.fortune-arriving { background: transparent; border-color: transparent; box-shadow: none; overflow: visible; }
+.fortune-arriving .fortune-card { background: transparent; border-color: transparent; }
+.fortune-arriving .analysis-heading,
+.fortune-arriving .fortune-meta,
+.fortune-arriving .fortune-speech-intro,
+.fortune-arriving .fortune-dialogue,
+.fortune-arriving .fortune-footer { visibility: hidden; }
+.fortune-arriving .fortune-avatar { opacity: 0; }
 .fortune-dialog .analysis-heading h2,
 .fortune-dialogue h3 { font-weight: 700; }
 .fortune-dialog .analysis-heading h2 { font-size: 21px; }
@@ -630,11 +638,19 @@ html:has(.app.chart-only) { overflow: hidden; }
   background: #fff5dfad;
 }
 .fortune-speaker { display: grid; grid-template-columns: 35% minmax(0, 1fr); align-items: center; gap: 10px; }
-.fortune-character {
+.fortune-avatar {
   position: relative;
   aspect-ratio: 1;
-  overflow: hidden;
+  isolation: isolate;
   filter: drop-shadow(0 3px 2px #6b412635);
+}
+.fortune-character {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  visibility: hidden;
+  transition: opacity 180ms ease-in-out;
   --fortune-cycle: 0.72s;
   --fortune-repeats: 3;
   --fortune-lift: -2%;
@@ -645,18 +661,20 @@ html:has(.app.chart-only) { overflow: hidden; }
   position: absolute;
   width: 400%;
   height: 200%;
-  visibility: hidden;
   animation-duration: var(--fortune-cycle);
   animation-iteration-count: var(--fortune-repeats);
   animation-timing-function: ease-in-out;
 }
 .fortune-pose-a { top: 0; }
-.fortune-pose-b { top: -100%; opacity: 0; }
-.fortune-character.is-ready .fortune-idle { visibility: hidden; }
-.fortune-character.is-ready .fortune-sprite { visibility: visible; }
-.fortune-character.is-ready .fortune-pose-a { animation-name: fortune-blend-a; }
-.fortune-character.is-ready .fortune-pose-b { animation-name: fortune-blend-b; }
-.fortune-character.is-ready {
+.fortune-pose-b { top: -100%; opacity: 0; mix-blend-mode: plus-lighter; }
+.fortune-avatar.is-ready .fortune-idle { visibility: hidden; }
+.fortune-avatar.is-ready .fortune-character { visibility: visible; }
+.fortune-reaction { opacity: 0; mix-blend-mode: plus-lighter; }
+.fortune-entered .fortune-reaction { opacity: 1; }
+.fortune-entered .fortune-greeting { opacity: 0; }
+.fortune-character.is-animated .fortune-pose-a { animation-name: fortune-blend-a; }
+.fortune-character.is-animated .fortune-pose-b { animation-name: fortune-blend-b; }
+.fortune-character.is-animated {
   animation: fortune-sway var(--fortune-cycle) ease-in-out var(--fortune-repeats);
 }
 .fortune-character[data-motion="surprise"] {
@@ -689,8 +707,13 @@ html:has(.app.chart-only) { overflow: hidden; }
   48% { transform: translateY(var(--fortune-lift)) rotate(var(--fortune-tilt)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fortune-character.is-ready,
-  .fortune-character.is-ready .fortune-sprite { animation: none; }
+  .fortune-character { transition: none; }
+  .fortune-character.is-animated,
+  .fortune-character.is-animated .fortune-sprite { animation: none; }
+}
+@supports not (mix-blend-mode: plus-lighter) {
+  .fortune-character.is-animated .fortune-pose-a { animation: none; }
+  .fortune-entered .fortune-greeting { transition: opacity 180ms step-end; }
 }
 .fortune-element { width: fit-content; background: #232936; border-radius: 4px; padding: 3px 7px; font-weight: 600; }
 .fortune-name { display: inline-block; color: #fff4df; background: #933e32; border-radius: 4px; padding: 2px 8px; font-weight: 700; }

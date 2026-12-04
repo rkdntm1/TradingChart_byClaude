@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { dailyFortune } from '../lib/dailyFortune'
 import AnalysisDialog from './AnalysisDialog'
 import fortuneTiger from '../assets/fortune-tiger.png'
@@ -32,6 +32,8 @@ let seenInPage = ''
 export default function DailyFortune() {
   const [fortune, setFortune] = useState<(ReturnType<typeof dailyFortune> & { characterIndex: number; motionIndex: number }) | null>(null)
   const [spriteReady, setSpriteReady] = useState(false)
+  const [entered, setEntered] = useState(false)
+  const avatarRef = useRef<HTMLDivElement>(null)
   const preview = new URLSearchParams(window.location.search).get('fortune') === 'preview'
 
   useEffect(() => {
@@ -53,25 +55,73 @@ export default function DailyFortune() {
     })
   }, [preview])
 
+  useEffect(() => {
+    const avatar = avatarRef.current
+    if (!fortune || !avatar) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !avatar.animate) {
+      setEntered(true)
+      return
+    }
+
+    let animation: Animation | undefined
+    const playEntrance = () => {
+      if (animation) return
+      const { width, left, top, height } = avatar.getBoundingClientRect()
+      if (width === 0) {
+        setEntered(true)
+        return
+      }
+      // Measure the final slot so the same element can fly into place.
+      const x = window.innerWidth / 2 - left - width / 2
+      const y = window.innerHeight / 2 - top - height / 2
+      const scale = Math.min(245, window.innerWidth * 0.65, window.innerHeight * 0.58) / width
+      const centered = `translate(${x}px, ${y}px) scale(${scale})`
+      animation = avatar.animate([
+        { transform: centered, opacity: 0, offset: 0 },
+        { transform: centered, opacity: 1, offset: 0.13 },
+        { transform: centered, opacity: 1, offset: 0.68, easing: 'cubic-bezier(0.22, 0.8, 0.25, 1)' },
+        { transform: 'none', opacity: 1, offset: 1 },
+      ], { duration: 1300, fill: 'both' })
+      animation.onfinish = () => setEntered(true)
+    }
+
+    const sheet = avatar.querySelector<HTMLImageElement>('.fortune-pose-b')
+    const fallback = window.setTimeout(playEntrance, 600)
+    if (sheet?.complete) playEntrance()
+    else sheet?.addEventListener('load', playEntrance, { once: true })
+    return () => {
+      window.clearTimeout(fallback)
+      sheet?.removeEventListener('load', playEntrance)
+      animation?.cancel()
+    }
+  }, [fortune])
+
   if (!fortune) return null
   const character = characters[fortune.characterIndex]
+  const poses = (motionIndex: number, layer: string, play: boolean) => (
+    <div className={`fortune-character ${layer} ${spriteReady && play ? 'is-animated' : ''}`}
+      data-motion={motions[motionIndex]} aria-hidden="true">
+      <img className="fortune-sprite fortune-pose-a" src={character.sheet} width="704" height="352" alt=""
+        style={{ left: `${motionIndex * -100}%` }} />
+      <img className="fortune-sprite fortune-pose-b" src={character.sheet} width="704" height="352" alt=""
+        style={{ left: `${motionIndex * -100}%` }} onLoad={layer === 'fortune-greeting' ? () => setSpriteReady(true) : undefined} />
+    </div>
+  )
   return (
-    <AnalysisDialog title="오늘의 재물운" onClose={() => setFortune(null)} className="fortune-dialog" closeText="×">
+    <AnalysisDialog title="오늘의 재물운" onClose={() => setFortune(null)}
+      className={`fortune-dialog ${entered ? 'fortune-entered' : 'fortune-arriving'}`} closeText="×">
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&display=swap" />
       <div className="fortune-card">
         <div className="fortune-meta">
           <span className="fortune-element" style={{ color: fortune.color }}>✦ {fortune.element}의 기운</span>
         </div>
         <div className="fortune-speaker">
-          <div className={`fortune-character ${spriteReady ? 'is-ready' : ''}`} role="img" aria-label={character.alt}
-            data-motion={motions[fortune.motionIndex]}>
+          <div ref={avatarRef} className={`fortune-avatar ${spriteReady ? 'is-ready' : ''}`} role="img" aria-label={character.alt}>
             <img className="fortune-idle" src={character.image} width="144" height="144" alt="" />
-            <img className="fortune-sprite fortune-pose-a" src={character.sheet} width="704" height="352" alt=""
-              style={{ left: `${fortune.motionIndex * -100}%` }} />
-            <img className="fortune-sprite fortune-pose-b" src={character.sheet} width="704" height="352" alt=""
-              style={{ left: `${fortune.motionIndex * -100}%` }} onLoad={() => setSpriteReady(true)} />
+            {poses(0, 'fortune-greeting', !entered)}
+            {poses(fortune.motionIndex, 'fortune-reaction', entered)}
           </div>
-          <div>
+          <div className="fortune-speech-intro">
             <span className="fortune-name">{character.name}</span>
             <p>{character.greetings[fortune.motionIndex]}</p>
           </div>
