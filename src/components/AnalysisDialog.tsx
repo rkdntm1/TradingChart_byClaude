@@ -1,11 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useDialogBackdrop } from '../hooks/useDialogBackdrop'
 
-export default function AnalysisDialog({ title, onClose, children, className = '' }: {
+export default function AnalysisDialog({ title, onClose, children, className = '', closeText = '닫기' }: {
   title: string
   onClose: () => void
   children: ReactNode
   className?: string
+  closeText?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const backdrop = useDialogBackdrop(onClose)
@@ -20,7 +21,7 @@ export default function AnalysisDialog({ title, onClose, children, className = '
       onKeyDown={(event) => event.stopPropagation()}>
       <div className="analysis-heading">
         <h2>{title}</h2>
-        <button className="tb-btn" type="button" onClick={onClose}>닫기</button>
+        <button className="tb-btn" type="button" aria-label="닫기" onClick={onClose}>{closeText}</button>
       </div>
       {children}
     </dialog>

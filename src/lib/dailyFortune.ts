@@ -126,11 +126,9 @@ for (let i = readings.length - 1; i > 0; i--) {
   ;[readings[i], readings[j]] = [readings[j], readings[i]]
 }
 
-export function dailyFortune(now = Date.now(), previousPreview?: number) {
+export function dailyFortune(now = Date.now()) {
   const day = Math.floor((now + KST_OFFSET * 1000) / 86_400_000)
   const date = new Date(day * 86_400_000).toISOString().slice(0, 10)
-  const index = previousPreview === undefined
-    ? day % readings.length
-    : (previousPreview + 1 + Math.floor(Math.random() * (readings.length - 1))) % readings.length
-  return { date, index, ...readings[index], charm: charms[(day + index) % charms.length] }
+  const index = day % readings.length
+  return { date, ...readings[index], charm: charms[(day + index) % charms.length] }
 }
