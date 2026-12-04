@@ -8,6 +8,7 @@ import { INDICATORS, normalizeParams, type IndicatorId, type IndicatorParams } f
 import IndicatorSettings from './components/IndicatorSettings'
 import CompareChart from './components/CompareChart'
 import DailyFortune from './components/DailyFortune'
+import mascotFarewellImage from './assets/mascot-farewell.png'
 import Tooltips from './components/Tooltips'
 import Watchlist from './components/Watchlist'
 import { useMarketData } from './hooks/useMarketData'
@@ -83,6 +84,17 @@ export default function App() {
   const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi')
   const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on')
   const [showMascot, setShowMascot] = usePersisted<'on' | 'off'>('chartview:mascot', 'on')
+  const [mascotFarewell, setMascotFarewell] = useState(false)
+  useEffect(() => {
+    if (!mascotFarewell) return
+    const timer = window.setTimeout(() => setMascotFarewell(false), 2000)
+    return () => window.clearTimeout(timer)
+  }, [mascotFarewell])
+  const toggleMascot = () => {
+    const wasShown = showMascot === 'on'
+    setShowMascot(wasShown ? 'off' : 'on')
+    setMascotFarewell(wasShown)
+  }
   const indicators = useMemo(
     () => indicatorStr.split(',').filter((s): s is IndicatorId => INDICATORS.some((d) => d.id === s)),
     [indicatorStr],
@@ -384,7 +396,7 @@ export default function App() {
                   indicators={indicators}
                   showSwings={showSwings === 'on'}
                   showMascot={showMascot === 'on'}
-                  onToggleMascot={() => setShowMascot((shown) => shown === 'on' ? 'off' : 'on')}
+                  onToggleMascot={toggleMascot}
                   indicatorParams={indicatorParams}
                   alertPrices={alertPricesByMarket[c.market] ?? EMPTY}
                   onAlertAt={(price) => addAlertFor(c.market, price)}
@@ -415,6 +427,9 @@ export default function App() {
           if (code === market) setMarket('US-AAPL')
         }}
       />
+      <div className="mascot-farewell" hidden={!mascotFarewell} aria-hidden="true">
+        <img src={mascotFarewellImage} width="567" height="338" alt="" />
+      </div>
     </div>
   )
 }

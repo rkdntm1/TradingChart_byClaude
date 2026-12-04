@@ -402,6 +402,23 @@ html:has(.app.chart-only) { overflow: hidden; }
   transform-origin: center 44px;
 }
 .chart-mascot[data-motion="grab"] { cursor: grabbing; }
+.mascot-farewell:not([hidden]) {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.mascot-farewell img {
+  display: block;
+  width: min(460px, calc(100vw - 32px));
+  height: auto;
+  max-height: calc(100dvh - 32px);
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 8px 35px #0006;
+}
 .chart-mascot:disabled { pointer-events: none; }
 .chart-mascot:focus-visible { outline: 2px solid var(--accent); }
 .mascot-body, .mascot-climb, .mascot-foot, .mascot-paw {
