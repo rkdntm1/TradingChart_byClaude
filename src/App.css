@@ -382,6 +382,41 @@ html:has(.app.chart-only) { overflow: hidden; }
   position: absolute;
   inset: 0;
 }
+.chart-mascot {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform-origin: center 44px;
+}
+.mascot-body, .mascot-foot, .mascot-paw {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+.mascot-dust, .mascot-smiling-eyes { opacity: 0; }
+.chart-mascot[data-motion="walk"] .mascot-body { animation: mascot-step .42s ease-in-out infinite alternate; }
+.chart-mascot[data-motion="crawl"] .mascot-body { animation: mascot-crawl .64s ease-in-out infinite alternate; }
+.chart-mascot[data-motion="crawl"] .mascot-foot,
+.chart-mascot[data-motion="crawl"] .mascot-paw { animation: mascot-reach .64s ease-in-out infinite alternate; }
+.chart-mascot[data-motion="crawl"] .mascot-foot-back { animation-direction: alternate-reverse; }
+.chart-mascot[data-motion="slide"] .mascot-body { transform: translate(2px, 1px) rotate(-13deg) scaleY(.83); }
+.chart-mascot[data-motion="slide"] .mascot-foot { transform: translateX(6px) rotate(24deg); }
+.chart-mascot[data-motion="slide"] .mascot-open-eyes { opacity: 0; }
+.chart-mascot[data-motion="slide"] .mascot-smiling-eyes { opacity: 1; }
+.chart-mascot[data-motion="slide"] .mascot-dust { animation: mascot-dust .42s ease-out infinite; }
+
+@keyframes mascot-step { to { transform: translateY(-3px) rotate(3deg); } }
+@keyframes mascot-crawl {
+  from { transform: translate(-2px, 1px) scale(1.08, .77); }
+  to { transform: translate(2px, 0) scale(.96, .87); }
+}
+@keyframes mascot-reach { from { transform: translateX(-3px); } to { transform: translateX(4px); } }
+@keyframes mascot-dust {
+  from { opacity: .9; }
+  to { opacity: 0; transform: translateX(-4px); }
+}
 .chart-legend {
   position: absolute;
   top: 8px;

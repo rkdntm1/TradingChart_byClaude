@@ -47,6 +47,7 @@ import {
   type ToolId,
 } from '../lib/drawings'
 import DrawingToolbar from './DrawingToolbar'
+import ChartMascot from './ChartMascot'
 
 /** Fired after a chart saves drawings, so other charts showing the same market can reload. */
 const DRAWINGS_EVENT = 'chartview:drawings'
@@ -74,6 +75,8 @@ interface Props {
   interval: Interval
   indicators: IndicatorId[]
   showSwings: boolean
+  showMascot: boolean
+  onToggleMascot: () => void
   /** Active alert prices for this market, drawn as dashed lines. */
   alertPrices: number[]
   /** False while the market is closed (US stocks off-hours or on a holiday): hides the bar countdown. */
@@ -135,7 +138,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, showSwings, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, showSwings, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const onAlertAtRef = useRef(onAlertAt)
@@ -1137,6 +1140,8 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
           </div>
         ))}
       <div className="chart-ctrls">
+        {active && <button type="button" className={`ctrl-btn ${showMascot ? 'on' : ''}`} aria-pressed={showMascot}
+          data-tooltip="차트 위 치이카와 표시" onClick={onToggleMascot}>치이카와</button>}
         <button type="button" className="ctrl-btn mobile-chart-tool" aria-pressed={legendExpanded}
           onClick={() => setLegendExpanded((shown) => !shown)}>차트 값</button>
         <button type="button" className="ctrl-btn mobile-chart-tool" aria-pressed={pickingPrice} disabled={status !== 'ready'}
@@ -1192,7 +1197,9 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
       {validation && <SwingValidation bars={validation} market={market} interval={interval} onClose={() => setValidation(null)} />}
       <div ref={containerRef} className="chart" onContextMenu={(event) => {
         if (openPriceMenu(event.clientX, event.clientY)) event.preventDefault()
-      }} />
+      }}>
+        {active && showMascot && <ChartMascot chartRef={chartRef} seriesRef={candleRef} candlesRef={candlesRef} />}
+      </div>
       {menuOpen && priceMenu && createPortal(
         <div ref={priceMenuRef} className="chart-price-menu" role="group" aria-label="가격 작업"
           style={{ left: priceMenu.x, top: priceMenu.y }}>

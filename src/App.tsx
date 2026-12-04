@@ -82,6 +82,7 @@ export default function App() {
   const narrow = useNarrow()
   const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi')
   const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on')
+  const [showMascot, setShowMascot] = usePersisted<'on' | 'off'>('chartview:mascot', 'on')
   const indicators = useMemo(
     () => indicatorStr.split(',').filter((s): s is IndicatorId => INDICATORS.some((d) => d.id === s)),
     [indicatorStr],
@@ -382,6 +383,8 @@ export default function App() {
                   interval={c.interval}
                   indicators={indicators}
                   showSwings={showSwings === 'on'}
+                  showMascot={showMascot === 'on'}
+                  onToggleMascot={() => setShowMascot((shown) => shown === 'on' ? 'off' : 'on')}
                   indicatorParams={indicatorParams}
                   alertPrices={alertPricesByMarket[c.market] ?? EMPTY}
                   onAlertAt={(price) => addAlertFor(c.market, price)}
