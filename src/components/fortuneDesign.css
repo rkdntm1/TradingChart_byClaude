@@ -135,3 +135,20 @@
 .fortune-design.fortune-design-element .fortune-speech-intro { grid-column: 1; grid-row: 1; }
 .fortune-design.fortune-design-element .fortune-dialogue::before { left: auto; right: 24px; }
 .fortune-design.fortune-design-element .fortune-element { box-shadow: inset 3px 0 var(--fortune-tone); }
+
+.fortune-dialog.fortune-design.fortune-arriving,
+.fortune-design.fortune-arriving .fortune-card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.fortune-design.fortune-arriving .fortune-design-picker { visibility: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fortune-arriving [data-intro-running] .fortune-cast-avatar { animation: fortune-cast-greeting .85s ease-in-out both; }
+}
+
+@keyframes fortune-cast-greeting {
+  0%, 100% { transform: none; }
+  40%, 60% { transform: translateY(2%) scaleY(.92); }
+}

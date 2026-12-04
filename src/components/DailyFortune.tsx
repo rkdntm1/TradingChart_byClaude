@@ -47,7 +47,7 @@ export default function DailyFortune() {
   const preview = mode === 'preview'
   const [fortune, setFortune] = useState<(ReturnType<typeof dailyFortune> & { characterIndex: number; motionIndex: number }) | null>(null)
   const [spriteReady, setSpriteReady] = useState(false)
-  const [entered, setEntered] = useState(designMode)
+  const [entered, setEntered] = useState(designMode && !castPreview)
   const [motionPaused, setMotionPaused] = useState(false)
   const [design, setDesign] = useState<(typeof designs)[number]['id']>(castPreview ? 'paper' : 'chart')
   const [castIndex, setCastIndex] = useState(0)
@@ -91,7 +91,7 @@ export default function DailyFortune() {
 
   useEffect(() => {
     const avatar = avatarRef.current
-    if (!fortune || !avatar || designMode) return
+    if (!fortune || !avatar || entered || !designOpen) return
 
     let started = false
     let safetyTimer: number | undefined
@@ -101,7 +101,7 @@ export default function DailyFortune() {
     const playEntrance = () => {
       if (started) return
       started = true
-      if (sheet?.naturalWidth) setSpriteReady(true)
+      if (!castPreview && sheet?.naturalWidth) setSpriteReady(true)
       const { width, left, top, height } = avatar.getBoundingClientRect()
       if (width === 0) {
         setEntered(true)
@@ -116,7 +116,7 @@ export default function DailyFortune() {
       safetyTimer = window.setTimeout(() => setEntered(true), 1500)
     }
 
-    const sheet = avatar.querySelector<HTMLImageElement>('.fortune-pose-b')
+    const sheet = avatar.querySelector<HTMLImageElement>(castPreview ? '.fortune-cast-avatar' : '.fortune-pose-b')
     avatar.addEventListener('animationend', finishEntrance)
     const fallback = window.setTimeout(playEntrance, 600)
     if (sheet?.complete) playEntrance()
@@ -128,7 +128,7 @@ export default function DailyFortune() {
       avatar.removeEventListener('animationend', finishEntrance)
       delete avatar.dataset.introRunning
     }
-  }, [designMode, fortune])
+  }, [castPreview, designOpen, entered, fortune])
 
   if (!fortune) return null
   if (designMode && !designOpen) {
