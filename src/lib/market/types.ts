@@ -46,8 +46,8 @@ export interface Candle {
 export interface Ticker {
   code: string
   trade_price: number
-  signed_change_rate: number // 0.0123 = +1.23%
-  signed_change_price: number
+  signed_change_rate: number | null // 0.0123 = +1.23%, null until the reference price is known
+  signed_change_price: number | null
   change: 'RISE' | 'EVEN' | 'FALL'
   acc_trade_price_24h: number // in the quote currency
   high_price: number
@@ -72,7 +72,7 @@ export interface DataSource {
   candleTzOffset: number
   fetchMarkets(): Promise<Market[]>
   fetchTickers(markets: Market[]): Promise<Ticker[]>
-  subscribeTickers(markets: Market[], onTicker: (t: Ticker) => void): () => void
+  subscribeTickers(markets: Market[], onTicker: (t: Ticker) => void, initial: Ticker[]): () => void
   /** Up to 200 candles ending before `toUtcSec` (exclusive), oldest first. */
   fetchCandles(market: string, interval: Interval, toUtcSec?: number): Promise<Candle[]>
   /** Live trades; the chart builds the current candle from them (coins). */

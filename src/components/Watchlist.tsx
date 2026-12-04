@@ -101,6 +101,7 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
   const tickersRef = useRef(tickers)
   tickersRef.current = tickers
   const tickerCount = Object.keys(tickers).length
+  const changeCount = sort.key === 'change' ? Object.values(tickers).filter((ticker) => ticker.signed_change_rate != null).length : 0
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
     const t = tickersRef.current
@@ -129,7 +130,7 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
     }
     return markets.filter((m) => m.source === tab && matches(m)).sort(bySort)
     // tickerCount: re-sort once each source's first tickers arrive
-  }, [markets, tab, favorites, query, sort, tickerCount > 0, Math.floor(tickerCount / 100)])
+  }, [markets, tab, favorites, query, sort, tickerCount > 0, Math.floor(tickerCount / 100), changeCount])
 
   // Click a column to sort by it (descending first); click again to flip; a third time resets.
   const onSort = (key: SortKey) =>
@@ -184,7 +185,7 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
           현재가{arrow('price')}
         </button>
         <button className={`sort-btn ${sort.key === 'change' ? 'on' : ''}`} onClick={() => onSort('change')}>
-          {tab === 'binance' ? '24h' : '전일대비'}
+          전일대비
           {arrow('change')}
         </button>
         <button className={`sort-btn ${sort.key === 'value' ? 'on' : ''}`} onClick={() => onSort('value')}>
@@ -342,7 +343,7 @@ const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, on
       </div>
       <span className={`num ${cls} ${flash}`}>{ticker ? formatPrice(ticker.trade_price, market.market) : '-'}</span>
       <span className={`num ${cls}`}>
-        {ticker ? `${ticker.signed_change_rate > 0 ? '+' : ''}${(ticker.signed_change_rate * 100).toFixed(2)}%` : '-'}
+        {ticker?.signed_change_rate != null ? `${ticker.signed_change_rate > 0 ? '+' : ''}${(ticker.signed_change_rate * 100).toFixed(2)}%` : '-'}
       </span>
       <span className="num vol">{ticker ? formatVolume(ticker.acc_trade_price_24h, market.market) : '-'}</span>
       {reorder?.editing && <div className="favorite-order-actions" onClick={(event) => event.stopPropagation()}>

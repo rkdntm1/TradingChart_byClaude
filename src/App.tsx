@@ -183,7 +183,7 @@ export default function App() {
   const info = markets.find((m) => m.market === market)
   const t = tickers[market]
   const cls = !t || t.change === 'EVEN' ? '' : t.change === 'RISE' ? 'up' : 'down'
-  const sign = t && t.signed_change_price > 0 ? '+' : ''
+  const sign = (t?.signed_change_price ?? 0) > 0 ? '+' : ''
 
   // US stocks: is the market trading right now? A session with no trade in the
   // last 30 minutes is shown as a holiday (exchange holidays aren't in our clock).
@@ -231,9 +231,9 @@ export default function App() {
             <>
               <span className={`symbol-price ${cls}`}>{formatPrice(t.trade_price, market)}</span>
               <span className={`symbol-change ${cls}`}>
-                {sign}
-                {(t.signed_change_rate * 100).toFixed(2)}% {sign}
-                {formatPrice(t.signed_change_price, market, t.trade_price)}
+                {t.signed_change_rate === null || t.signed_change_price === null
+                  ? '-'
+                  : `${sign}${(t.signed_change_rate * 100).toFixed(2)}% ${sign}${formatPrice(t.signed_change_price, market, t.trade_price)}`}
               </span>
             </>
           )}

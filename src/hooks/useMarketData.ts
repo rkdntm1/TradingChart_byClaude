@@ -11,7 +11,7 @@ import {
 } from '../lib/market'
 
 /**
- * Markets and live 24h tickers from every data source (Bithumb KRW + Binance
+ * Markets and live tickers from every data source (Bithumb KRW + Binance
  * USDT). Each source loads independently, so one failing doesn't block the
  * other. Ticker updates are batched to one render per animation frame.
  */
@@ -47,7 +47,7 @@ export function useMarketData() {
           const initial = await source.fetchTickers(list)
           if (cancelled) return
           setTickers((prev) => ({ ...prev, ...Object.fromEntries(initial.map((t) => [t.code, t])) }))
-          cleanups.push(source.subscribeTickers(list, push))
+          cleanups.push(source.subscribeTickers(list, push, initial))
         } catch {
           // requests already retried with backoff; keep trying slowly rather than staying empty
           if (!cancelled) timers.push(setTimeout(start, 10000))

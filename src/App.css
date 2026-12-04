@@ -381,6 +381,7 @@ html:has(.app.chart-only) { overflow: hidden; }
 .chart {
   position: absolute;
   inset: 0;
+  overflow: clip;
 }
 .chart-mascot {
   position: absolute;
@@ -395,16 +396,16 @@ html:has(.app.chart-only) { overflow: hidden; }
   transform-box: fill-box;
   transform-origin: center bottom;
 }
-.mascot-dust, .mascot-smiling-eyes, .mascot-smile { opacity: 0; }
+.mascot-dust, .mascot-falling-face { opacity: 0; }
 .chart-mascot[data-motion="walk"] .mascot-body { animation: mascot-step .42s ease-in-out infinite alternate; }
 .chart-mascot[data-motion="crawl"] .mascot-body { animation: mascot-crawl .64s ease-in-out infinite alternate; }
 .chart-mascot[data-motion="crawl"] .mascot-foot,
 .chart-mascot[data-motion="crawl"] .mascot-paw { animation: mascot-reach .64s ease-in-out infinite alternate; }
 .chart-mascot[data-motion="crawl"] .mascot-paw { animation-direction: alternate-reverse; }
-.chart-mascot[data-motion="slide"] .mascot-body { transform: translate(2px, 1px) rotate(-13deg) scaleY(.83); }
+.chart-mascot[data-motion="slide"] .mascot-body { animation: mascot-shiver .16s ease-in-out infinite alternate; }
 .chart-mascot[data-motion="slide"] .mascot-foot { transform: translateX(6px) rotate(24deg); }
 .chart-mascot[data-motion="slide"] :is(.mascot-open-eyes, .mascot-mouth) { opacity: 0; }
-.chart-mascot[data-motion="slide"] :is(.mascot-smiling-eyes, .mascot-smile) { opacity: 1; }
+.chart-mascot[data-motion="slide"] .mascot-falling-face { opacity: 1; }
 .chart-mascot[data-motion="slide"] .mascot-dust { animation: mascot-dust .42s ease-out infinite; }
 
 @keyframes mascot-step { to { transform: translateY(-3px) rotate(3deg); } }
@@ -413,6 +414,10 @@ html:has(.app.chart-only) { overflow: hidden; }
   to { transform: translate(2px, 0) scale(.96, .87); }
 }
 @keyframes mascot-reach { from { transform: translateX(-3px); } to { transform: translateX(4px); } }
+@keyframes mascot-shiver {
+  from { transform: translate(1.4px, 1px) rotate(-12deg) scaleY(.88); }
+  to { transform: translate(2.6px, .2px) rotate(-15deg) scaleY(.9); }
+}
 @keyframes mascot-dust {
   from { opacity: .9; }
   to { opacity: 0; transform: translateX(-4px); }

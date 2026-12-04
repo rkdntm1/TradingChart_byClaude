@@ -61,9 +61,10 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef }: Props) 
       const grade = (y2 - y1) / sampleWidth
       const downhill = grade * direction > 0.16
       const uphill = grade * direction < -0.16
-      const height = (chart.panes()[0]?.getHeight() ?? 0) - 6
+      const height = chart.panes()[0]?.getHeight() ?? 0
       if (height < 96) return
-      const y = Math.max(64, Math.min(height, y1 + (x - x1) * grade))
+      const y = yAt((x - left) * barsPerPixel)
+      if (y == null || y < 0 || y >= height) return
       const angle = Math.max(-32, Math.min(32, Math.atan(grade) * 180 / Math.PI))
       const reduced = motionPreference.matches
       sprite.dataset.motion = reduced ? 'rest' : downhill ? 'slide' : uphill ? 'crawl' : 'walk'
@@ -100,9 +101,15 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef }: Props) 
           <ellipse fill="#171417" cx="34" cy="19.5" rx="2.55" ry="2.4" />
           <path fill="#fff" d="M20.8 18.8c-.1-.6 1.4-1.1 1.6-.5.2.6-1.4 1.1-1.6.5zm12.5 0c-.1-.6 1.4-1.1 1.6-.5.2.6-1.4 1.1-1.6.5z" />
         </g>
-        <path className="mascot-smiling-eyes" fill="none" d="M19.4 20.2q2.1-3.4 4.2 0m8.3 0q2.1-3.4 4.2 0" />
         <path className="mascot-mouth" fill="none" strokeWidth="1.1" d="M25.3 24.2q1.4 1.6 2.3-.2l.2-.5.2.5q.8 1.9 2.4.2m-3.2 2.5h1.3" />
-        <path className="mascot-smile" fill="#f3a6b7" strokeWidth="1.05" d="M25.3 24.1q2.5 1 5.1 0c-.5 3.5-4.6 3.5-5.1 0z" />
+        <g className="mascot-falling-face">
+          <path fill="none" strokeWidth=".95" d="m24 14.9.7 1.4.8-.4m5-.1.8.4.7-1.4" />
+          <path fill="#171417" stroke="none" d="M18.8 20c.2-3.8 5.8-3.7 5.8-.3 0 2.8-5.9 3.2-5.8.3zm12.4-.2c0-3.4 5.7-3.4 5.9.2.1 2.9-5.9 2.7-5.9-.2z" />
+          <path fill="white" stroke="none" d="M20 19.3q1.4-1.9 3.4-.5-1.2.8-3.4.5zm12.3-.5q2-1.4 3.6.5-2.5.4-3.6-.5z" />
+          <path fill="#9eddeb" strokeWidth=".65" d="M19 21.6q2.1.8 4 .1l-.6 1.8q-1.2.7-2-.5-.7.6-1.3.3zm13.7.1q2.1.7 4.1-.2l-.2 1.8q-.8.4-1.5-.3-.7 1.2-1.9.5z" />
+          <path fill="#f5c8ce" strokeWidth="1.1" d="M25.3 24.6q.9-.1 1.3-1.2.7 1.5 1.5.5.6 1 1.8-.1l-.6 2.7.1 1.4-1.4-.3-1 .5-.3-1.5z" />
+          <path fill="none" strokeWidth=".85" d="m6.8 15-1.2 2.2m3.4-1.7-1.1 2.1m41.4 10.9 1.2-2.1m.5 3.1 1.2-2.1" />
+        </g>
         <path fill="none" strokeWidth="1.05" d="M15.1 32.6c7 4.5 16.5 5.5 22.2 4.9m-21.5-3.6c7 3.9 15.4 5 21.5 4.5" />
         <g className="mascot-pouch">
           <path fill="#edabc0" strokeWidth="1.2" d="M36.7 36.8c-.9-1.7-.1-2.8.9-2.7.7.1 1.1.5 1.7 1.1l2.2-.4c.4-1 .9-1.4 1.6-1.2 1 .2 1.4 1.3.9 2.3 2 2.5.3 5.2-3.1 5.5-3.6.4-5.6-1.1-4.2-4.6z" />
