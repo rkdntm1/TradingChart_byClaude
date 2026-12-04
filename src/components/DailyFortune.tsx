@@ -75,14 +75,16 @@ export default function DailyFortune() {
   useEffect(() => {
     const avatar = avatarRef.current
     if (!fortune || !avatar) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !avatar.animate) {
-      setEntered(true)
-      return
-    }
 
-    let animation: Animation | undefined
+    let started = false
+    let safetyTimer: number | undefined
+    const finishEntrance = (event: AnimationEvent) => {
+      if (event.target === avatar) setEntered(true)
+    }
     const playEntrance = () => {
-      if (animation) return
+      if (started) return
+      started = true
+      if (sheet?.naturalWidth) setSpriteReady(true)
       const { width, left, top, height } = avatar.getBoundingClientRect()
       if (width === 0) {
         setEntered(true)
@@ -92,24 +94,22 @@ export default function DailyFortune() {
       const x = window.innerWidth / 2 - left - width / 2
       const y = window.innerHeight / 2 - top - height / 2
       const scale = Math.min(245, window.innerWidth * 0.65, window.innerHeight * 0.58) / width
-      const centered = `translate(${x}px, ${y}px) scale(${scale})`
-      animation = avatar.animate([
-        { transform: centered, opacity: 0, offset: 0 },
-        { transform: centered, opacity: 1, offset: 0.13 },
-        { transform: centered, opacity: 1, offset: 0.68, easing: 'cubic-bezier(0.22, 0.8, 0.25, 1)' },
-        { transform: 'none', opacity: 1, offset: 1 },
-      ], { duration: 1300, fill: 'both' })
-      animation.onfinish = () => setEntered(true)
+      avatar.style.setProperty('--fortune-intro-transform', `translate(${x}px, ${y}px) scale(${scale})`)
+      avatar.dataset.introRunning = 'true'
+      safetyTimer = window.setTimeout(() => setEntered(true), 1500)
     }
 
     const sheet = avatar.querySelector<HTMLImageElement>('.fortune-pose-b')
+    avatar.addEventListener('animationend', finishEntrance)
     const fallback = window.setTimeout(playEntrance, 600)
     if (sheet?.complete) playEntrance()
     else sheet?.addEventListener('load', playEntrance, { once: true })
     return () => {
       window.clearTimeout(fallback)
+      window.clearTimeout(safetyTimer)
       sheet?.removeEventListener('load', playEntrance)
-      animation?.cancel()
+      avatar.removeEventListener('animationend', finishEntrance)
+      delete avatar.dataset.introRunning
     }
   }, [fortune])
 

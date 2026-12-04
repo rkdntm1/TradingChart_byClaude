@@ -1144,7 +1144,7 @@ export default function Chart({ market, interval, indicators, showSwings, showMa
           </div>
         ))}
       <div className="chart-ctrls">
-        {active && <button type="button" className={`ctrl-btn ${showMascot ? 'on' : ''}`} aria-pressed={showMascot}
+        {active && <button type="button" className="ctrl-btn mascot-toggle" aria-pressed={showMascot}
           data-tooltip="차트 위 치이카와 표시" onClick={onToggleMascot}>치이카와</button>}
         <button type="button" className="ctrl-btn mobile-chart-tool" aria-pressed={legendExpanded}
           onClick={() => setLegendExpanded((shown) => !shown)}>차트 값</button>

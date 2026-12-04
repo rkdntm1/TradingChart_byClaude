@@ -536,6 +536,15 @@ html:has(.app.chart-only) { overflow: hidden; }
   color: var(--accent);
   border-color: var(--accent);
 }
+.ctrl-btn.mascot-toggle {
+  color: #322408;
+  background: #fff0a8;
+  border-color: #ebc75f;
+  font-weight: 700;
+}
+.ctrl-btn.mascot-toggle[aria-pressed="true"] { background: #ffcf45; border-color: #ffcf45; }
+.ctrl-btn.mascot-toggle:hover { background: #ffe281; }
+.ctrl-btn.mascot-toggle:focus-visible { outline: 2px solid #ffcf45; outline-offset: 2px; }
 .ctrl-btn.latest {
   color: #fff;
   background: var(--accent);
@@ -704,6 +713,18 @@ html:has(.app.chart-only) { overflow: hidden; }
 .fortune-arriving .fortune-dialogue,
 .fortune-arriving .fortune-footer { visibility: hidden; }
 .fortune-arriving .fortune-avatar { opacity: 0; }
+.fortune-arriving .fortune-avatar[data-intro-running] { animation: fortune-intro 1300ms both; }
+@keyframes fortune-intro {
+  0% { transform: var(--fortune-intro-transform); opacity: 0; }
+  13%, 68% { transform: var(--fortune-intro-transform); opacity: 1; }
+  68% { animation-timing-function: cubic-bezier(.22, .8, .25, 1); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes fortune-intro-gentle {
+  0% { transform: var(--fortune-intro-transform); opacity: 0; }
+  15%, 85% { transform: var(--fortune-intro-transform); opacity: 1; }
+  100% { transform: var(--fortune-intro-transform); opacity: 0; }
+}
 .fortune-dialog .analysis-heading h2,
 .fortune-dialogue h3 { font-weight: 700; }
 .fortune-dialog .analysis-heading h2 { font-size: 21px; }
@@ -794,10 +815,10 @@ html:has(.app.chart-only) { overflow: hidden; }
   48% { transform: translateY(var(--fortune-lift)) rotate(var(--fortune-tilt)); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .fortune-arriving .fortune-avatar[data-intro-running] { animation-name: fortune-intro-gentle; }
   .fortune-character { transition: none; }
-  .fortune-dialog .fortune-motion-toggle { display: none; }
-  .fortune-character.is-animated,
-  .fortune-character.is-animated .fortune-sprite { animation: none; }
+  .fortune-character.is-animated { animation: none; }
+  .fortune-character.is-animated .fortune-sprite { animation-duration: calc(var(--fortune-cycle) * 1.5); }
 }
 @supports not (mix-blend-mode: plus-lighter) {
   .fortune-character.is-animated .fortune-pose-a { animation: none; }
