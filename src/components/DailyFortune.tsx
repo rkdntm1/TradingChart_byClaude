@@ -149,14 +149,11 @@ export default function DailyFortune() {
         </blockquote>
       </div>
       <div className="fortune-footer">
-        <small>오행에서 영감을 받은 재미용 운세예요.</small>
-        <div className="fortune-footer-actions">
-          <button className="tb-btn fortune-motion-toggle" type="button" onClick={() => setMotionPaused((paused) => !paused)}
-            aria-label={motionPaused ? '캐릭터 모션 재생' : '캐릭터 모션 일시정지'}>
-            {motionPaused ? '▶' : 'Ⅱ'}
-          </button>
-          <button className="tb-btn on" type="button" onClick={() => setFortune(null)}>차트 보기</button>
-        </div>
+        <button className="tb-btn fortune-motion-toggle" type="button" onClick={() => setMotionPaused((paused) => !paused)}
+          aria-label={motionPaused ? '캐릭터 모션 재생' : '캐릭터 모션 일시정지'}>
+          {motionPaused ? '▶' : 'Ⅱ'}
+        </button>
+        <button className="tb-btn on" type="button" onClick={() => setFortune(null)}>차트 보기</button>
       </div>
     </AnalysisDialog>
   )
