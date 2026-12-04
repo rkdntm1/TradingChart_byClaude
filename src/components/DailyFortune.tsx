@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { dailyFortune, previewFortune } from '../lib/dailyFortune'
 import AnalysisDialog from './AnalysisDialog'
+import FortuneCastPreview, { fortuneCast } from './FortuneCastPreview'
 import fortuneTiger from '../assets/fortune-tiger.png'
 import fortuneRabbit from '../assets/fortune-rabbit.png'
 import fortuneMagpie from '../assets/fortune-magpie.png'
@@ -39,14 +40,17 @@ const characters = [
 let seenInPage = ''
 
 export default function DailyFortune() {
-  const mode = new URLSearchParams(window.location.search).get('fortune')
+  const params = new URLSearchParams(window.location.search)
+  const mode = params.get('fortune')
   const designMode = mode === 'design'
+  const castPreview = designMode && params.get('cast') === 'chiikawa'
   const preview = mode === 'preview'
   const [fortune, setFortune] = useState<(ReturnType<typeof dailyFortune> & { characterIndex: number; motionIndex: number }) | null>(null)
   const [spriteReady, setSpriteReady] = useState(false)
   const [entered, setEntered] = useState(designMode)
   const [motionPaused, setMotionPaused] = useState(false)
-  const [design, setDesign] = useState<(typeof designs)[number]['id']>('chart')
+  const [design, setDesign] = useState<(typeof designs)[number]['id']>(castPreview ? 'paper' : 'chart')
+  const [castIndex, setCastIndex] = useState(0)
   const [designOpen, setDesignOpen] = useState(true)
   const avatarRef = useRef<HTMLDivElement>(null)
   const previewOpened = useRef(false)
@@ -135,6 +139,8 @@ export default function DailyFortune() {
     else setFortune(null)
   }
   const character = characters[fortune.characterIndex]
+  const cast = castPreview ? fortuneCast[castIndex] : undefined
+  const name = cast?.name ?? character.name
   const poses = (motionIndex: number, layer: string, play: boolean) => (
     <div className={`fortune-character ${layer} ${spriteReady && play ? 'is-animated' : ''}`}
       data-motion={motions[motionIndex]} aria-hidden="true">
@@ -153,26 +159,33 @@ export default function DailyFortune() {
           <button key={id} type="button" className="tb-btn" aria-pressed={design === id} onClick={() => setDesign(id)}>{label}</button>
         ))}
       </div>}
+      {castPreview && <div className="fortune-design-picker fortune-cast-picker" role="group" aria-label="재물운 캐릭터">
+        {fortuneCast.map(({ id, name }, index) => (
+          <button key={id} type="button" className="tb-btn" aria-pressed={castIndex === index} onClick={() => setCastIndex(index)}>{name}</button>
+        ))}
+      </div>}
       <div className="fortune-card" style={designMode ? { '--fortune-tone': fortune.color } as CSSProperties : undefined}>
         <div className="fortune-meta">
           <span className="fortune-element" style={!designMode || design === 'original' ? { color: fortune.color } : undefined}>✦ {fortune.element}의 기운</span>
         </div>
         <div className="fortune-speaker">
           <div ref={avatarRef} className={`fortune-avatar ${spriteReady ? 'is-ready' : ''}`} role="img"
-            aria-label={character.alt} data-motion-paused={motionPaused}>
-            <img className="fortune-idle" src={character.image} width="144" height="144" alt="" />
-            {poses(0, 'fortune-greeting', !entered)}
-            {poses(fortune.motionIndex, 'fortune-reaction', entered)}
+            aria-label={cast?.name ?? character.alt} data-motion-paused={motionPaused}>
+            {cast ? <FortuneCastPreview key={cast.id} character={cast.id} /> : <>
+              <img className="fortune-idle" src={character.image} width="144" height="144" alt="" />
+              {poses(0, 'fortune-greeting', !entered)}
+              {poses(fortune.motionIndex, 'fortune-reaction', entered)}
+            </>}
           </div>
           <div className="fortune-speech-intro">
-            <span className="fortune-name">{character.name}</span>
-            <p>{character.greetings[fortune.motionIndex]}</p>
+            <span className="fortune-name">{name}</span>
+            <p>{cast?.greeting ?? character.greetings[fortune.motionIndex]}</p>
           </div>
         </div>
-        <blockquote className="fortune-dialogue" aria-label={`${character.name}의 운세`} aria-live="polite">
+        <blockquote className="fortune-dialogue" aria-label={`${name}의 운세`} aria-live="polite">
           <h3>{fortune.line}</h3>
           <p>{fortune.note}</p>
-          <p className="fortune-charm">{character.charm} · <b>{fortune.charm}</b></p>
+          <p className="fortune-charm">{cast?.charm ?? character.charm} · <b>{fortune.charm}</b></p>
         </blockquote>
       </div>
       <div className="fortune-footer">
