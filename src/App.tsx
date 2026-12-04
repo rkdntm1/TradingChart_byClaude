@@ -429,7 +429,7 @@ export default function App() {
         }}
       />
       <div className="mascot-toggle-popup" hidden={!mascotNotice} aria-hidden="true">
-        <img src={mascotArrivalImage} width="447" height="447" alt="" hidden={mascotNotice !== 'on'} />
+        <img className="mascot-arrival-image" src={mascotArrivalImage} width="447" height="447" alt="" hidden={mascotNotice !== 'on'} />
         <img src={mascotFarewellImage} width="567" height="338" alt="" hidden={mascotNotice !== 'off'} />
       </div>
     </div>

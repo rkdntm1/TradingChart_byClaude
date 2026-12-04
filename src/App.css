@@ -419,6 +419,7 @@ html:has(.app.chart-only) { overflow: hidden; }
   border-radius: 12px;
   box-shadow: 0 8px 35px #0006;
 }
+.mascot-toggle-popup .mascot-arrival-image:not([hidden]) { width: min(300px, 65vw); }
 .chart-mascot:disabled { pointer-events: none; }
 .chart-mascot:focus-visible { outline: 2px solid var(--accent); }
 .mascot-body, .mascot-climb, .mascot-foot, .mascot-paw {
@@ -536,15 +537,14 @@ html:has(.app.chart-only) { overflow: hidden; }
   color: var(--accent);
   border-color: var(--accent);
 }
-.ctrl-btn.mascot-toggle {
+.ctrl-btn.mascot-toggle[aria-pressed="true"] {
   color: #322408;
-  background: #fff0a8;
-  border-color: #ebc75f;
+  background: #ffcf45;
+  border-color: #ffcf45;
   font-weight: 700;
 }
-.ctrl-btn.mascot-toggle[aria-pressed="true"] { background: #ffcf45; border-color: #ffcf45; }
-.ctrl-btn.mascot-toggle:hover { background: #ffe281; }
-.ctrl-btn.mascot-toggle:focus-visible { outline: 2px solid #ffcf45; outline-offset: 2px; }
+.ctrl-btn.mascot-toggle[aria-pressed="true"]:hover { background: #ffe281; }
+.ctrl-btn.mascot-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ctrl-btn.latest {
   color: #fff;
   background: var(--accent);
