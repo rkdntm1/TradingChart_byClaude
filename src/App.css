@@ -552,6 +552,28 @@ html:has(.app.chart-only) { overflow: hidden; }
   background: var(--accent);
   border-color: var(--accent);
 }
+.zone-preview-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text-dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.zone-preview-key span::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 4px;
+  border: 1px solid #26a67e88;
+  background: #26a67e33;
+}
+.zone-preview-key span + span::before { border-color: #e0666d88; background: #e0666d33; }
 .chart-overlay {
   position: absolute;
   inset: 0;

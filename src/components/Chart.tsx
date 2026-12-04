@@ -28,6 +28,7 @@ import {
 } from '../lib/market'
 import { buildIndicator, DEFAULT_PARAMS, INDICATORS, type IndicatorGroup, type IndicatorId, type IndicatorParams } from '../lib/chartIndicators'
 import { swingPivots } from '../lib/indicators'
+import { priceZoneOverlay } from '../lib/priceZones'
 import { downloadChart } from '../lib/chartCapture'
 import SwingValidation from './SwingValidation'
 import {
@@ -75,6 +76,7 @@ interface Props {
   interval: Interval
   indicators: IndicatorId[]
   showSwings: boolean
+  previewZones: boolean
   showMascot: boolean
   onToggleMascot: () => void
   /** Active alert prices for this market, drawn as dashed lines. */
@@ -138,7 +140,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, showSwings, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, showSwings, previewZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const onAlertAtRef = useRef(onAlertAt)
@@ -175,6 +177,8 @@ export default function Chart({ market, interval, indicators, showSwings, showMa
   const chartRef = useRef<IChartApi | null>(null)
   const candleRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const swingMarkersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
+  const updateZonesRef = useRef<ReturnType<typeof priceZoneOverlay> | null>(null)
+  const [zoneCount, setZoneCount] = useState(0)
   const lineRef = useRef<ISeriesApi<'Line'> | null>(null)
   const swingsEnabled = useRef(showSwings)
   function renderSwings() {
@@ -587,6 +591,7 @@ export default function Chart({ market, interval, indicators, showSwings, showMa
     chartRef.current = chart
     candleRef.current = candles
     swingMarkersRef.current = createSeriesMarkers(candles)
+    if (previewZones) updateZonesRef.current = priceZoneOverlay(chart, candles)
     volumeRef.current = volume
     return () => {
       el.removeEventListener('pointerdown', onPointerDown, true)
@@ -595,6 +600,7 @@ export default function Chart({ market, interval, indicators, showSwings, showMa
       el.removeEventListener('pointercancel', onPointerUp, true)
       chart.remove()
       swingMarkersRef.current = null
+      updateZonesRef.current = null
       chartRef.current = null
       primRef.current = null
       groupsRef.current = []
@@ -780,6 +786,9 @@ export default function Chart({ market, interval, indicators, showSwings, showMa
       color: c.close >= c.open ? UP + '66' : DOWN + '66',
     })
     const ohlcBar = (c: Candle) => ({ time: toTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close })
+    const renderZones = () => {
+      if (updateZonesRef.current) setZoneCount(updateZonesRef.current(candlesRef.current))
+    }
 
     const renderAll = () => {
       const bars = candlesRef.current
@@ -792,6 +801,7 @@ export default function Chart({ market, interval, indicators, showSwings, showMa
       volumeSeries.setData(bars.map(volBar))
       groupsRef.current.forEach((g) => g.render(bars, false))
       renderSwings()
+      renderZones()
     }
 
     // Live trades can arrive dozens of times a second; draw at most once per frame.
@@ -810,7 +820,10 @@ export default function Chart({ market, interval, indicators, showSwings, showMa
         if (lineMode) lineSeries.update({ time: toTime(last.time), value: last.close })
         volumeSeries.update(volBar(last))
         groupsRef.current.forEach((g) => g.render(bars, !newBar))
-        if (newBar) renderSwings()
+        if (newBar) {
+          renderSwings()
+          renderZones()
+        }
       }
       newBar = false
       // Keep the OHLC legend on the live candle unless the user is hovering another bar.
@@ -1144,6 +1157,9 @@ export default function Chart({ market, interval, indicators, showSwings, showMa
           </div>
         ))}
       <div className="chart-ctrls">
+        {previewZones && active && status === 'ready' && <span className="zone-preview-key" data-zone-count={zoneCount}>
+          {zoneCount > 0 ? <><span>매수 후보</span><span>매도 후보</span></> : '두 번 이상 반응한 영역 없음'}
+        </span>}
         {active && <button type="button" className="ctrl-btn mascot-toggle" aria-pressed={showMascot}
           data-tooltip="차트 위 치이카와 표시" onClick={onToggleMascot}>치이카와</button>}
         <button type="button" className="ctrl-btn mobile-chart-tool" aria-pressed={legendExpanded}

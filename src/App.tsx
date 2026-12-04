@@ -26,6 +26,8 @@ import {
 } from './lib/market'
 import './App.css'
 
+const zonesPreview = new URLSearchParams(window.location.search).get('zones') === 'preview'
+
 function usePersisted<T extends string>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
     try {
@@ -299,7 +301,7 @@ export default function App() {
       )}
       <Toasts toasts={toasts} onDismiss={dismissToast} onOpen={setMarket} />
       <Tooltips />
-      <DailyFortune />
+      {!zonesPreview && <DailyFortune />}
       {compareOpen && <CompareChart key={market} market={market} markets={markets} onClose={() => setCompareOpen(false)} />}
 
       <main className="main">
@@ -396,6 +398,7 @@ export default function App() {
                   interval={c.interval}
                   indicators={indicators}
                   showSwings={showSwings === 'on'}
+                  previewZones={zonesPreview}
                   showMascot={showMascot === 'on'}
                   onToggleMascot={toggleMascot}
                   indicatorParams={indicatorParams}
