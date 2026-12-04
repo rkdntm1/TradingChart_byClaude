@@ -8,6 +8,7 @@ import { INDICATORS, normalizeParams, type IndicatorId, type IndicatorParams } f
 import IndicatorSettings from './components/IndicatorSettings'
 import CompareChart from './components/CompareChart'
 import DailyFortune from './components/DailyFortune'
+import mascotArrivalImage from './assets/mascot-arrival.png'
 import mascotFarewellImage from './assets/mascot-farewell.png'
 import Tooltips from './components/Tooltips'
 import Watchlist from './components/Watchlist'
@@ -84,16 +85,16 @@ export default function App() {
   const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi')
   const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on')
   const [showMascot, setShowMascot] = usePersisted<'on' | 'off'>('chartview:mascot', 'on')
-  const [mascotFarewell, setMascotFarewell] = useState(false)
+  const [mascotNotice, setMascotNotice] = useState<'on' | 'off' | null>(null)
   useEffect(() => {
-    if (!mascotFarewell) return
-    const timer = window.setTimeout(() => setMascotFarewell(false), 2000)
+    if (!mascotNotice) return
+    const timer = window.setTimeout(() => setMascotNotice(null), 2000)
     return () => window.clearTimeout(timer)
-  }, [mascotFarewell])
+  }, [mascotNotice])
   const toggleMascot = () => {
-    const wasShown = showMascot === 'on'
-    setShowMascot(wasShown ? 'off' : 'on')
-    setMascotFarewell(wasShown)
+    const next = showMascot === 'on' ? 'off' : 'on'
+    setShowMascot(next)
+    setMascotNotice(next)
   }
   const indicators = useMemo(
     () => indicatorStr.split(',').filter((s): s is IndicatorId => INDICATORS.some((d) => d.id === s)),
@@ -427,8 +428,9 @@ export default function App() {
           if (code === market) setMarket('US-AAPL')
         }}
       />
-      <div className="mascot-farewell" hidden={!mascotFarewell} aria-hidden="true">
-        <img src={mascotFarewellImage} width="567" height="338" alt="" />
+      <div className="mascot-toggle-popup" hidden={!mascotNotice} aria-hidden="true">
+        <img src={mascotArrivalImage} width="447" height="447" alt="" hidden={mascotNotice !== 'on'} />
+        <img src={mascotFarewellImage} width="567" height="338" alt="" hidden={mascotNotice !== 'off'} />
       </div>
     </div>
   )
