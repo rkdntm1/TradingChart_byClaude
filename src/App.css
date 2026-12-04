@@ -601,6 +601,24 @@ html:has(.app.chart-only) { overflow: hidden; }
 .analysis-table table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .analysis-table th, .analysis-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; }
 .analysis-table th:first-child, .analysis-table td:first-child { text-align: left; }
+.fortune-dialog { width: min(390px, calc(100vw - 24px)); }
+.fortune-card {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.fortune-date { color: var(--text-dim); font-size: 12px; }
+.fortune-element { width: fit-content; background: #232936; border-radius: 4px; padding: 3px 7px; font-weight: 600; }
+.fortune-card h3 { margin: 0; font-size: 19px; }
+.fortune-card p { margin: 0; line-height: 1.65; }
+.fortune-charm b { color: var(--text); }
+.fortune-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.fortune-footer small { color: var(--text-dim); }
+.fortune-footer button { min-height: 36px; }
 .validation-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .validation-range label { display: inline-flex; align-items: center; gap: 6px; }
 .validation-range input { color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 6px; }
@@ -973,9 +991,6 @@ html:has(.app.chart-only) { overflow: hidden; }
   place-items: center;
   padding: 4px 6px;
 }
-.layout-btns + .kbd-btn {
-  margin-left: 4px;
-}
 
 .chart-error {
   flex: 1;
@@ -988,80 +1003,6 @@ html:has(.app.chart-only) { overflow: hidden; }
 }
 .chart-error p {
   margin: 0;
-}
-
-/* ---------- keyboard shortcut help ---------- */
-.kbd-btn {
-  margin-left: auto;
-  font-size: 15px;
-}
-.sc-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.45);
-}
-.sc-modal {
-  width: min(560px, 100%);
-  max-height: calc(100vh - 32px);
-  overflow-y: auto;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
-  outline: none;
-}
-.sc-body {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 4px 20px;
-  padding: 12px 16px;
-}
-.sc-body section {
-  min-width: 0;
-}
-.sc-body h4 {
-  margin: 6px 0;
-  font-size: 12px;
-  color: var(--text-dim);
-}
-.sc-body table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-.sc-body td {
-  padding: 3px 0;
-  vertical-align: middle;
-}
-.sc-keys {
-  width: 96px;
-  white-space: nowrap;
-}
-kbd {
-  display: inline-block;
-  min-width: 20px;
-  margin-right: 3px;
-  padding: 1px 6px;
-  border: 1px solid var(--border);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  background: var(--panel-2);
-  font: 600 11px ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  text-align: center;
-}
-.sc-dots {
-  margin-right: 3px;
-  color: var(--text-dim);
-}
-.sc-foot {
-  margin: 0;
-  padding: 0 16px 14px;
-  font-size: 11px;
-  color: var(--text-dim);
 }
 
 /* ---------- price alerts ---------- */

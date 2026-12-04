@@ -6,10 +6,9 @@ import Toasts from './components/Toasts'
 import { useAlerts } from './hooks/useAlerts'
 import { INDICATORS, normalizeParams, type IndicatorId, type IndicatorParams } from './lib/chartIndicators'
 import IndicatorSettings from './components/IndicatorSettings'
-import ShortcutHelp from './components/ShortcutHelp'
 import CompareChart from './components/CompareChart'
+import DailyFortune from './components/DailyFortune'
 import Tooltips from './components/Tooltips'
-import { intervalKey, isPlainKey, isTypingTarget } from './lib/shortcuts'
 import Watchlist from './components/Watchlist'
 import { useMarketData } from './hooks/useMarketData'
 import { LAYOUTS, useChartLayout, type LayoutId } from './hooks/useChartLayout'
@@ -73,7 +72,7 @@ function LayoutIcon({ id }: { id: LayoutId }) {
 }
 
 export default function App() {
-  // Up to four charts; the active one is what the header, market list, toolbar and shortcuts control.
+  // Up to four charts; the active one is what the header, market list and toolbar control.
   const { layout, setLayout, count, cells, activeIndex, setActive, market, interval, setMarket, setInterval } =
     useChartLayout()
   const [syncCharts, setSyncCharts] = usePersisted<'on' | 'off'>('chartview:sync', 'off')
@@ -125,10 +124,8 @@ export default function App() {
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const [marketsOpen, setMarketsOpen] = useState(false)
   const closeMarkets = useCallback(() => setMarketsOpen(false), [])
-  const [helpOpen, setHelpOpen] = useState(false)
   const [compareOpen, setCompareOpen] = useState(false)
   const [chartOnly, setChartOnly] = useState(false)
-  const closeHelp = useCallback(() => setHelpOpen(false), [])
   const singleChart = narrow || chartOnly
 
   useEffect(() => {
@@ -153,28 +150,14 @@ export default function App() {
     }
   }
 
-  // Global shortcuts: 1–9 interval, "/" search, "?" help. (Chart and Watchlist handle their own keys.)
   useEffect(() => {
+    if (!chartOnly) return
     const onKey = (e: KeyboardEvent) => {
-      if (isTypingTarget(e) || !isPlainKey(e)) return
-      if (e.key === 'Escape' && chartOnly) {
-        exitChartOnly()
-      } else if (e.key === '?') {
-        e.preventDefault()
-        setHelpOpen((o) => !o)
-      } else if (e.key === '/') {
-        e.preventDefault()
-        const search = document.querySelector<HTMLInputElement>('.search')
-        search?.focus()
-        search?.select()
-      } else if (/^[1-9]$/.test(e.key)) {
-        const iv = INTERVALS[Number(e.key) - 1]
-        if (iv) setInterval(iv.id)
-      }
+      if (e.key === 'Escape') exitChartOnly()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [chartOnly, exitChartOnly, setInterval])
+  }, [chartOnly, exitChartOnly])
   const closeAlerts = useCallback(() => setAlertsOpen(false), [])
   const alertPricesByMarket = useMemo(() => {
     const map: Record<string, number[]> = {}
@@ -302,17 +285,16 @@ export default function App() {
       )}
       <Toasts toasts={toasts} onDismiss={dismissToast} onOpen={setMarket} />
       <Tooltips />
-      {helpOpen && <ShortcutHelp onClose={closeHelp} />}
+      <DailyFortune />
       {compareOpen && <CompareChart key={market} market={market} markets={markets} onClose={() => setCompareOpen(false)} />}
 
       <main className="main">
         <div className="toolbar">
           <div className="interval-strip" role="group" aria-label="시간봉">
-          {INTERVALS.map((iv, i) => (
+          {INTERVALS.map((iv) => (
             <button
               key={iv.id}
               className={`tb-btn ${iv.id === interval ? 'on' : ''}`}
-              data-tooltip={intervalKey(i) ? `${iv.label} (${intervalKey(i)})` : iv.label}
               onClick={() => setInterval(iv.id)}
             >
               {iv.label}
@@ -374,14 +356,6 @@ export default function App() {
             <option value="heikin">하이킨아시</option>
           </select>
           <button className="tb-btn" type="button" disabled={markets.length < 2} onClick={() => setCompareOpen(true)}>종목 비교</button>
-          <button
-            className="tb-btn kbd-btn"
-            data-tooltip="키보드 단축키 (?)"
-            aria-label="키보드 단축키"
-            onClick={() => setHelpOpen(true)}
-          >
-            ⌨
-          </button>
         </div>
         <div className={`chart-grid layout-${layout}`}>
           {cells.slice(0, count).map((c, i) => {

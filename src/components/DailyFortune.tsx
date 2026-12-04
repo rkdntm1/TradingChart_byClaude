@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react'
+import { dailyFortune } from '../lib/dailyFortune'
+import AnalysisDialog from './AnalysisDialog'
+
+const KEY = 'chartview:daily-fortune-date'
+let seenInPage = ''
+
+export default function DailyFortune() {
+  const [fortune, setFortune] = useState<ReturnType<typeof dailyFortune> | null>(null)
+
+  useEffect(() => {
+    const today = dailyFortune()
+    if (seenInPage === today.date) return
+    seenInPage = today.date
+    try {
+      if (localStorage.getItem(KEY) === today.date) return
+      localStorage.setItem(KEY, today.date)
+    } catch {
+      // The card can still be dismissed when storage is unavailable.
+    }
+    setFortune(today)
+  }, [])
+
+  if (!fortune) return null
+  return (
+    <AnalysisDialog title="오늘의 재물운" onClose={() => setFortune(null)} className="fortune-dialog">
+      <div className="fortune-card">
+        <span className="fortune-date">{fortune.date} · 한국시간</span>
+        <span className="fortune-element" style={{ color: fortune.color }}>✦ {fortune.element}의 기운</span>
+        <h3>{fortune.line}</h3>
+        <p>{fortune.note}</p>
+        <p className="fortune-charm">오늘의 행운 아이템 <b>{fortune.charm}</b></p>
+      </div>
+      <div className="fortune-footer">
+        <small>오행에서 영감을 받은 재미용 운세예요.</small>
+        <button className="tb-btn on" type="button" onClick={() => setFortune(null)}>차트 보기</button>
+      </div>
+    </AnalysisDialog>
+  )
+}

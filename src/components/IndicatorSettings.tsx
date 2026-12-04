@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useDialogBackdrop } from '../hooks/useDialogBackdrop'
 import { DEFAULT_PARAMS, MA_COLORS, normalizeParams, type IndicatorParams } from '../lib/chartIndicators'
 
 interface Props {
@@ -49,6 +50,7 @@ export default function IndicatorSettings({ params, onApply, onClose, mobile = f
   const [draft, setDraft] = useState<Draft>(() => toDraft(params))
   const ref = useRef<HTMLDivElement>(null)
   const sheetRef = useRef<HTMLDialogElement>(null)
+  const backdrop = useDialogBackdrop(onClose)
 
   useEffect(() => {
     const sheet = sheetRef.current
@@ -181,7 +183,7 @@ export default function IndicatorSettings({ params, onApply, onClose, mobile = f
     </>
   )
   return mobile ? (
-    <dialog ref={sheetRef} className="mobile-sheet settings-sheet" aria-label="지표 설정"
+    <dialog ref={sheetRef} className="mobile-sheet settings-sheet" aria-label="지표 설정" {...backdrop}
       onCancel={(event) => { event.preventDefault(); onClose() }}
       onKeyDown={(event) => event.stopPropagation()}>
       <div className="settings-sheet-content">{contents}</div>

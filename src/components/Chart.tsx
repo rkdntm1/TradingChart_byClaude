@@ -47,11 +47,10 @@ import {
   type ToolId,
 } from '../lib/drawings'
 import DrawingToolbar from './DrawingToolbar'
-import { isPlainKey, isTypingTarget, TOOL_KEYS } from '../lib/shortcuts'
 
 /** Fired after a chart saves drawings, so other charts showing the same market can reload. */
 const DRAWINGS_EVENT = 'chartview:drawings'
-let drawingClipboard: { market: string; drawing: Drawing; pasteCount: number } | undefined
+let drawingClipboard: { market: string; drawing: Drawing } | undefined
 
 function saveAndNotify(market: string, drawings: Drawing[], source: string) {
   saveDrawings(market, drawings)
@@ -81,7 +80,7 @@ interface Props {
   marketOpen?: boolean
   /** Periods / multipliers for the indicators (from the settings panel). */
   indicatorParams?: IndicatorParams
-  /** In a multi-chart layout, only the active chart reacts to keyboard shortcuts. */
+  /** In a multi-chart layout, show actions for the active chart. */
   active?: boolean
   sync?: EventTarget
   kind: ChartKind
@@ -137,8 +136,6 @@ function fmtCountdown(sec: number): string {
 }
 
 export default function Chart({ market, interval, indicators, showSwings, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
-  const activeRef = useRef(active)
-  activeRef.current = active
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const onAlertAtRef = useRef(onAlertAt)
@@ -311,27 +308,22 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
     const prim = primRef.current
     const drawing = prim?.drawings.find((item) => item.id === prim.selectedId)
     if (!drawing) return false
-    drawingClipboard = { market, drawing: structuredClone(drawing), pasteCount: 0 }
+    drawingClipboard = { market, drawing: structuredClone(drawing) }
     return true
   }
 
-  const pasteDrawing = (target?: Point) => {
+  const pasteDrawing = (target: Point) => {
     const prim = primRef.current
     const clip = drawingClipboard
     if (!prim || !clip || clip.market !== market || !candlesRef.current.length) return false
     const [anchor] = clip.drawing.points
-    const series = candleRef.current
-    const y = series?.priceToCoordinate(anchor.price)
-    const steps = clip.pasteCount + 1
-    const price = target?.price ?? (y == null ? undefined : series?.coordinateToPrice(y - 16 * steps))
-    const delta = price != null && Number.isFinite(price) ? price - anchor.price : anchor.price * 0.005 * steps
-    const timeDelta = target ? target.time - anchor.time : 2 * INTERVAL_SEC[interval] * steps
+    const delta = target.price - anchor.price
+    const timeDelta = target.time - anchor.time
     const points = clip.drawing.points.map((point) => ({ time: point.time + timeDelta, price: point.price + delta }))
     if (points.some((point) => !Number.isFinite(point.price) || point.price <= 0)) return false
     const drawing: Drawing = { ...clip.drawing, id: crypto.randomUUID(), points }
     pushHistory()
     prim.drawings = [...prim.drawings, drawing]
-    clip.pasteCount++
     chooseTool('cursor')
     select(drawing.id)
     persist()
@@ -363,7 +355,7 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
 
   const clearAll = () => {
     const prim = primRef.current!
-    if (!prim.drawings.length || !window.confirm('이 종목의 모든 드로잉을 삭제할까요? (Ctrl+Z로 되돌릴 수 있어요)')) return
+    if (!prim.drawings.length || !window.confirm('이 종목의 모든 드로잉을 삭제할까요? 실행취소 버튼으로 되돌릴 수 있어요.')) return
     pushHistory()
     prim.drawings = []
     select(null)
@@ -738,53 +730,6 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
     prim.update()
   }, [market])
 
-  // Keyboard: Esc cancels, Delete/Backspace removes the selected drawing, Ctrl+Z / Ctrl+Y undo / redo.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!activeRef.current || isTypingTarget(e)) return
-      const mod = e.ctrlKey || e.metaKey
-      const key = e.key.toLowerCase()
-      if (mod && !e.altKey && !e.shiftKey && (
-        (key === 'c' && !window.getSelection()?.toString() && copyDrawing()) ||
-        (key === 'v' && pasteDrawing())
-      )) {
-        e.preventDefault()
-        return
-      }
-      if (mod && e.key.toLowerCase() === 'z') {
-        e.preventDefault()
-        if (e.shiftKey) redo()
-        else undo()
-        return
-      }
-      if (mod && e.key.toLowerCase() === 'y') {
-        e.preventDefault()
-        redo()
-        return
-      }
-      if (e.key === 'Escape') {
-        chooseTool('cursor')
-        select(null)
-      } else if (e.key === 'Delete' || e.key === 'Backspace') {
-        deleteSelected()
-      } else if (isPlainKey(e) && !e.shiftKey) {
-        // Single-letter shortcuts: drawing tools, G = magnet, L = log scale.
-        const k = e.key.toLowerCase()
-        const t = TOOL_KEYS[k]
-        if (t) {
-          e.preventDefault()
-          chooseTool(t)
-        } else if (k === 'g') {
-          setMagnet((m) => !m)
-        } else if (k === 'l') {
-          setScaleMode((cur) => (cur === 'log' ? 'normal' : 'log'))
-        }
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  })
-
   // (Re)build indicator series whenever the selection or price precision changes.
   useEffect(() => {
     const chart = chartRef.current!
@@ -1056,7 +1001,7 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
               : tool === 'hline'
                 ? '가격 위치를 클릭하세요'
                 : '시작 지점을 클릭하세요'}{' '}
-          · Esc 취소
+          · 선택 도구로 취소
         </div>
       )}
       {tool === 'cursor' && selectedDrawing && (
@@ -1234,7 +1179,7 @@ export default function Chart({ market, interval, indicators, showSwings, alertP
           <button
             key={m}
             className={`ctrl-btn ${scaleMode === m ? 'on' : ''}`}
-            data-tooltip={m === 'log' ? '로그 스케일 (L)' : '퍼센트 스케일 (화면 첫 봉 기준)'}
+            data-tooltip={m === 'log' ? '로그 스케일' : '퍼센트 스케일 (화면 첫 봉 기준)'}
             aria-pressed={scaleMode === m}
             onClick={() => setScaleMode((cur) => (cur === m ? 'normal' : m))}
           >

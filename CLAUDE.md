@@ -26,10 +26,10 @@ user to paste them in chat; they type them into `wrangler secret put`.
 
 ```
 src/
-  App.tsx                 header, toolbar, chart grid, global shortcuts (1–9, /, ?)
+  App.tsx                 header, toolbar, chart grid
   components/
     Chart.tsx             one chart: data load + live updates, indicators, drawing input,
-                          legends, countdown, scale controls, undo/redo, Chart-level shortcuts
+                          legends, countdown, scale controls, undo/redo
     DrawingToolbar.tsx    left tool column      Watchlist.tsx  market list, sort, ↑/↓, US search
     AlertPanel.tsx Toasts.tsx  price alerts       IndicatorSettings.tsx  indicator params panel
     ShortcutHelp.tsx      "?" overlay           ChartErrorBoundary.tsx  per-chart error boundary
@@ -42,7 +42,6 @@ src/
     drawings.ts           drawing engine (series primitive): render, hit-test, snap, persistence
     chartIndicators.ts    indicator series + IndicatorParams/normalizeParams + legend values
     indicators.ts         pure math (sma/ema/bollinger/rsi/macd)
-    shortcuts.ts          single table for key bindings + help overlay
     alerts.ts             alert model, notifications, chime
 worker/src/index.js       Alpaca relay: /snapshots /bars /assets /health (origin allowlist, caching)
 ```
@@ -75,7 +74,6 @@ worker/src/index.js       Alpaca relay: /snapshots /bars /assets /health (origin
 - localStorage keys are prefixed `chartview:`; every read/write is in try/catch.
 - Times inside the app are UTC seconds; only the chart display adds `KST_OFFSET`.
 - Drawings are stored per market as `(bar time, price)`, never pixels or indexes.
-- Keep shortcuts in `lib/shortcuts.ts`; ignore keys while typing (`isTypingTarget`).
 - In multi-chart mode only the active chart handles keys (`active` prop).
 
 ## Gotchas (learned the hard way)

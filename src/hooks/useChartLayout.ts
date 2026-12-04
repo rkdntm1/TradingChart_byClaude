@@ -68,7 +68,7 @@ function loadCells(): Cell[] {
 /**
  * Multi-chart layout state. Each of the four cells keeps its own market and
  * interval; the "active" cell is the one the header, market list, toolbar and
- * keyboard shortcuts act on. Everything is saved in localStorage.
+ * chart controls act on. Everything is saved in localStorage.
  */
 export function useChartLayout() {
   const [layout, setLayoutState] = useState<LayoutId>(() => {

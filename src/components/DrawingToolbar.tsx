@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import type { ToolId } from '../lib/drawings'
-import { toolKey } from '../lib/shortcuts'
 
 const icon = (children: ReactNode) => (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
@@ -11,7 +10,7 @@ const icon = (children: ReactNode) => (
 const TOOLS: { id: ToolId; label: string; icon: ReactNode }[] = [
   {
     id: 'cursor',
-    label: '선택 (Esc)',
+    label: '선택',
     icon: icon(<path d="M4 2.5l9.5 6.2-4.3 1 2.4 4.6-1.7.9-2.4-4.6-3.5 2.9z" />),
   },
   {
@@ -127,7 +126,7 @@ export default function DrawingToolbar({
         <button
           key={t.id}
           className={`draw-btn ${tool === t.id ? 'on' : ''}`}
-          data-tooltip={toolKey(t.id) ? `${t.label} (${toolKey(t.id)})` : t.label}
+          data-tooltip={t.label}
           aria-label={t.label}
           onClick={() => onTool(t.id)}
         >
@@ -137,7 +136,7 @@ export default function DrawingToolbar({
       <span className="draw-sep" />
       <button
         className={`draw-btn ${magnet ? 'on' : ''}`}
-        data-tooltip={magnet ? '자석 켜짐: 시가·고가·저가·종가에 붙음 (G)' : '자석 꺼짐 (G)'}
+        data-tooltip={magnet ? '자석 켜짐: 시가·고가·저가·종가에 붙음' : '자석 꺼짐'}
         aria-label="자석 모드"
         aria-pressed={magnet}
         onClick={onToggleMagnet}
@@ -149,13 +148,13 @@ export default function DrawingToolbar({
           </>,
         )}
       </button>
-      <button className="draw-btn" data-tooltip="실행취소 (Ctrl+Z)" aria-label="실행취소" disabled={!canUndo} onClick={onUndo}>
+      <button className="draw-btn" data-tooltip="실행취소" aria-label="실행취소" disabled={!canUndo} onClick={onUndo}>
         {icon(<path d="M6.5 5.5 3.5 8.5l3 3M3.5 8.5h7a4 4 0 0 1 0 8h-2" />)}
       </button>
-      <button className="draw-btn" data-tooltip="다시실행 (Ctrl+Y)" aria-label="다시실행" disabled={!canRedo} onClick={onRedo}>
+      <button className="draw-btn" data-tooltip="다시실행" aria-label="다시실행" disabled={!canRedo} onClick={onRedo}>
         {icon(<path d="M11.5 5.5l3 3-3 3M14.5 8.5h-7a4 4 0 0 0 0 8h2" />)}
       </button>
-      <button className="draw-btn" data-tooltip="선택한 드로잉 삭제 (Delete)" aria-label="선택한 드로잉 삭제" disabled={!canDelete} onClick={onDelete}>
+      <button className="draw-btn" data-tooltip="선택한 드로잉 삭제" aria-label="선택한 드로잉 삭제" disabled={!canDelete} onClick={onDelete}>
         {icon(<path d="M4.5 4.5l9 9M13.5 4.5l-9 9" />)}
       </button>
       <button className="draw-btn" data-tooltip="모든 드로잉 삭제" aria-label="모든 드로잉 삭제" disabled={!canClear} onClick={onClear}>

@@ -14,7 +14,7 @@ import {
   type Ticker,
   type UsAsset,
 } from '../lib/market'
-import { isPlainKey, isTypingTarget } from '../lib/shortcuts'
+import { useDialogBackdrop } from '../hooks/useDialogBackdrop'
 
 type Tab = SourceId | 'fav'
 type SortKey = 'value' | 'change' | 'price'
@@ -52,6 +52,7 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
   const [editingOrder, setEditingOrder] = useState(false)
   const sheetRef = useRef<HTMLDialogElement>(null)
+  const backdrop = useDialogBackdrop(onCloseSheet)
   useEffect(() => {
     const sheet = sheetRef.current
     if (!sheet || !onCloseSheet) return
@@ -137,42 +138,6 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
       if (cur.dir === -1) return { key, dir: 1 }
       return DEFAULT_SORT
     })
-  // Keyboard: ↑/↓ move through the visible list (also from the search box);
-  // Enter in the search box opens the first result.
-  const rowsRef = useRef(rows)
-  rowsRef.current = rows
-  const selectedRef = useRef(selected)
-  selectedRef.current = selected
-  const onSelectRef = useRef(onSelect)
-  onSelectRef.current = onSelect
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!isPlainKey(e)) return
-      const target = e.target as HTMLElement | null
-      const inSearch = !!target?.classList?.contains('search')
-      if (isTypingTarget(e) && !inSearch) return
-      const list = rowsRef.current
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        if (!list.length) return
-        e.preventDefault()
-        const i = list.findIndex((m) => m.market === selectedRef.current)
-        const next = e.key === 'ArrowDown' ? Math.min(list.length - 1, i + 1) : Math.max(0, i - 1)
-        onSelectRef.current(list[next].market)
-        requestAnimationFrame(() => document.querySelector('.row.sel')?.scrollIntoView({ block: 'nearest' }))
-      } else if (e.key === 'Enter' && inSearch && list[0]) {
-        e.preventDefault()
-        onSelectRef.current(list[0].market)
-        setQuery('')
-        target?.blur()
-      } else if (e.key === 'Escape' && inSearch) {
-        setQuery('')
-        target?.blur()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
   const arrow = (key: SortKey) => (sort.key === key ? (sort.dir === -1 ? ' ▼' : ' ▲') : '')
 
   const content = (
@@ -184,9 +149,15 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
       <div className="side-head">
         <input
           className="search"
-          placeholder="종목명 / 심볼 검색 ( / )"
+          placeholder="종목명 또는 심볼 검색"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing || !rows[0]) return
+            event.preventDefault()
+            onSelect(rows[0].market)
+            setQuery('')
+          }}
         />
         <div className="tabs">
           {SOURCES.map((s) => (
@@ -289,7 +260,7 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
     </aside>
   )
   return onCloseSheet ? (
-    <dialog ref={sheetRef} className="mobile-sheet market-sheet" aria-label="종목 선택"
+    <dialog ref={sheetRef} className="mobile-sheet market-sheet" aria-label="종목 선택" {...backdrop}
       onCancel={(event) => { event.preventDefault(); onCloseSheet() }}>
       {content}
     </dialog>
@@ -350,18 +321,7 @@ const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, on
         {favorite ? '★' : '☆'}
       </button>
       <div className="name">
-        {reorder && (
-          <button type="button" className="fav-grip"
-            title="드래그 또는 Alt+↑/↓로 순서 변경"
-            aria-label={`${market.korean_name} 순서 변경`}
-            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-            onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => {
-              if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
-              event.preventDefault()
-              reorder.step(event.key === 'ArrowUp' ? -1 : 1)
-            }}>⠿</button>
-        )}
+        {reorder && <span className="fav-grip" aria-hidden="true">⠿</span>}
         <b>{market.korean_name}</b>
         <small>
           {pairLabel(market.market)}
