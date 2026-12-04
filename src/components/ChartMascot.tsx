@@ -86,24 +86,29 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef }: Props) 
       <g className="mascot-dust" fill="none" stroke="#e4a7ba" strokeWidth="1.8" strokeLinecap="round">
         <path d="M3 35h6M1 39h7M6 43h5" />
       </g>
-      <g className="mascot-body" fill="#fffdfb" stroke="#292227" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-        <path className="mascot-foot mascot-foot-back" d="M19 36c-2.5 1.5-3 5-.6 6.4 2.2 1.3 5.4-.3 6.2-3.1" />
-        <path className="mascot-foot mascot-foot-front" d="M31 38c.4 3.4 3.7 5.6 6 4 2-1.3 1.1-4.6-.7-6" />
-        <path d="M20 31c-2.4 2-3 6-1 7.7 3.1 2.6 14.6 2.7 17.6-.3 1.6-1.7 1.1-5-1.5-7.4z" />
-        <path d="M13 15c-2.6-3-.8-7.1 2.2-7.7 2.4-.5 4.1.8 5 2.5 4.6-1.8 11.8-1.8 16.3.1 1.4-2.2 3.2-3.2 5.4-2.5 2.9.9 4 4.3 2 7.4 3.1 3.2 5.5 7 4.6 11.5-1.3 6.2-8.4 9.6-19.8 9.6-11.2 0-19.4-3.4-20.2-10.4-.5-4.1 1.5-7.6 4.5-10.5z" />
-        <path fill="none" strokeWidth="1.2" d="M15.1 11.7q.9-1.6 2.4-.7m22.4 0q1.4-.8 2.3.8" />
-        <ellipse fill="#f5a7bb" stroke="none" cx="16.8" cy="27.7" rx="4.2" ry="2.9" />
-        <ellipse fill="#f5a7bb" stroke="none" cx="41.6" cy="27.7" rx="4.2" ry="2.9" />
-        <path fill="none" stroke="#a84968" strokeWidth=".85" d="m15.8 26.8-.6 1.5m3-1.5-.6 1.5m23-1.5-.6 1.5m3-1.5-.6 1.5" />
+      <g className="mascot-body" fill="#fffdf9" stroke="#171417" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14.5 31.5c.8 4.5 4.2 8.8 8.8 9.8l1.4 1.9c.6.8 1.6.5 1.7-.6l.1-1c4.5.1 9.8-1.6 12.5-5.2l1.9-5z" />
+        <path className="mascot-foot" d="M32.5 41.2c-2.9.5-3.3-1.1-1.4-2.7l1.3-.9q1.2.5 1.9 1.8" />
+        <path d="M15.5 7.8c-2.2-1.7-1.5-5.2 1-5.6 1.7-.3 3 .9 3.5 2.8a24 24 0 0 1 14.3-.2c.5-2.2 2.1-3.3 3.7-2.8 2.5.6 2.9 3.7 1.2 5.3 6 3.6 9.1 9.2 9 15.4-.1 2.6-1 5.1-2.7 7.6l2.5 1.5q.8.6-.1 1.1c-6 2.9-17.8 5.7-29.6 1.3l-3.1-.8q-1.5.7-3.4.3c-1.3-.4-.7-1.3.1-2l1.2-1c-3.2-2.5-4.8-5.9-4.8-9.9 0-5.3 2.7-10.3 7.2-13z" />
+        <path className="mascot-paw" fill="none" strokeWidth="1.2" d="M12 33.1q1 .6 2.7-.1" />
+        <ellipse fill="#efafbf" stroke="none" cx="17.1" cy="23.3" rx="3.6" ry="2.7" transform="rotate(-8 17.1 23.3)" />
+        <ellipse fill="#efafbf" stroke="none" cx="39" cy="23.3" rx="3.6" ry="2.7" transform="rotate(8 39 23.3)" />
+        <path fill="none" strokeWidth=".86" d="m15.2 22.5-.6 1.3m2.4-1.5-.7 1.7m2.3-1.4-.5 1.4m19-1.5-.5 1.3m2.3-1.4-.6 1.6m2.3-1.3-.5 1.3" />
+        <path fill="none" strokeWidth="1.05" d="M19.5 14.8q1.2-.5 2.9-.4m9.5 0q1.6-.2 3 .4" />
         <g className="mascot-open-eyes" stroke="none">
-          <ellipse fill="#292227" cx="22.9" cy="22.2" rx="2.25" ry="2.95" />
-          <ellipse fill="#292227" cx="34.9" cy="22.2" rx="2.25" ry="2.95" />
-          <circle fill="white" cx="23.6" cy="21.2" r=".8" /><circle fill="white" cx="35.6" cy="21.2" r=".8" />
+          <ellipse fill="#171417" cx="21.5" cy="19.5" rx="2.55" ry="2.4" />
+          <ellipse fill="#171417" cx="34" cy="19.5" rx="2.55" ry="2.4" />
+          <path fill="#fff" d="M20.8 18.8c-.1-.6 1.4-1.1 1.6-.5.2.6-1.4 1.1-1.6.5zm12.5 0c-.1-.6 1.4-1.1 1.6-.5.2.6-1.4 1.1-1.6.5z" />
         </g>
-        <path className="mascot-smiling-eyes" fill="none" d="M20.6 23.2q2.2-4.3 4.5 0m7.6 0q2.2-4.3 4.5 0" />
-        <path className="mascot-mouth" fill="none" strokeWidth="1.25" d="M26.1 27q1.5 1.8 2.8-.1 1.3 1.9 2.8.1" />
-        <path className="mascot-smile" fill="#f3a6b7" strokeWidth="1.1" d="M26.1 26.7q2.8 1 5.7 0c-.4 4.2-5.2 4.2-5.7 0z" />
-        <path className="mascot-paw" d="M35.7 35.5c3.2-1.8 5.1-1.1 5.3.6.2 1.5-1.8 2.4-3.9 2.4" />
+        <path className="mascot-smiling-eyes" fill="none" d="M19.4 20.2q2.1-3.4 4.2 0m8.3 0q2.1-3.4 4.2 0" />
+        <path className="mascot-mouth" fill="none" strokeWidth="1.1" d="M25.3 24.2q1.4 1.6 2.3-.2l.2-.5.2.5q.8 1.9 2.4.2m-3.2 2.5h1.3" />
+        <path className="mascot-smile" fill="#f3a6b7" strokeWidth="1.05" d="M25.3 24.1q2.5 1 5.1 0c-.5 3.5-4.6 3.5-5.1 0z" />
+        <path fill="none" strokeWidth="1.05" d="M15.1 32.6c7 4.5 16.5 5.5 22.2 4.9m-21.5-3.6c7 3.9 15.4 5 21.5 4.5" />
+        <g className="mascot-pouch">
+          <path fill="#edabc0" strokeWidth="1.2" d="M36.7 36.8c-.9-1.7-.1-2.8.9-2.7.7.1 1.1.5 1.7 1.1l2.2-.4c.4-1 .9-1.4 1.6-1.2 1 .2 1.4 1.3.9 2.3 2 2.5.3 5.2-3.1 5.5-3.6.4-5.6-1.1-4.2-4.6z" />
+          <ellipse fill="#fff7f3" stroke="none" cx="40.8" cy="38.9" rx="1.5" ry="1" />
+          <path fill="none" strokeWidth=".55" d="m40.1 38.9.7.3.8-.4" />
+        </g>
       </g>
     </svg>
   )

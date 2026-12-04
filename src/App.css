@@ -400,7 +400,7 @@ html:has(.app.chart-only) { overflow: hidden; }
 .chart-mascot[data-motion="crawl"] .mascot-body { animation: mascot-crawl .64s ease-in-out infinite alternate; }
 .chart-mascot[data-motion="crawl"] .mascot-foot,
 .chart-mascot[data-motion="crawl"] .mascot-paw { animation: mascot-reach .64s ease-in-out infinite alternate; }
-.chart-mascot[data-motion="crawl"] .mascot-foot-back { animation-direction: alternate-reverse; }
+.chart-mascot[data-motion="crawl"] .mascot-paw { animation-direction: alternate-reverse; }
 .chart-mascot[data-motion="slide"] .mascot-body { transform: translate(2px, 1px) rotate(-13deg) scaleY(.83); }
 .chart-mascot[data-motion="slide"] .mascot-foot { transform: translateX(6px) rotate(24deg); }
 .chart-mascot[data-motion="slide"] :is(.mascot-open-eyes, .mascot-mouth) { opacity: 0; }
