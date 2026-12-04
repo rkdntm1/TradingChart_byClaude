@@ -18,7 +18,7 @@ const designs = [
   { id: 'chart', label: '차트 카드' },
   { id: 'paper', label: '달빛 한지' },
   { id: 'element', label: '오행 포인트' },
-  { id: 'original', label: '현재 디자인' },
+  { id: 'original', label: '기존 디자인' },
 ] as const
 const characters = [
   {
@@ -44,12 +44,13 @@ export default function DailyFortune() {
   const mode = params.get('fortune')
   const designMode = mode === 'design'
   const castPreview = designMode && params.get('cast') === 'chiikawa'
+  const hanbokCast = !designMode || castPreview
   const preview = mode === 'preview'
   const [fortune, setFortune] = useState<(ReturnType<typeof dailyFortune> & { characterIndex: number; motionIndex: number }) | null>(null)
   const [spriteReady, setSpriteReady] = useState(false)
-  const [entered, setEntered] = useState(designMode && !castPreview)
+  const [entered, setEntered] = useState(!hanbokCast)
   const [motionPaused, setMotionPaused] = useState(false)
-  const [design, setDesign] = useState<(typeof designs)[number]['id']>(castPreview ? 'paper' : 'chart')
+  const [design, setDesign] = useState<(typeof designs)[number]['id']>(hanbokCast ? 'element' : 'chart')
   const [castIndex, setCastIndex] = useState(0)
   const [designOpen, setDesignOpen] = useState(true)
   const avatarRef = useRef<HTMLDivElement>(null)
@@ -84,10 +85,10 @@ export default function DailyFortune() {
     }
     setFortune({
       ...today,
-      characterIndex: Math.floor(Math.random() * characters.length),
+      characterIndex: Math.floor(Math.random() * (hanbokCast ? fortuneCast.length : characters.length)),
       motionIndex: Math.floor(Math.random() * motions.length),
     })
-  }, [designMode, preview])
+  }, [designMode, hanbokCast, preview])
 
   useEffect(() => {
     const avatar = avatarRef.current
@@ -101,7 +102,7 @@ export default function DailyFortune() {
     const playEntrance = () => {
       if (started) return
       started = true
-      if (!castPreview && sheet?.naturalWidth) setSpriteReady(true)
+      if (!hanbokCast && sheet?.naturalWidth) setSpriteReady(true)
       const { width, left, top, height } = avatar.getBoundingClientRect()
       if (width === 0) {
         setEntered(true)
@@ -116,7 +117,7 @@ export default function DailyFortune() {
       safetyTimer = window.setTimeout(() => setEntered(true), 1500)
     }
 
-    const sheet = avatar.querySelector<HTMLImageElement>(castPreview ? '.fortune-cast-avatar' : '.fortune-pose-b')
+    const sheet = avatar.querySelector<HTMLImageElement>(hanbokCast ? '.fortune-cast-avatar' : '.fortune-pose-b')
     avatar.addEventListener('animationend', finishEntrance)
     const fallback = window.setTimeout(playEntrance, 600)
     if (sheet?.complete) playEntrance()
@@ -128,7 +129,7 @@ export default function DailyFortune() {
       avatar.removeEventListener('animationend', finishEntrance)
       delete avatar.dataset.introRunning
     }
-  }, [castPreview, designOpen, entered, fortune])
+  }, [hanbokCast, designOpen, entered, fortune])
 
   if (!fortune) return null
   if (designMode && !designOpen) {
@@ -138,21 +139,21 @@ export default function DailyFortune() {
     if (designMode) setDesignOpen(false)
     else setFortune(null)
   }
-  const character = characters[fortune.characterIndex]
-  const cast = castPreview ? fortuneCast[castIndex] : undefined
+  const character = hanbokCast ? fortuneCast[designMode ? castIndex : fortune.characterIndex] : characters[fortune.characterIndex]
+  const cast = 'title' in character ? character : undefined
   const name = cast?.title ?? character.name
-  const poses = (motionIndex: number, layer: string, play: boolean) => (
+  const poses = (sheet: string, motionIndex: number, layer: string, play: boolean) => (
     <div className={`fortune-character ${layer} ${spriteReady && play ? 'is-animated' : ''}`}
       data-motion={motions[motionIndex]} aria-hidden="true">
-      <img className="fortune-sprite fortune-pose-a" src={character.sheet} width="704" height="352" alt=""
+      <img className="fortune-sprite fortune-pose-a" src={sheet} width="704" height="352" alt=""
         style={{ left: `${motionIndex * -100}%` }} />
-      <img className="fortune-sprite fortune-pose-b" src={character.sheet} width="704" height="352" alt=""
+      <img className="fortune-sprite fortune-pose-b" src={sheet} width="704" height="352" alt=""
         style={{ left: `${motionIndex * -100}%` }} onLoad={layer === 'fortune-greeting' ? () => setSpriteReady(true) : undefined} />
     </div>
   )
   return (
     <AnalysisDialog title="오늘의 재물운" onClose={close}
-      className={`fortune-dialog ${entered ? 'fortune-entered' : 'fortune-arriving'}${designMode ? ` fortune-design fortune-design-${design}` : ''}`} closeText="×">
+      className={`fortune-dialog ${entered ? 'fortune-entered' : 'fortune-arriving'} fortune-design fortune-design-${design}`} closeText="×">
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&display=swap" />
       {designMode && <div className="fortune-design-picker" role="group" aria-label="재물운 디자인 시안">
         {designs.map(({ id, label }) => (
@@ -164,29 +165,29 @@ export default function DailyFortune() {
           <button key={id} type="button" className="tb-btn" aria-pressed={castIndex === index} onClick={() => setCastIndex(index)}>{name}</button>
         ))}
       </div>}
-      <div className="fortune-card" style={designMode ? { '--fortune-tone': fortune.color } as CSSProperties : undefined}>
+      <div className="fortune-card" style={{ '--fortune-tone': fortune.color } as CSSProperties}>
         <div className="fortune-meta">
-          <span className="fortune-element" style={!designMode || design === 'original' ? { color: fortune.color } : undefined}>✦ {fortune.element}의 기운</span>
+          <span className="fortune-element" style={design === 'original' ? { color: fortune.color } : undefined}>✦ {fortune.element}의 기운</span>
         </div>
         <div className="fortune-speaker">
           <div ref={avatarRef} className={`fortune-avatar ${spriteReady ? 'is-ready' : ''}`} role="img"
-            aria-label={cast ? `${cast.name} · ${cast.title}` : character.alt} data-motion-paused={motionPaused}>
-            {cast ? <FortuneCastPreview key={cast.id} character={cast} /> : <>
+            aria-label={'alt' in character ? character.alt : `${character.name} · ${character.title}`} data-motion-paused={motionPaused}>
+            {'sheet' in character ? <>
               <img className="fortune-idle" src={character.image} width="144" height="144" alt="" />
-              {poses(0, 'fortune-greeting', !entered)}
-              {poses(fortune.motionIndex, 'fortune-reaction', entered)}
-            </>}
+              {poses(character.sheet, 0, 'fortune-greeting', !entered)}
+              {poses(character.sheet, fortune.motionIndex, 'fortune-reaction', entered)}
+            </> : <FortuneCastPreview key={character.id} character={character} />}
           </div>
           <div className="fortune-speech-intro">
             <span className="fortune-name">{name}</span>
-            <p>{cast?.greeting ?? character.greetings[fortune.motionIndex]}</p>
+            <p>{'greeting' in character ? character.greeting : character.greetings[fortune.motionIndex]}</p>
           </div>
         </div>
         <blockquote className="fortune-dialogue" aria-label={`${name}의 운세`} aria-live="polite">
           <h3>{fortune.line}</h3>
           <p>{fortune.note}</p>
           {cast?.advice[fortune.element] && <p className="fortune-cast-advice">{cast.advice[fortune.element]}</p>}
-          <p className="fortune-charm">{cast?.charm ?? character.charm} · <b>{fortune.charm}</b></p>
+          <p className="fortune-charm">{character.charm} · <b>{fortune.charm}</b></p>
         </blockquote>
       </div>
       <div className="fortune-footer">
