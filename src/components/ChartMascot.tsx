@@ -78,7 +78,7 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
         position = offset < 0 ? undefined : position + offset
       }
       firstTime = bars[0].time
-      position ??= ((reduced ? (start + end) / 2 : start) - left) * barsPerPixel
+      position ??= (start - left) * barsPerPixel
       if (droppedAt.current !== null) {
         position = (Math.max(start, Math.min(end, droppedAt.current)) - left) * barsPerPixel
         droppedAt.current = null
@@ -87,7 +87,7 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
         speed = 0
       }
       const paused = now < pauseUntil.current
-      if (!paused && !reduced) {
+      if (!paused) {
         const before = left + position / barsPerPixel
         if (before <= start) direction = 1
         if (before >= end) direction = -1
@@ -125,10 +125,10 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
       anchor.current = { x, y }
       frozenPrice = paused ? frozenPrice ?? series.coordinateToPrice(y) : null
       const angle = reduced ? 0 : Math.max(-32, Math.min(32, Math.atan(grade) * 180 / Math.PI))
-      sprite.dataset.motion = paused ? 'cheer' : reduced ? 'rest' : downhill ? 'slide' : uphill ? 'crawl' : 'walk'
+      sprite.dataset.motion = paused ? 'cheer' : downhill ? 'slide' : uphill ? 'crawl' : 'walk'
       sprite.style.transform = `translate3d(${x - 27}px, ${y - 44}px, 0) rotate(${angle}deg) scaleX(${reduced ? 1 : direction})`
       sprite.style.visibility = 'visible'
-      speed = downhill ? 22 : uphill ? 19 : 42
+      speed = reduced ? 18 : downhill ? 22 : uphill ? 19 : 42
     }
 
     frame = requestAnimationFrame(animate)

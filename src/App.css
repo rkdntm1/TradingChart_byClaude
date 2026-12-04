@@ -447,6 +447,9 @@ html:has(.app.chart-only) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .chart-mascot[data-motion="cheer"] .mascot-cheer-stars { animation: mascot-sparkle .65s ease-in-out infinite alternate; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .chart-mascot[data-motion] :is(.mascot-body, .mascot-climb, .mascot-paw, .mascot-dust) { animation: none; }
+}
 @keyframes mascot-sparkle { from { opacity: .45; } to { opacity: .95; } }
 
 @keyframes mascot-step { to { transform: translateY(-3px) rotate(3deg); } }
