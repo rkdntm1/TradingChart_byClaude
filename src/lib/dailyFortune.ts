@@ -126,9 +126,21 @@ for (let i = readings.length - 1; i > 0; i--) {
   ;[readings[i], readings[j]] = [readings[j], readings[i]]
 }
 
-export function dailyFortune(now = Date.now()) {
-  const day = Math.floor((now + KST_OFFSET * 1000) / 86_400_000)
+const koreanDay = (now: number) => Math.floor((now + KST_OFFSET * 1000) / 86_400_000)
+
+function readingFor(day: number, index: number) {
   const date = new Date(day * 86_400_000).toISOString().slice(0, 10)
-  const index = day % readings.length
-  return { date, ...readings[index], charm: charms[(day + index) % charms.length] }
+  return { date, index, ...readings[index], charm: charms[(day + index) % charms.length] }
+}
+
+export function dailyFortune(now = Date.now()) {
+  const day = koreanDay(now)
+  return readingFor(day, day % readings.length)
+}
+
+export function previewFortune(previous: number, now = Date.now()) {
+  const exclude = Number.isInteger(previous) && previous >= 0 && previous < readings.length
+  const draw = Math.floor(Math.random() * (readings.length - Number(exclude)))
+  const index = exclude && draw >= previous ? draw + 1 : draw
+  return readingFor(koreanDay(now), index)
 }

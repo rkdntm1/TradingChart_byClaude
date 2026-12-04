@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { dailyFortune } from '../lib/dailyFortune'
+import { dailyFortune, previewFortune } from '../lib/dailyFortune'
 import AnalysisDialog from './AnalysisDialog'
 import fortuneTiger from '../assets/fortune-tiger.png'
 import fortuneRabbit from '../assets/fortune-rabbit.png'
@@ -9,6 +9,7 @@ import rabbitMotion from '../assets/fortune-rabbit-motion.png'
 import magpieMotion from '../assets/fortune-magpie-motion.png'
 
 const KEY = 'chartview:daily-fortune-date'
+const PREVIEW_KEY = 'chartview:fortune-preview-reading'
 const motions = ['wave', 'surprise', 'cry', 'laugh'] as const
 const characters = [
   {
@@ -33,12 +34,26 @@ export default function DailyFortune() {
   const [fortune, setFortune] = useState<(ReturnType<typeof dailyFortune> & { characterIndex: number; motionIndex: number }) | null>(null)
   const [spriteReady, setSpriteReady] = useState(false)
   const [entered, setEntered] = useState(false)
+  const [motionPaused, setMotionPaused] = useState(false)
   const avatarRef = useRef<HTMLDivElement>(null)
+  const previewOpened = useRef(false)
   const preview = new URLSearchParams(window.location.search).get('fortune') === 'preview'
 
   useEffect(() => {
-    const today = dailyFortune()
-    if (!preview) {
+    let today: ReturnType<typeof dailyFortune>
+    if (preview) {
+      if (previewOpened.current) return
+      previewOpened.current = true
+      let previous = NaN
+      try {
+        previous = Number(sessionStorage.getItem(PREVIEW_KEY) ?? NaN)
+      } catch { /* storage unavailable */ }
+      today = previewFortune(previous)
+      try {
+        sessionStorage.setItem(PREVIEW_KEY, String(today.index))
+      } catch { /* storage unavailable */ }
+    } else {
+      today = dailyFortune()
       if (seenInPage === today.date) return
       seenInPage = today.date
       try {
@@ -116,7 +131,8 @@ export default function DailyFortune() {
           <span className="fortune-element" style={{ color: fortune.color }}>✦ {fortune.element}의 기운</span>
         </div>
         <div className="fortune-speaker">
-          <div ref={avatarRef} className={`fortune-avatar ${spriteReady ? 'is-ready' : ''}`} role="img" aria-label={character.alt}>
+          <div ref={avatarRef} className={`fortune-avatar ${spriteReady ? 'is-ready' : ''}`} role="img"
+            aria-label={character.alt} data-motion-paused={motionPaused}>
             <img className="fortune-idle" src={character.image} width="144" height="144" alt="" />
             {poses(0, 'fortune-greeting', !entered)}
             {poses(fortune.motionIndex, 'fortune-reaction', entered)}
@@ -134,7 +150,13 @@ export default function DailyFortune() {
       </div>
       <div className="fortune-footer">
         <small>오행에서 영감을 받은 재미용 운세예요.</small>
-        <button className="tb-btn on" type="button" onClick={() => setFortune(null)}>차트 보기</button>
+        <div className="fortune-footer-actions">
+          <button className="tb-btn fortune-motion-toggle" type="button" onClick={() => setMotionPaused((paused) => !paused)}
+            aria-label={motionPaused ? '캐릭터 모션 재생' : '캐릭터 모션 일시정지'}>
+            {motionPaused ? '▶' : 'Ⅱ'}
+          </button>
+          <button className="tb-btn on" type="button" onClick={() => setFortune(null)}>차트 보기</button>
+        </div>
       </div>
     </AnalysisDialog>
   )
