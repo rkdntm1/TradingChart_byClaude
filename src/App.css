@@ -384,6 +384,8 @@ html:has(.app.chart-only) { overflow: hidden; }
   overflow: clip;
   isolation: isolate;
 }
+.chart-mascot,
+.mascot-toggle-popup img { color-scheme: only light; }
 .chart-mascot {
   position: absolute;
   z-index: 3;
