@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { dailyFortune, previewFortune } from '../lib/dailyFortune'
 import AnalysisDialog from './AnalysisDialog'
 import fortuneTiger from '../assets/fortune-tiger.png'
@@ -7,11 +7,18 @@ import fortuneMagpie from '../assets/fortune-magpie.png'
 import tigerMotion from '../assets/fortune-tiger-motion.png'
 import rabbitMotion from '../assets/fortune-rabbit-motion.png'
 import magpieMotion from '../assets/fortune-magpie-motion.png'
+import './fortuneDesign.css'
 
 const KEY = 'chartview:daily-fortune-date'
 const PREVIEW_KEY = 'chartview:fortune-preview-reading'
 const DEPLOY_REVISION = import.meta.env.VITE_DEPLOY_REVISION ?? 'local'
 const motions = ['wave', 'surprise', 'cry', 'laugh'] as const
+const designs = [
+  { id: 'chart', label: '차트 카드' },
+  { id: 'paper', label: '달빛 한지' },
+  { id: 'element', label: '오행 포인트' },
+  { id: 'original', label: '현재 디자인' },
+] as const
 const characters = [
   {
     name: '복돌이', image: fortuneTiger, sheet: tigerMotion, alt: '갓을 쓴 꼬마 호랑이',
@@ -32,17 +39,23 @@ const characters = [
 let seenInPage = ''
 
 export default function DailyFortune() {
+  const mode = new URLSearchParams(window.location.search).get('fortune')
+  const designMode = mode === 'design'
+  const preview = mode === 'preview'
   const [fortune, setFortune] = useState<(ReturnType<typeof dailyFortune> & { characterIndex: number; motionIndex: number }) | null>(null)
   const [spriteReady, setSpriteReady] = useState(false)
-  const [entered, setEntered] = useState(false)
+  const [entered, setEntered] = useState(designMode)
   const [motionPaused, setMotionPaused] = useState(false)
+  const [design, setDesign] = useState<(typeof designs)[number]['id']>('chart')
+  const [designOpen, setDesignOpen] = useState(true)
   const avatarRef = useRef<HTMLDivElement>(null)
   const previewOpened = useRef(false)
-  const preview = new URLSearchParams(window.location.search).get('fortune') === 'preview'
 
   useEffect(() => {
     let today: ReturnType<typeof dailyFortune>
-    if (preview) {
+    if (designMode) {
+      today = previewFortune(-1)
+    } else if (preview) {
       if (previewOpened.current) return
       previewOpened.current = true
       let previous = NaN
@@ -70,11 +83,11 @@ export default function DailyFortune() {
       characterIndex: Math.floor(Math.random() * characters.length),
       motionIndex: Math.floor(Math.random() * motions.length),
     })
-  }, [preview])
+  }, [designMode, preview])
 
   useEffect(() => {
     const avatar = avatarRef.current
-    if (!fortune || !avatar) return
+    if (!fortune || !avatar || designMode) return
 
     let started = false
     let safetyTimer: number | undefined
@@ -111,9 +124,16 @@ export default function DailyFortune() {
       avatar.removeEventListener('animationend', finishEntrance)
       delete avatar.dataset.introRunning
     }
-  }, [fortune])
+  }, [designMode, fortune])
 
   if (!fortune) return null
+  if (designMode && !designOpen) {
+    return <button type="button" className="tb-btn fortune-design-reopen" onClick={() => setDesignOpen(true)}>재물운 시안 다시 보기</button>
+  }
+  const close = () => {
+    if (designMode) setDesignOpen(false)
+    else setFortune(null)
+  }
   const character = characters[fortune.characterIndex]
   const poses = (motionIndex: number, layer: string, play: boolean) => (
     <div className={`fortune-character ${layer} ${spriteReady && play ? 'is-animated' : ''}`}
@@ -125,12 +145,17 @@ export default function DailyFortune() {
     </div>
   )
   return (
-    <AnalysisDialog title="오늘의 재물운" onClose={() => setFortune(null)}
-      className={`fortune-dialog ${entered ? 'fortune-entered' : 'fortune-arriving'}`} closeText="×">
+    <AnalysisDialog title="오늘의 재물운" onClose={close}
+      className={`fortune-dialog ${entered ? 'fortune-entered' : 'fortune-arriving'}${designMode ? ` fortune-design fortune-design-${design}` : ''}`} closeText="×">
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&display=swap" />
-      <div className="fortune-card">
+      {designMode && <div className="fortune-design-picker" role="group" aria-label="재물운 디자인 시안">
+        {designs.map(({ id, label }) => (
+          <button key={id} type="button" className="tb-btn" aria-pressed={design === id} onClick={() => setDesign(id)}>{label}</button>
+        ))}
+      </div>}
+      <div className="fortune-card" style={designMode ? { '--fortune-tone': fortune.color } as CSSProperties : undefined}>
         <div className="fortune-meta">
-          <span className="fortune-element" style={{ color: fortune.color }}>✦ {fortune.element}의 기운</span>
+          <span className="fortune-element" style={!designMode || design === 'original' ? { color: fortune.color } : undefined}>✦ {fortune.element}의 기운</span>
         </div>
         <div className="fortune-speaker">
           <div ref={avatarRef} className={`fortune-avatar ${spriteReady ? 'is-ready' : ''}`} role="img"
@@ -155,7 +180,7 @@ export default function DailyFortune() {
           aria-label={motionPaused ? '캐릭터 모션 재생' : '캐릭터 모션 일시정지'}>
           {motionPaused ? '▶' : 'Ⅱ'}
         </button>
-        <button className="tb-btn on" type="button" onClick={() => setFortune(null)}>차트 보기</button>
+        <button className="tb-btn on" type="button" onClick={close}>차트 보기</button>
       </div>
     </AnalysisDialog>
   )

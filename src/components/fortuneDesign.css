@@ -1,0 +1,99 @@
+.fortune-design .fortune-design-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+  font-family: system-ui, sans-serif;
+}
+
+.fortune-design .fortune-design-picker .tb-btn {
+  min-height: 42px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid transparent;
+  color: var(--text);
+  background: transparent;
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.fortune-design .fortune-design-picker .tb-btn:hover { background: var(--hover); }
+.fortune-design .fortune-design-picker .tb-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--active);
+}
+
+.fortune-design-reopen {
+  position: fixed;
+  z-index: 20;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  right: 14px;
+  min-height: 42px;
+  box-shadow: 0 4px 18px #0004;
+}
+
+.fortune-dialog.fortune-design:not(.fortune-design-original) {
+  width: min(460px, calc(100vw - 24px));
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--border);
+  box-shadow: 0 16px 45px #0005;
+  font-family: inherit;
+}
+
+.fortune-design:not(.fortune-design-original) .fortune-card {
+  gap: 14px;
+  margin-top: 14px;
+  padding: 14px;
+  border-color: var(--border);
+  background: var(--panel-2);
+}
+
+.fortune-design:not(.fortune-design-original) .fortune-element,
+.fortune-design:not(.fortune-design-original) .fortune-name {
+  color: var(--text);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.fortune-design:not(.fortune-design-original) .fortune-speaker p,
+.fortune-design:not(.fortune-design-original) .fortune-dialogue :is(h3, p) { color: var(--text); }
+.fortune-design:not(.fortune-design-original) .fortune-speaker p { font-size: .95rem; }
+.fortune-design:not(.fortune-design-original) .fortune-dialogue p { font-size: 1rem; }
+.fortune-design:not(.fortune-design-original) .fortune-dialogue {
+  background: var(--panel);
+  border-color: var(--border);
+}
+.fortune-design:not(.fortune-design-original) .fortune-dialogue::before { border-color: var(--border); }
+.fortune-design:not(.fortune-design-original) .tb-btn:not(.on) { color: var(--text); }
+.fortune-design:not(.fortune-design-original) .tb-btn:not(.on):hover { background: var(--hover); }
+.fortune-design:not(.fortune-design-original) .tb-btn.on { color: #141b26; background: #a6c7ff; border-color: #a6c7ff; }
+.fortune-design:not(.fortune-design-original) .tb-btn.on:hover { background: #c1d8ff; }
+
+.fortune-design.fortune-design-chart .fortune-name { background: var(--active); }
+.fortune-design.fortune-design-chart .fortune-dialogue { border-left: 3px solid var(--accent); }
+.fortune-design.fortune-design-chart .fortune-dialogue::before { display: none; }
+
+.fortune-design.fortune-design-paper .fortune-card { background: var(--panel); }
+.fortune-design.fortune-design-paper .fortune-dialogue {
+  padding: 16px;
+  background: color-mix(in srgb, var(--panel-2), #c59a64 12%);
+  border-color: color-mix(in srgb, var(--border), #c59a64 50%);
+  font-family: 'Noto Serif KR', Batang, 'AppleMyungjo', serif;
+}
+.fortune-design.fortune-design-paper .fortune-dialogue::before { border-color: inherit; }
+.fortune-design.fortune-design-paper .fortune-dialogue .fortune-charm { padding-top: 8px; border-top: 1px solid var(--border); }
+
+.fortune-design.fortune-design-element .fortune-card {
+  border-top: 3px solid var(--fortune-tone);
+  background: color-mix(in srgb, var(--panel-2), var(--fortune-tone) 8%);
+}
+.fortune-design.fortune-design-element .fortune-speaker { grid-template-columns: minmax(0, 1fr) 37%; }
+.fortune-design.fortune-design-element .fortune-avatar { grid-column: 2; grid-row: 1; }
+.fortune-design.fortune-design-element .fortune-speech-intro { grid-column: 1; grid-row: 1; }
+.fortune-design.fortune-design-element .fortune-dialogue::before { left: auto; right: 24px; }
+.fortune-design.fortune-design-element .fortune-element { box-shadow: inset 3px 0 var(--fortune-tone); }
