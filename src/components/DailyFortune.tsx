@@ -10,6 +10,7 @@ import magpieMotion from '../assets/fortune-magpie-motion.png'
 
 const KEY = 'chartview:daily-fortune-date'
 const PREVIEW_KEY = 'chartview:fortune-preview-reading'
+const DEPLOY_REVISION = import.meta.env.VITE_DEPLOY_REVISION ?? 'local'
 const motions = ['wave', 'surprise', 'cry', 'laugh'] as const
 const characters = [
   {
@@ -54,11 +55,12 @@ export default function DailyFortune() {
       } catch { /* storage unavailable */ }
     } else {
       today = dailyFortune()
-      if (seenInPage === today.date) return
-      seenInPage = today.date
+      const visit = `${today.date}:${DEPLOY_REVISION}`
+      if (seenInPage === visit) return
+      seenInPage = visit
       try {
-        if (localStorage.getItem(KEY) === today.date) return
-        localStorage.setItem(KEY, today.date)
+        if (localStorage.getItem(KEY) === visit) return
+        localStorage.setItem(KEY, visit)
       } catch {
         // The card can still be dismissed when storage is unavailable.
       }
