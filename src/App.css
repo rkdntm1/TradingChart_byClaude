@@ -402,19 +402,19 @@ html:has(.app.chart-only) { overflow: hidden; }
 }
 .chart-mascot:disabled { pointer-events: none; }
 .chart-mascot:focus-visible { outline: 2px solid var(--accent); }
-.mascot-body, .mascot-foot, .mascot-paw {
+.mascot-body, .mascot-climb, .mascot-foot, .mascot-paw {
   transform-box: fill-box;
   transform-origin: center bottom;
 }
 .mascot-dust, .mascot-falling-face { opacity: 0; }
-.mascot-cheer { display: none; }
-.chart-mascot[data-motion="cheer"] :is(.mascot-dust, .mascot-body) { display: none; }
-.chart-mascot[data-motion="cheer"] .mascot-cheer { display: inline; }
+.mascot-cheer, .mascot-climb { display: none; }
+.chart-mascot:is([data-motion="cheer"], [data-motion="crawl"]) .mascot-body { display: none; }
+.chart-mascot[data-motion="cheer"] .mascot-cheer,
+.chart-mascot[data-motion="crawl"] .mascot-climb { display: inline; }
 .chart-mascot[data-motion="walk"] .mascot-body { animation: mascot-step .42s ease-in-out infinite alternate; }
-.chart-mascot[data-motion="crawl"] .mascot-body { animation: mascot-crawl .64s ease-in-out infinite alternate; }
-.chart-mascot[data-motion="crawl"] .mascot-foot,
+.chart-mascot[data-motion="crawl"] .mascot-climb { animation: mascot-crawl .64s ease-in-out infinite alternate; }
 .chart-mascot[data-motion="crawl"] .mascot-paw { animation: mascot-reach .64s ease-in-out infinite alternate; }
-.chart-mascot[data-motion="crawl"] .mascot-paw { animation-direction: alternate-reverse; }
+.chart-mascot[data-motion="crawl"] .mascot-paw-back { animation-direction: alternate-reverse; }
 .chart-mascot[data-motion="slide"] .mascot-body { animation: mascot-shiver .16s ease-in-out infinite alternate; }
 .chart-mascot[data-motion="slide"] .mascot-foot { transform: translateX(6px) rotate(24deg); }
 .chart-mascot[data-motion="slide"] :is(.mascot-open-eyes, .mascot-mouth) { opacity: 0; }
