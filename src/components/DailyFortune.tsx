@@ -7,10 +7,11 @@ let seenInPage = ''
 
 export default function DailyFortune() {
   const [fortune, setFortune] = useState<ReturnType<typeof dailyFortune> | null>(null)
+  const preview = new URLSearchParams(window.location.search).get('fortune') === 'preview'
 
   useEffect(() => {
     const today = dailyFortune()
-    if (new URLSearchParams(window.location.search).get('fortune') === 'preview') {
+    if (preview) {
       setFortune(today)
       return
     }
@@ -23,7 +24,7 @@ export default function DailyFortune() {
       // The card can still be dismissed when storage is unavailable.
     }
     setFortune(today)
-  }, [])
+  }, [preview])
 
   if (!fortune) return null
   return (
@@ -37,7 +38,11 @@ export default function DailyFortune() {
       </div>
       <div className="fortune-footer">
         <small>오행에서 영감을 받은 재미용 운세예요.</small>
-        <button className="tb-btn on" type="button" onClick={() => setFortune(null)}>차트 보기</button>
+        <div className="fortune-actions">
+          {preview && <button className="tb-btn" type="button"
+            onClick={() => setFortune(dailyFortune(Date.now(), fortune.index))}>다른 운세 보기</button>}
+          <button className="tb-btn on" type="button" onClick={() => setFortune(null)}>차트 보기</button>
+        </div>
       </div>
     </AnalysisDialog>
   )

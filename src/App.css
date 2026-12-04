@@ -618,6 +618,7 @@ html:has(.app.chart-only) { overflow: hidden; }
 .fortune-charm b { color: var(--text); }
 .fortune-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
 .fortune-footer small { color: var(--text-dim); }
+.fortune-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
 .fortune-footer button { min-height: 36px; }
 .validation-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .validation-range label { display: inline-flex; align-items: center; gap: 6px; }
