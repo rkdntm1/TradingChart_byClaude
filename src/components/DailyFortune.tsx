@@ -140,7 +140,7 @@ export default function DailyFortune() {
   }
   const character = characters[fortune.characterIndex]
   const cast = castPreview ? fortuneCast[castIndex] : undefined
-  const name = cast?.name ?? character.name
+  const name = cast?.title ?? character.name
   const poses = (motionIndex: number, layer: string, play: boolean) => (
     <div className={`fortune-character ${layer} ${spriteReady && play ? 'is-animated' : ''}`}
       data-motion={motions[motionIndex]} aria-hidden="true">
@@ -170,7 +170,7 @@ export default function DailyFortune() {
         </div>
         <div className="fortune-speaker">
           <div ref={avatarRef} className={`fortune-avatar ${spriteReady ? 'is-ready' : ''}`} role="img"
-            aria-label={cast?.name ?? character.alt} data-motion-paused={motionPaused}>
+            aria-label={cast ? `${cast.name} · ${cast.title}` : character.alt} data-motion-paused={motionPaused}>
             {cast ? <FortuneCastPreview key={cast.id} character={cast} /> : <>
               <img className="fortune-idle" src={character.image} width="144" height="144" alt="" />
               {poses(0, 'fortune-greeting', !entered)}
@@ -185,11 +185,12 @@ export default function DailyFortune() {
         <blockquote className="fortune-dialogue" aria-label={`${name}의 운세`} aria-live="polite">
           <h3>{fortune.line}</h3>
           <p>{fortune.note}</p>
+          {cast?.advice[fortune.element] && <p className="fortune-cast-advice">{cast.advice[fortune.element]}</p>}
           <p className="fortune-charm">{cast?.charm ?? character.charm} · <b>{fortune.charm}</b></p>
         </blockquote>
       </div>
       <div className="fortune-footer">
-        {cast && <a className="fortune-cast-source" href={fortuneCastSource} target="_blank" rel="noreferrer">공식 이미지 출처</a>}
+        {cast && <a className="fortune-cast-source" href={fortuneCastSource} target="_blank" rel="noreferrer">캐릭터 참고 이미지</a>}
         <button className="tb-btn fortune-motion-toggle" type="button" onClick={() => setMotionPaused((paused) => !paused)}
           aria-label={motionPaused ? '캐릭터 모션 재생' : '캐릭터 모션 일시정지'}>
           {motionPaused ? '▶' : 'Ⅱ'}

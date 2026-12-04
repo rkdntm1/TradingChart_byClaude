@@ -48,7 +48,12 @@
   font-size: .9rem;
 }
 
-.fortune-cast-avatar[data-character="chiikawa"] { animation: fortune-cast-nod 1.5s ease-in-out infinite; }
+.fortune-cast-advice {
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--fortune-tone);
+}
+
+.fortune-cast-avatar { animation: fortune-cast-nod 1.5s ease-in-out infinite; }
 .fortune-cast-avatar[data-character="usagi"] { animation: fortune-cast-hop .9s ease-in-out infinite; }
 .fortune-cast-avatar[data-character="hachiware"] { animation: fortune-cast-nod 1.25s ease-in-out infinite; }
 .fortune-avatar[data-motion-paused="true"] .fortune-cast-avatar[data-character] { animation-play-state: paused; }
