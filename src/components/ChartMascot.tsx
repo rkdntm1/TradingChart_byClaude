@@ -62,6 +62,17 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
       if (height < 96) return
       const barsPerPixel = last / (right - left)
       const reduced = motionPreference.matches
+      const yAt = (index: number) => {
+        const lower = Math.max(0, Math.min(last, Math.floor(index)))
+        const higher = Math.min(last, lower + 1)
+        const a = series.dataByIndex(lower)
+        const b = series.dataByIndex(higher)
+        if (!a || !b || !('close' in a) || !('close' in b)) return null
+        const y1 = series.priceToCoordinate(a.close)
+        const y2 = series.priceToCoordinate(b.close)
+        if (y1 == null || y2 == null) return null
+        return y1 + (y2 - y1) * Math.max(0, Math.min(1, index - lower))
+      }
 
       if (grab.current?.moved) {
         const x = Math.max(27, Math.min(width - 27, grab.current.x))
@@ -78,7 +89,18 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
         position = offset < 0 ? undefined : position + offset
       }
       firstTime = bars[0].time
-      position ??= (start - left) * barsPerPixel
+      if (position === undefined) {
+        // Start away from the edges once a visible candle can fit the sprite.
+        for (const fraction of [.5, .4, .6, .3, .7, .2, .8]) {
+          const candidate = (start + distance * fraction - left) * barsPerPixel
+          const y = yAt(candidate)
+          if (y != null && y >= 56 && y <= height - 14) {
+            position = candidate
+            break
+          }
+        }
+        if (position === undefined) return
+      }
       if (droppedAt.current !== null) {
         position = (Math.max(start, Math.min(end, droppedAt.current)) - left) * barsPerPixel
         droppedAt.current = null
@@ -102,17 +124,6 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
       const sampleWidth = Math.min(28, distance)
       const x1 = Math.max(start, Math.min(x - sampleWidth / 2, end - sampleWidth))
 
-      const yAt = (index: number) => {
-        const lower = Math.max(0, Math.min(last, Math.floor(index)))
-        const higher = Math.min(last, lower + 1)
-        const a = series.dataByIndex(lower)
-        const b = series.dataByIndex(higher)
-        if (!a || !b || !('close' in a) || !('close' in b)) return null
-        const y1 = series.priceToCoordinate(a.close)
-        const y2 = series.priceToCoordinate(b.close)
-        if (y1 == null || y2 == null) return null
-        return y1 + (y2 - y1) * Math.max(0, Math.min(1, index - lower))
-      }
       const y1 = yAt((x1 - left) * barsPerPixel)
       const y2 = yAt((x1 + sampleWidth - left) * barsPerPixel)
       if (y1 == null || y2 == null) return

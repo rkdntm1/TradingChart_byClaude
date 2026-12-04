@@ -41,13 +41,6 @@
   color-scheme: only light;
 }
 
-.fortune-cast-source {
-  align-self: center;
-  margin-inline-end: auto;
-  color: inherit;
-  font-size: .9rem;
-}
-
 .fortune-cast-advice {
   padding-inline-start: 10px;
   border-inline-start: 2px solid var(--fortune-tone);
@@ -56,7 +49,6 @@
 .fortune-cast-avatar { animation: fortune-cast-nod 1.5s ease-in-out infinite; }
 .fortune-cast-avatar[data-character="usagi"] { animation: fortune-cast-hop .9s ease-in-out infinite; }
 .fortune-cast-avatar[data-character="hachiware"] { animation: fortune-cast-nod 1.25s ease-in-out infinite; }
-.fortune-avatar[data-motion-paused="true"] .fortune-cast-avatar[data-character] { animation-play-state: paused; }
 
 @keyframes fortune-cast-hop { 40% { transform: translateY(-7%) scale(1.015, 1.035); } }
 @keyframes fortune-cast-nod { 45% { transform: rotate(5deg) translateY(-3%); } }

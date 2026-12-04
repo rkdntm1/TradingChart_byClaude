@@ -5,8 +5,6 @@ import momongaHanbok from '../assets/fortune-momonga-hanbok.png'
 import kurimanjuHanbok from '../assets/fortune-kurimanju-hanbok.png'
 import shisaHanbok from '../assets/fortune-shisa-hanbok.png'
 
-export const fortuneCastSource = 'https://www.chiikawaofficial.com/characters'
-
 interface Character {
   id: string
   name: string

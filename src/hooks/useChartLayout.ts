@@ -43,11 +43,11 @@ const write = (key: string, value: string) => {
 
 const isInterval = (v: unknown): v is Interval => INTERVALS.some((iv) => iv.id === v)
 
-function loadCells(): Cell[] {
+function loadCells(initialActive: number): Cell[] {
   // The first chart starts from the single-chart settings saved by earlier versions.
   const first: Cell = {
     market: read('chartview:market') || 'KRW-BTC',
-    interval: isInterval(read('chartview:interval')) ? (read('chartview:interval') as Interval) : '15m',
+    interval: isInterval(read('chartview:interval')) ? (read('chartview:interval') as Interval) : '1D',
   }
   let saved: unknown = null
   try {
@@ -60,7 +60,7 @@ function loadCells(): Cell[] {
     const c = list[i] as Partial<Cell> | undefined
     return {
       market: typeof c?.market === 'string' && c.market ? c.market : fallback.market,
-      interval: isInterval(c?.interval) ? c!.interval! : fallback.interval,
+      interval: i === initialActive ? '1D' : isInterval(c?.interval) ? c.interval : fallback.interval,
     }
   })
 }
@@ -75,11 +75,11 @@ export function useChartLayout() {
     const v = read(KEY.layout)
     return LAYOUTS.some((l) => l.id === v) ? (v as LayoutId) : '1'
   })
-  const [cells, setCells] = useState<Cell[]>(loadCells)
   const [activeRaw, setActiveRaw] = useState(() => Math.max(0, Math.min(3, Number(read(KEY.active)) || 0)))
 
   const count = LAYOUTS.find((l) => l.id === layout)!.count
   const activeIndex = Math.min(activeRaw, count - 1)
+  const [cells, setCells] = useState(() => loadCells(activeIndex))
   const { market, interval } = cells[activeIndex]
 
   useEffect(() => write(KEY.layout, layout), [layout])

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { dailyFortune, previewFortune } from '../lib/dailyFortune'
 import AnalysisDialog from './AnalysisDialog'
-import FortuneCastPreview, { fortuneCast, fortuneCastSource } from './FortuneCastPreview'
+import FortuneCastPreview, { fortuneCast } from './FortuneCastPreview'
 import fortuneTiger from '../assets/fortune-tiger.png'
 import fortuneRabbit from '../assets/fortune-rabbit.png'
 import fortuneMagpie from '../assets/fortune-magpie.png'
@@ -49,7 +49,6 @@ export default function DailyFortune() {
   const [fortune, setFortune] = useState<(ReturnType<typeof dailyFortune> & { characterIndex: number; motionIndex: number }) | null>(null)
   const [spriteReady, setSpriteReady] = useState(false)
   const [entered, setEntered] = useState(!hanbokCast)
-  const [motionPaused, setMotionPaused] = useState(false)
   const [design, setDesign] = useState<(typeof designs)[number]['id']>(hanbokCast ? 'element' : 'chart')
   const [castIndex, setCastIndex] = useState(0)
   const [designOpen, setDesignOpen] = useState(true)
@@ -171,7 +170,7 @@ export default function DailyFortune() {
         </div>
         <div className="fortune-speaker">
           <div ref={avatarRef} className={`fortune-avatar ${spriteReady ? 'is-ready' : ''}`} role="img"
-            aria-label={'alt' in character ? character.alt : `${character.name} · ${character.title}`} data-motion-paused={motionPaused}>
+            aria-label={'alt' in character ? character.alt : `${character.name} · ${character.title}`}>
             {'sheet' in character ? <>
               <img className="fortune-idle" src={character.image} width="144" height="144" alt="" />
               {poses(character.sheet, 0, 'fortune-greeting', !entered)}
@@ -191,11 +190,6 @@ export default function DailyFortune() {
         </blockquote>
       </div>
       <div className="fortune-footer">
-        {cast && <a className="fortune-cast-source" href={fortuneCastSource} target="_blank" rel="noreferrer">캐릭터 참고 이미지</a>}
-        <button className="tb-btn fortune-motion-toggle" type="button" onClick={() => setMotionPaused((paused) => !paused)}
-          aria-label={motionPaused ? '캐릭터 모션 재생' : '캐릭터 모션 일시정지'}>
-          {motionPaused ? '▶' : 'Ⅱ'}
-        </button>
         <button className="tb-btn on" type="button" onClick={close}>차트 보기</button>
       </div>
     </AnalysisDialog>

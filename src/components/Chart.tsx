@@ -1202,7 +1202,7 @@ export default function Chart({ market, interval, indicators, showSwings, showMa
       <div ref={containerRef} className="chart" onContextMenu={(event) => {
         if (openPriceMenu(event.clientX, event.clientY)) event.preventDefault()
       }}>
-        {active && showMascot && <ChartMascot key={`${market}:${interval}:${kind}`} chartRef={chartRef} seriesRef={candleRef}
+        {active && showMascot && status === 'ready' && <ChartMascot key={`${market}:${interval}:${kind}`} chartRef={chartRef} seriesRef={candleRef}
           candlesRef={candlesRef} interactive={tool === 'cursor' && !pickingPrice} />}
       </div>
       {menuOpen && priceMenu && createPortal(
