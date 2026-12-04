@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { dailyFortune } from '../lib/dailyFortune'
 import AnalysisDialog from './AnalysisDialog'
+import fortuneTiger from '../assets/fortune-tiger.png'
 
 const KEY = 'chartview:daily-fortune-date'
 let seenInPage = ''
@@ -30,9 +31,15 @@ export default function DailyFortune() {
   return (
     <AnalysisDialog title="오늘의 재물운" onClose={() => setFortune(null)} className="fortune-dialog">
       <div className="fortune-card">
-        <span className="fortune-date">{fortune.date} · 한국시간</span>
-        <span className="fortune-element" style={{ color: fortune.color }}>✦ {fortune.element}의 기운</span>
-        <h3>{fortune.line}</h3>
+        <div className="fortune-card-heading">
+          <div className="fortune-card-title">
+            <span className="fortune-date">{fortune.date} · 한국시간</span>
+            <span className="fortune-element" style={{ color: fortune.color }}>✦ {fortune.element}의 기운</span>
+            <h3>{fortune.line}</h3>
+          </div>
+          <img className="fortune-tiger" src={fortuneTiger} width="96" height="96"
+            alt="갓과 한복을 입고 복주머니를 안은 꼬마 호랑이" />
+        </div>
         <p>{fortune.note}</p>
         <p className="fortune-charm">오늘의 행운 아이템 <b>{fortune.charm}</b></p>
       </div>

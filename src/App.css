@@ -612,6 +612,9 @@ html:has(.app.chart-only) { overflow: hidden; }
   background: var(--panel-2);
 }
 .fortune-date { color: var(--text-dim); font-size: 12px; }
+.fortune-card-heading { display: grid; grid-template-columns: minmax(0, 1fr) clamp(72px, 24vw, 96px); align-items: center; gap: 6px; }
+.fortune-card-title { display: grid; gap: 7px; }
+.fortune-tiger { display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 3px #0005); }
 .fortune-element { width: fit-content; background: #232936; border-radius: 4px; padding: 3px 7px; font-weight: 600; }
 .fortune-card h3 { margin: 0; font-size: 19px; }
 .fortune-card p { margin: 0; line-height: 1.65; }
