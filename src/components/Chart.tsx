@@ -481,6 +481,10 @@ export default function Chart({ market, interval, indicators, showSwings, showMa
     const setChartInteractive = (on: boolean) => chart.applyOptions({ handleScroll: on, handleScale: on })
 
     const onPointerDown = (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest('.chart-mascot')) {
+        down = null
+        return
+      }
       down = e.button === 0 ? { x: e.clientX, y: e.clientY } : null
       if (!down || toolRef.current !== 'cursor' || pickingPriceRef.current) return
       const pos = local(e)
@@ -1198,7 +1202,8 @@ export default function Chart({ market, interval, indicators, showSwings, showMa
       <div ref={containerRef} className="chart" onContextMenu={(event) => {
         if (openPriceMenu(event.clientX, event.clientY)) event.preventDefault()
       }}>
-        {active && showMascot && <ChartMascot chartRef={chartRef} seriesRef={candleRef} candlesRef={candlesRef} />}
+        {active && showMascot && <ChartMascot key={`${market}:${interval}:${kind}`} chartRef={chartRef} seriesRef={candleRef}
+          candlesRef={candlesRef} interactive={tool === 'cursor' && !pickingPrice} />}
       </div>
       {menuOpen && priceMenu && createPortal(
         <div ref={priceMenuRef} className="chart-price-menu" role="group" aria-label="가격 작업"
