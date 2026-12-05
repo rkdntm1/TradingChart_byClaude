@@ -21,9 +21,9 @@ export default function KimchiPremium({ base, tickers }: { base: string; tickers
   const tone = value.startsWith('+') ? 'up' : value.startsWith('-') ? 'down' : undefined
 
   return (
-    <div className="market-badge" role="group" aria-label="김치 프리미엄"
+    <div className="market-badge market-badge-content" role="group" aria-label="김치 프리미엄"
       title={rate === null ? `${basis} · 비교 시세 없음` : basis}>
-      <span className="market-badge-label">김프</span>
+      <span className="market-badge-caption">김프</span>
       <strong className={tone} aria-label={rate === null ? '비교 시세 없음' : undefined}>{value}</strong>
     </div>
   )

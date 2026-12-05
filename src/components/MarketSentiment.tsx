@@ -44,10 +44,17 @@ export default function MarketSentiment() {
   return (
     <div className="market-badge market-sentiment" role="group" aria-label="코인 시장 공포·탐욕 지수"
       data-tone={reading?.tone} title={reading ? `코인 시장 공포·탐욕 지수 · ${reading.date} (한국시간)` : undefined}>
-      <span className="market-badge-label">공포·탐욕</span>
-      {reading ? <span className="market-sentiment-value"><strong>{reading.score}</strong> {reading.label}</span>
-        : <span className="market-badge-label">{reading === undefined ? '조회 중' : '조회 불가'}</span>}
-      <a href={SOURCE} target="_blank" rel="noreferrer">Alternative.me</a>
+      <div className="sentiment-gauge" aria-hidden="true">
+        {reading && <span className="sentiment-needle" style={{ transform: `rotate(${(reading.score - 50) * 1.8}deg)` }} />}
+      </div>
+      <div className="market-badge-content">
+        <div className="market-badge-caption">
+          <span>공포·탐욕</span>
+          <a href={SOURCE} target="_blank" rel="noreferrer">Alternative.me</a>
+        </div>
+        {reading ? <span className="market-sentiment-value"><strong>{reading.score}</strong> {reading.label}</span>
+          : <span className="market-badge-caption">{reading === undefined ? '조회 중' : '조회 불가'}</span>}
+      </div>
     </div>
   )
 }
