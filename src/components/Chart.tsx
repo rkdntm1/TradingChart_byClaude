@@ -28,7 +28,7 @@ import {
 } from '../lib/market'
 import { buildIndicator, DEFAULT_PARAMS, INDICATORS, type IndicatorGroup, type IndicatorId, type IndicatorParams } from '../lib/chartIndicators'
 import { swingPivots } from '../lib/indicators'
-import { priceZones, priceZoneOverlay, zoneKey, type Zone } from '../lib/priceZones'
+import { priceZones, priceZoneOverlay, type Zone } from '../lib/priceZones'
 import { downloadChart } from '../lib/chartCapture'
 import SwingValidation from './SwingValidation'
 import {
@@ -78,6 +78,8 @@ interface Props {
   indicators: IndicatorId[]
   showSwings: boolean
   previewZones: boolean
+  showZones: boolean
+  onToggleZones: () => void
   showMascot: boolean
   onToggleMascot: () => void
   /** Active alert prices for this market, drawn as dashed lines. */
@@ -141,7 +143,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, showSwings, previewZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, showSwings, previewZones, showZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const onAlertAtRef = useRef(onAlertAt)
@@ -150,8 +152,6 @@ export default function Chart({ market, interval, indicators, showSwings, previe
   const [validation, setValidation] = useState<Candle[] | null>(null)
   const priceMenuRef = useRef<HTMLDivElement>(null)
   const [priceMenu, setPriceMenu] = useState<{ x: number; y: number; point: Point; market: string; interval: Interval } | null>(null)
-  const [pickingPrice, setPickingPrice] = useState(false)
-  const pickingPriceRef = useRef(false)
   const [legendExpanded, setLegendExpanded] = useState(false)
   const menuOpen = priceMenu?.market === market && priceMenu.interval === interval
 
@@ -283,8 +283,6 @@ export default function Chart({ market, interval, indicators, showSwings, previe
     const prim = primRef.current!
     prim.draft = null
     setDrafting(false)
-    pickingPriceRef.current = false
-    setPickingPrice(false)
     if (next !== 'cursor') select(null)
     setTool(next)
     prim.update()
@@ -308,12 +306,8 @@ export default function Chart({ market, interval, indicators, showSwings, previe
       y: Math.max(4, Math.min(clientY, window.innerHeight - 176)),
       point: { time: primRef.current?.fromXY(x, y)?.time ?? last.time, price }, market, interval,
     })
-    pickingPriceRef.current = false
-    setPickingPrice(false)
     return true
   }
-  const openPriceMenuRef = useRef(openPriceMenu)
-  openPriceMenuRef.current = openPriceMenu
 
   const copyDrawing = () => {
     const prim = primRef.current
@@ -498,7 +492,7 @@ export default function Chart({ market, interval, indicators, showSwings, previe
         return
       }
       down = e.button === 0 ? { x: e.clientX, y: e.clientY } : null
-      if (!down || toolRef.current !== 'cursor' || pickingPriceRef.current) return
+      if (!down || toolRef.current !== 'cursor') return
       const pos = local(e)
       if (!pos) return
       const handle = prim.handleAt(pos.x, pos.y)
@@ -553,10 +547,6 @@ export default function Chart({ market, interval, indicators, showSwings, previe
       const dragged = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4 // panning, not a click
       down = null
       if (dragged || e.type === 'pointercancel') return
-      if (pickingPriceRef.current) {
-        openPriceMenuRef.current(e.clientX, e.clientY)
-        return
-      }
       const pos = local(e)
       if (pos) onPoint(pos.x, pos.y)
     }
@@ -614,6 +604,11 @@ export default function Chart({ market, interval, indicators, showSwings, previe
       groupsRef.current = []
     }
   }, [])
+
+  useEffect(() => {
+    zoneOverlayRef.current?.setVisible(showZones)
+    if (!showZones) setZoneSelection(undefined)
+  }, [showZones])
 
   useEffect(() => {
     swingsEnabled.current = showSwings
@@ -1030,7 +1025,7 @@ export default function Chart({ market, interval, indicators, showSwings, previe
         onUndo={undo}
         onRedo={redo}
       />
-      <div className={`chart-area ${tool !== 'cursor' || pickingPrice ? 'drawing' : ''}`}>
+      <div className={`chart-area ${tool !== 'cursor' ? 'drawing' : ''}`}>
       {onToggleFullscreen && (
         <button type="button" className="chart-expand"
           aria-label={fullscreen ? '전체화면 닫기' : '차트 전체화면'}
@@ -1045,7 +1040,6 @@ export default function Chart({ market, interval, indicators, showSwings, previe
           </svg>
         </button>
       )}
-      {pickingPrice && <div className="draw-hint">차트에서 가격 위치를 누르세요</div>}
       {tool !== 'cursor' && (
         <div className="draw-hint">
           {drafting
@@ -1193,22 +1187,17 @@ export default function Chart({ market, interval, indicators, showSwings, previe
           </div>
         ))}
       <div className="chart-ctrls">
-        {previewZones && active && status === 'ready' && <div className="zone-preview-key" data-zone-count={zoneData?.visible.length ?? 0}>
-          {zoneData?.visible.length ? <><span>매수 후보</span><span>매도 후보</span>
-            <button type="button" className="ctrl-btn" onClick={() => setZoneSelection({ key: zoneKey(zoneData.visible[0]) })}>영역 보기</button>
-          </> : '두 번 이상 반응한 영역 없음'}
-        </div>}
+        {previewZones && active && <>
+          <button type="button" className={`ctrl-btn ${showZones ? 'on' : ''}`} aria-label="지지·저항 영역"
+            aria-pressed={showZones} onClick={onToggleZones}>{showZones ? '영역 켜짐' : '영역 꺼짐'}</button>
+          {showZones && status === 'ready' && <div className="zone-preview-key" data-zone-count={zoneData?.visible.length ?? 0}>
+            {zoneData?.visible.length ? <><span>매수 후보</span><span>매도 후보</span></> : '두 번 이상 반응한 영역 없음'}
+          </div>}
+        </>}
         {active && <button type="button" className="ctrl-btn mascot-toggle" aria-pressed={showMascot}
           data-tooltip="차트 위 치이카와 표시" onClick={onToggleMascot}>치이카와</button>}
         <button type="button" className="ctrl-btn mobile-chart-tool" aria-pressed={legendExpanded}
           onClick={() => setLegendExpanded((shown) => !shown)}>차트 값</button>
-        <button type="button" className="ctrl-btn mobile-chart-tool" aria-pressed={pickingPrice} disabled={status !== 'ready'}
-          onClick={() => {
-            const next = !pickingPrice
-            chooseTool('cursor')
-            pickingPriceRef.current = next
-            setPickingPrice(next)
-          }}>{pickingPrice ? '가격 선택 취소' : '가격 작업'}</button>
         {active && <button type="button" className="ctrl-btn" disabled={status !== 'ready' || capturing}
           data-tooltip="현재 차트를 PNG로 저장" onClick={async () => {
             const chart = chartRef.current
@@ -1253,7 +1242,7 @@ export default function Chart({ market, interval, indicators, showSwings, previe
       {status === 'loading' && <div className="chart-overlay">불러오는 중…</div>}
       {status === 'error' && <div className="chart-overlay">시세를 불러오지 못했습니다</div>}
       {validation && <SwingValidation bars={validation} market={market} interval={interval} onClose={() => setValidation(null)} />}
-      {status === 'ready' && zoneSelection && zoneData && (
+      {showZones && status === 'ready' && zoneSelection && zoneData && (
         <PriceZoneDetails key={`${market}:${interval}:${zoneSelection.key}`} market={market} initial={zoneSelection}
           zones={zoneData.visible} all={zoneData.all} higher={zoneData.higher} higherLabel={higherLabel}
           onClose={() => setZoneSelection(undefined)} />
@@ -1262,7 +1251,7 @@ export default function Chart({ market, interval, indicators, showSwings, previe
         if (openPriceMenu(event.clientX, event.clientY)) event.preventDefault()
       }}>
         {active && showMascot && status === 'ready' && <ChartMascot key={`${market}:${interval}:${kind}`} chartRef={chartRef} seriesRef={candleRef}
-          candlesRef={candlesRef} interactive={tool === 'cursor' && !pickingPrice} />}
+          candlesRef={candlesRef} interactive={tool === 'cursor'} />}
       </div>
       {menuOpen && priceMenu && createPortal(
         <div ref={priceMenuRef} className="chart-price-menu" role="group" aria-label="가격 작업"

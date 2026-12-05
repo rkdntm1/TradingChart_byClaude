@@ -86,6 +86,7 @@ export default function App() {
   const narrow = useNarrow()
   const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi')
   const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on')
+  const [showZones, setShowZones] = usePersisted<'on' | 'off'>('chartview:preview-zones', 'on')
   const [showMascot, setShowMascot] = usePersisted<'on' | 'off'>('chartview:mascot', 'on')
   const [mascotNotice, setMascotNotice] = useState<'on' | 'off' | null>(null)
   useEffect(() => {
@@ -311,6 +312,7 @@ export default function App() {
             <button
               key={iv.id}
               className={`tb-btn ${iv.id === interval ? 'on' : ''}`}
+              aria-pressed={iv.id === interval}
               onClick={() => setInterval(iv.id)}
             >
               {iv.label}
@@ -322,6 +324,7 @@ export default function App() {
             <button
               key={d.id}
               className={`tb-btn ${indicators.includes(d.id) ? 'on' : ''}`}
+              aria-pressed={indicators.includes(d.id)}
               onClick={() => toggleIndicator(d.id)}
             >
               {d.label}
@@ -340,6 +343,7 @@ export default function App() {
             data-settings-toggle
             data-tooltip="지표 설정"
             aria-label="지표 설정"
+            aria-expanded={settingsOpen}
             onClick={() => setSettingsOpen((o) => !o)}
           >
             ⚙ 설정
@@ -399,6 +403,8 @@ export default function App() {
                   indicators={indicators}
                   showSwings={showSwings === 'on'}
                   previewZones={zonesPreview}
+                  showZones={showZones === 'on'}
+                  onToggleZones={() => setShowZones(value => value === 'on' ? 'off' : 'on')}
                   showMascot={showMascot === 'on'}
                   onToggleMascot={toggleMascot}
                   indicatorParams={indicatorParams}

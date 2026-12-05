@@ -120,9 +120,11 @@ export function priceZoneOverlay(chart: IChartApi, series: ISeriesApi<'Candlesti
   let zones: Zone[] = []
   let higher: readonly Zone[] = []
   let higherLabel = ''
+  let shown = true
   let redraw: (() => void) | undefined
   const renderer: IPrimitivePaneRenderer = {
     draw(target) {
+      if (!shown) return
       target.useMediaCoordinateSpace(({ context: ctx, mediaSize: { width, height } }) => {
         ctx.save()
         ctx.font = '11px system-ui, sans-serif'
@@ -166,6 +168,10 @@ export function priceZoneOverlay(chart: IChartApi, series: ISeriesApi<'Candlesti
   }
   series.attachPrimitive(primitive)
   return {
+    setVisible(visible: boolean) {
+      shown = visible
+      redraw?.()
+    },
     update(visible: Zone[], parent: readonly Zone[], parentLabel: string) {
       zones = visible
       higher = parent
@@ -173,6 +179,7 @@ export function priceZoneOverlay(chart: IChartApi, series: ISeriesApi<'Candlesti
       redraw?.()
     },
     pick(x: number, y: number) {
+      if (!shown) return
       const price = series.coordinateToPrice(y)
       if (price === null) return
       const zone = zones.find(z => {
