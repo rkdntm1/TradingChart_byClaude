@@ -1682,7 +1682,8 @@ html:has(.app.chart-only) { overflow: hidden; }
   }
   .topbar:has(> .market-badges) > .top-right { grid-area: 1 / 3; }
   .topbar > .market-badges { grid-area: 2 / 1 / 3 / -1; }
-  .market-badge { padding-block: 2px; }
+  .market-badge { gap: 4px; padding: 2px 5px; font-size: 10px; }
+  .market-badge strong { font-size: 12px; }
   .symbol { gap: 4px 8px; }
   .chart-legend {
     font-size: 10px;
