@@ -28,8 +28,7 @@ import {
 import './App.css'
 
 const query = new URLSearchParams(window.location.search)
-const compactStyle = query.get('style') === 'compact'
-const chartPreview = compactStyle || query.get('zones') === 'preview' || query.get('latest') === 'preview'
+const chartPreview = query.get('style') === 'compact' || query.get('zones') === 'preview' || query.get('latest') === 'preview'
 
 function usePersisted<T extends string>(key: string, initial: T, fallbackKey?: string) {
   const [value, setValue] = useState<T>(() => {
@@ -226,7 +225,7 @@ export default function App() {
   }, [t, market])
 
   return (
-    <div className={`app${chartOnly ? ' chart-only' : ''}${compactStyle ? ' chart-compact' : ''}`}>
+    <div className={`app${chartOnly ? ' chart-only' : ''}`}>
       <header className="topbar">
         <div className="brand">
           <img className="brand-mark" src={`${import.meta.env.BASE_URL}chartview-mark.svg`} width="24" height="24" alt="" />

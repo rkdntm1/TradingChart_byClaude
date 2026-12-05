@@ -1,35 +1,24 @@
 :root {
-  --bg: #0f1115;
-  --panel: #161a20;
-  --panel-2: #1c2129;
-  --border: #262c36;
-  --text: #e6e8eb;
-  --text-dim: #8a8f98;
-  --accent: #4f8cff;
-  --up: #e8473f;
-  --down: #3b74f0;
-  --hover: rgba(255, 255, 255, 0.04);
-  --active: rgba(79, 140, 255, 0.14);
+  --bg: #0d1115;
+  --panel: #161b20;
+  --panel-2: #1c232a;
+  --border: #303941;
+  --text: #eef2f5;
+  --text-dim: #9daab6;
+  --accent: #f0cd6a;
+  --up: #37c8a3;
+  --down: #f07886;
+  --hover: #ffffff0c;
+  --active: #f0cd6a22;
+  --chart-axis-font: ui-monospace, Consolas, monospace;
+  --chart-grid-vertical: transparent;
+  --chart-grid-horizontal: #222b34;
   color-scheme: dark;
   font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
   font-size: 14px;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f4f5f7;
-    --panel: #ffffff;
-    --panel-2: #f7f8fa;
-    --border: #e3e6ea;
-    --text: #15181d;
-    --text-dim: #6b717b;
-    --hover: rgba(0, 0, 0, 0.035);
-    --active: rgba(79, 140, 255, 0.12);
-    color-scheme: light;
-  }
 }
 
 * {

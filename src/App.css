@@ -1702,43 +1702,25 @@ html:has(.app.chart-only) { overflow: hidden; }
   outline-offset: 1px;
 }
 
-.chart-compact {
-  color-scheme: dark;
-  --bg: #0d1115;
-  --panel: #161b20;
-  --panel-2: #1c232a;
-  --border: #303941;
-  --text: #eef2f5;
-  --text-dim: #9daab6;
-  --accent: #f0cd6a;
-  --up: #37c8a3;
-  --down: #f07886;
-  --hover: #ffffff0c;
-  --active: #f0cd6a22;
-  --chart-axis-font: ui-monospace, Consolas, monospace;
-  --chart-grid-vertical: transparent;
-  --chart-grid-horizontal: #222b34;
-  color: var(--text);
-}
-.chart-compact .chart { background: var(--bg); }
-.chart-compact .brand-mark { filter: hue-rotate(180deg) saturate(.9); }
-.chart-compact :is(.symbol-price, .symbol-change, .stats b, .chart-legend, .row .num) {
+.app .chart { background: var(--bg); }
+.brand-mark { filter: hue-rotate(180deg) saturate(.9); }
+.app :is(.symbol-price, .symbol-change, .stats b, .chart-legend, .row .num) {
   font-family: var(--chart-axis-font);
 }
-.chart-compact .toolbar :is(.tb-btn, select) { border-radius: 8px; }
-.chart-compact .toolbar .tb-btn.on { color: var(--accent); }
-.chart-compact .toolbar { background: var(--panel); }
+.app .toolbar :is(.tb-btn, select) { border-radius: 8px; }
+.app .toolbar .tb-btn.on { color: var(--accent); }
+.app .toolbar { background: var(--panel); }
 @media (min-width: 901px) {
-  .chart-compact .topbar { padding-block: 8px; }
-  .chart-compact .symbol {
+  .app .topbar { padding-block: 8px; }
+  .app .symbol {
     display: grid;
     grid-template-columns: auto auto;
     align-items: center;
     gap: 2px 18px;
   }
-  .chart-compact .symbol-name { grid-area: 1 / 1; }
-  .chart-compact .symbol-code { grid-area: 2 / 1; }
-  .chart-compact .symbol-price { grid-area: 1 / 2; }
-  .chart-compact .symbol-change { grid-area: 2 / 2; }
-  .chart-compact .symbol > .mkt-status { grid-area: 1 / 3 / span 2; }
+  .app .symbol-name { grid-area: 1 / 1; }
+  .app .symbol-code { grid-area: 2 / 1; }
+  .app .symbol-price { grid-area: 1 / 2; }
+  .app .symbol-change { grid-area: 2 / 2; }
+  .app .symbol > .mkt-status { grid-area: 1 / 3 / span 2; }
 }
