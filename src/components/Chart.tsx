@@ -1034,10 +1034,18 @@ export default function Chart({ market, interval, indicators, latestButtonAtTop,
     v === null ? '-' : kind === 'price' ? formatPrice(v, market, ref) : v.toFixed(2)
   const refPrice = bar?.close
   const latestButton = awayFromLatest && (
-    <button type="button" className={`ctrl-btn latest${latestButtonAtTop ? ' chart-latest' : ''}`}
+    <button type="button" className={latestButtonAtTop ? 'chart-latest' : 'ctrl-btn latest'}
       aria-label="최신 봉으로 이동" data-tooltip="최신 봉으로 이동"
       onClick={() => chartRef.current?.timeScale().scrollToRealTime()}>
-      최신 ⇥
+      {latestButtonAtTop ? <>
+        최신 봉으로
+        <span className="chart-latest-icon" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+            strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 8h8m-3-3 3 3-3 3m6-8v10" />
+          </svg>
+        </span>
+      </> : '최신 ⇥'}
     </button>
   )
   return (
