@@ -37,8 +37,20 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
     let firstTime: number | undefined
     let direction = 1
     let speed = 0
+    let slope = 0
+    let drawY: number | undefined
+    let tilt = 0
+    let gait: 'walk' | 'slide' | 'crawl' = 'walk'
     let frozenPrice: number | null = null
-    const hide = () => { sprite.style.visibility = 'hidden' }
+    const hide = () => {
+      if (sprite.style.visibility !== 'hidden') sprite.style.visibility = 'hidden'
+      drawY = undefined
+    }
+    const paint = (x: number, y: number, motion: string, angle = 0, facing = 1) => {
+      if (sprite.dataset.motion !== motion) sprite.dataset.motion = motion
+      sprite.style.transform = `translate3d(${x - 27}px, ${y - 44}px, 0) rotate(${angle}deg) scaleX(${facing})`
+      if (sprite.style.visibility !== 'visible') sprite.style.visibility = 'visible'
+    }
 
     function animate(now: number) {
       frame = requestAnimationFrame(animate)
@@ -80,9 +92,8 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
       if (grab.current?.moved) {
         const x = Math.max(27, Math.min(width - 27, grab.current.x))
         const y = fitY(grab.current.y)
-        sprite.dataset.motion = 'grab'
-        sprite.style.transform = `translate3d(${x - 27}px, ${y - 44}px, 0)`
-        sprite.style.visibility = 'visible'
+        drawY = y
+        paint(x, y, 'grab')
         return
       }
 
@@ -110,12 +121,14 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
         pauseUntil.current = 0
         frozenPrice = null
         speed = 0
+        drawY = undefined
       }
       const paused = now < pauseUntil.current
       const before = left + position / barsPerPixel
+      const offscreen = before < start || before > end
       if (before <= start) direction = 1
       if (before >= end) direction = -1
-      if (!paused || before < start || before > end) {
+      if (!paused || offscreen) {
         const next = Math.max(start, Math.min(end, before + (paused ? 0 : direction * speed * elapsed)))
         position = Math.max(0, Math.min(last, (next - left) * barsPerPixel))
       }
@@ -129,19 +142,23 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
       const y2 = yAt((x1 + sampleWidth - left) * barsPerPixel)
       if (y1 == null || y2 == null) return hide()
 
-      const grade = sampleWidth ? (y2 - y1) / sampleWidth : 0
-      const downhill = grade * direction > 0.12
-      const uphill = grade * direction < -0.16
+      const blend = offscreen || drawY === undefined ? 1 : 1 - Math.exp(-elapsed / .075)
+      slope += ((sampleWidth ? (y2 - y1) / sampleWidth : 0) - slope) * blend
+      const grade = slope * direction
+      gait = grade > (gait === 'slide' ? .08 : .16) ? 'slide'
+        : grade < (gait === 'crawl' ? -.10 : -.20) ? 'crawl' : 'walk'
+      if (paused && frozenPrice === null && drawY !== undefined) frozenPrice = series.coordinateToPrice(drawY)
       const priceY = paused && frozenPrice !== null ? series.priceToCoordinate(frozenPrice) : yAt(position)
       if (priceY == null) return hide()
       const y = fitY(priceY)
-      anchor.current = { x, y }
+      drawY = fitY(paused ? y : (drawY ?? y) + (y - (drawY ?? y)) * blend)
+      anchor.current = { x, y: drawY }
       frozenPrice = paused ? frozenPrice ?? series.coordinateToPrice(priceY) : null
-      const angle = reduced || y !== priceY ? 0 : Math.max(-32, Math.min(32, Math.atan(grade) * 180 / Math.PI))
-      sprite.dataset.motion = paused ? 'cheer' : downhill ? 'slide' : uphill ? 'crawl' : 'walk'
-      sprite.style.transform = `translate3d(${x - 27}px, ${y - 44}px, 0) rotate(${angle}deg) scaleX(${reduced ? 1 : direction})`
-      sprite.style.visibility = 'visible'
-      speed = reduced ? 18 : downhill ? 22 : uphill ? 19 : 42
+      const angle = reduced || y !== priceY ? 0 : Math.max(-32, Math.min(32, Math.atan(slope) * 180 / Math.PI))
+      tilt = angle === 0 ? 0 : tilt + (angle - tilt) * blend
+      paint(x, drawY, paused ? 'cheer' : gait, tilt, reduced ? 1 : direction)
+      const targetSpeed = reduced ? 18 : gait === 'slide' ? 22 : gait === 'crawl' ? 19 : 42
+      speed += (targetSpeed - speed) * (1 - Math.exp(-elapsed / .13))
     }
 
     frame = requestAnimationFrame(animate)

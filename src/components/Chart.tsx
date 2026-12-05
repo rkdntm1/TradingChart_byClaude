@@ -19,9 +19,9 @@ import {
 import {
   bucketStart,
   formatPrice,
-  INTERVAL_SEC,
   KST_OFFSET,
   priceDecimals,
+  shiftBucket,
   sourceOf,
   type Candle,
   type Interval,
@@ -414,6 +414,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
       () => candlesRef.current,
       () => intervalRef.current,
       (p, ref) => formatPrice(p, marketRef.current, ref),
+      () => sourceOf(marketRef.current).candleTzOffset,
     )
     candles.attachPrimitive(prim)
     primRef.current = prim
@@ -657,14 +658,15 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
         else high = mid
       }
       const bar = bars[low - 1]
-      if (bar && utc >= bar.time && utc < bar.time + INTERVAL_SEC[interval]) {
+      const inside = !!bar && utc < shiftBucket(bar.time, interval, 1, sourceOf(marketRef.current).candleTzOffset)
+      if (inside) {
         chart.setCrosshairPosition(bar.close, toTime(bar.time), series)
         setLegend(legendAt(bars, low - 1))
       } else {
         chart.clearCrosshairPosition()
         if (bars.length) setLegend(legendAt(bars, bars.length - 1))
       }
-      hoveringRef.current = !!bar && utc >= bar.time && utc < bar.time + INTERVAL_SEC[interval]
+      hoveringRef.current = inside
     }
     const rangeChanged = () => {
       const range = scale.getVisibleRange()
@@ -1008,9 +1010,9 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
   const source = sourceOf(market)
   const isUs = source.id === 'us'
   const countdownSec =
-    !marketOpen || (isUs && ['4h', '1D', '1W'].includes(interval))
+    !marketOpen || (isUs && ['4h', '1D', '1W', '1M'].includes(interval))
       ? null
-      : bucketStart(now, interval, source.candleTzOffset) + INTERVAL_SEC[interval] - now / 1000
+      : shiftBucket(bucketStart(now, interval, source.candleTzOffset), interval, 1, source.candleTzOffset) - now / 1000
 
   // Top offset (px) of each indicator pane, for its own legend.
   const paneTop = (pane: number) => {

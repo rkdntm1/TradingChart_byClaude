@@ -16,7 +16,7 @@ import type {
   SeriesType,
   Time,
 } from 'lightweight-charts'
-import { INTERVAL_SEC, type Candle, type Interval } from './market/types'
+import { INTERVAL_SEC, shiftBucket, type Candle, type Interval } from './market/types'
 
 export type DrawingType = 'trend' | 'ray' | 'hline' | 'fib' | 'rect' | 'measure' | 'text'
 /** 'alert' is not a drawing: clicking the chart creates a price alert at that price. */
@@ -106,12 +106,14 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
   private readonly view: IPrimitivePaneView
   private readonly getBars: () => Candle[]
   private readonly getInterval: () => Interval
+  private readonly getTzOffset: () => number
   private readonly format: (p: number, ref?: number) => string
 
-  constructor(getBars: () => Candle[], getInterval: () => Interval, format: (p: number, ref?: number) => string) {
+  constructor(getBars: () => Candle[], getInterval: () => Interval, format: (p: number, ref?: number) => string, getTzOffset = () => 0) {
     this.getBars = getBars
     this.getInterval = getInterval
     this.format = format
+    this.getTzOffset = getTzOffset
     const renderer: IPrimitivePaneRenderer = { draw: (target) => this.draw(target) }
     this.view = { zOrder: () => 'top', renderer: () => renderer }
   }
@@ -134,13 +136,25 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
   }
 
   // ---- coordinate conversion ----
+  private elapsedBars(start: number, time: number): number {
+    const interval = this.getInterval()
+    if (interval !== '1M') return (time - start) / INTERVAL_SEC[interval]
+    const offset = this.getTzOffset()
+    const anchor = new Date((start + offset) * 1000)
+    const point = new Date((time + offset) * 1000)
+    let months = (point.getUTCFullYear() - anchor.getUTCFullYear()) * 12 + point.getUTCMonth() - anchor.getUTCMonth()
+    if (time < shiftBucket(start, interval, months, offset)) months--
+    const from = shiftBucket(start, interval, months, offset)
+    const to = shiftBucket(start, interval, months + 1, offset)
+    return months + (time - from) / (to - from)
+  }
+
   timeToLogical(time: number): number | null {
     const bars = this.getBars()
     if (!bars.length) return null
-    const iv = INTERVAL_SEC[this.getInterval()]
     const last = bars.length - 1
-    if (time <= bars[0].time) return (time - bars[0].time) / iv
-    if (time >= bars[last].time) return last + (time - bars[last].time) / iv
+    if (time <= bars[0].time) return this.elapsedBars(bars[0].time, time)
+    if (time >= bars[last].time) return last + this.elapsedBars(bars[last].time, time)
     let lo = 0
     let hi = last
     while (hi - lo > 1) {
@@ -154,11 +168,11 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
   logicalToTime(logical: number): number | null {
     const bars = this.getBars()
     if (!bars.length) return null
-    const iv = INTERVAL_SEC[this.getInterval()]
+    const interval = this.getInterval()
     const last = bars.length - 1
     const i = Math.round(logical)
-    if (i < 0) return bars[0].time + i * iv
-    if (i > last) return bars[last].time + (i - last) * iv
+    if (i < 0) return shiftBucket(bars[0].time, interval, i, this.getTzOffset())
+    if (i > last) return shiftBucket(bars[last].time, interval, i - last, this.getTzOffset())
     return bars[i].time
   }
 

@@ -25,6 +25,7 @@ const CANDLE_PATH: Record<Interval, string> = {
   '4h': 'candles/minutes/240',
   '1D': 'candles/days',
   '1W': 'candles/weeks',
+  '1M': 'candles/months',
 }
 
 interface RawMarket {

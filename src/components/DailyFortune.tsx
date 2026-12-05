@@ -94,6 +94,7 @@ export default function DailyFortune() {
     if (!fortune || !avatar || entered || !designOpen) return
 
     let started = false
+    let frame: number | undefined
     let safetyTimer: number | undefined
     const finishEntrance = (event: AnimationEvent) => {
       if (event.target === avatar) setEntered(true)
@@ -117,14 +118,17 @@ export default function DailyFortune() {
     }
 
     const sheet = avatar.querySelector<HTMLImageElement>(hanbokCast ? '.fortune-cast-avatar' : '.fortune-pose-b')
+    // A cached image can be ready before the parent dialog has opened and laid out its slots.
+    const queueEntrance = () => { frame ??= window.requestAnimationFrame(playEntrance) }
     avatar.addEventListener('animationend', finishEntrance)
-    const fallback = window.setTimeout(playEntrance, 600)
-    if (sheet?.complete) playEntrance()
-    else sheet?.addEventListener('load', playEntrance, { once: true })
+    const fallback = window.setTimeout(queueEntrance, 600)
+    if (sheet?.complete) queueEntrance()
+    else sheet?.addEventListener('load', queueEntrance, { once: true })
     return () => {
       window.clearTimeout(fallback)
       window.clearTimeout(safetyTimer)
-      sheet?.removeEventListener('load', playEntrance)
+      if (frame !== undefined) window.cancelAnimationFrame(frame)
+      sheet?.removeEventListener('load', queueEntrance)
       avatar.removeEventListener('animationend', finishEntrance)
       delete avatar.dataset.introRunning
     }

@@ -24,6 +24,7 @@ const TIMEFRAME: Record<Interval, string> = {
   '4h': '4Hour',
   '1D': '1Day',
   '1W': '1Week',
+  '1M': '1Month',
 }
 
 const BAR_POLL_MS = 5000

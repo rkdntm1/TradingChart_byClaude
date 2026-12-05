@@ -153,7 +153,8 @@
   background: var(--border);
   margin: 0 6px;
 }
-.interval-strip { display: flex; align-items: center; gap: 4px; }
+.interval-strip { display: flex; align-items: center; gap: 4px; scrollbar-width: none; }
+.interval-strip::-webkit-scrollbar { display: none; }
 .interval-strip > button { white-space: nowrap; }
 .mobile-chart-tool,
 .favorite-order-toggle,
@@ -402,6 +403,7 @@ html:has(.app.chart-only) { overflow: hidden; }
   visibility: hidden;
   touch-action: none;
   transform-origin: center 44px;
+  will-change: transform;
 }
 .chart-mascot[data-motion="grab"] { cursor: grabbing; }
 .mascot-toggle-popup:not([hidden]) {
@@ -1563,7 +1565,7 @@ html:has(.app.chart-only) { overflow: hidden; }
   .chart-grid .chart-cell.active::after {
     display: none;
   }
-  .interval-strip { flex: 0 0 100%; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+  .interval-strip { flex: 0 0 100%; min-width: 0; overflow-x: auto; }
   .tabs .tb-btn.on,
   .chart-ctrls .ctrl-btn.on {
     color: var(--text);

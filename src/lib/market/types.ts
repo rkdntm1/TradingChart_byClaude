@@ -8,7 +8,7 @@ export type Quote = 'KRW' | 'USDT' | 'USD'
 /** Shift used to render chart times in KST (lightweight-charts works in UTC). */
 export const KST_OFFSET = 9 * 3600
 
-export type Interval = '1m' | '3m' | '5m' | '15m' | '30m' | '1h' | '4h' | '1D' | '1W'
+export type Interval = '1m' | '3m' | '5m' | '15m' | '30m' | '1h' | '4h' | '1D' | '1W' | '1M'
 
 export const INTERVALS: { id: Interval; label: string }[] = [
   { id: '1m', label: '1분' },
@@ -20,6 +20,7 @@ export const INTERVALS: { id: Interval; label: string }[] = [
   { id: '4h', label: '4시간' },
   { id: '1D', label: '일' },
   { id: '1W', label: '주' },
+  { id: '1M', label: '월' },
 ]
 
 export interface Market {
@@ -68,7 +69,7 @@ export interface DataSource {
   quote: Quote
   /** Tab label in the market list. */
   label: string
-  /** Seconds east of UTC that this exchange aligns daily/4h/weekly candles to. */
+  /** Seconds east of UTC that this exchange aligns its candles to. */
   candleTzOffset: number
   fetchMarkets(): Promise<Market[]>
   fetchTickers(markets: Market[]): Promise<Ticker[]>
@@ -81,7 +82,7 @@ export interface DataSource {
   subscribeBars?(market: string, interval: Interval, onBar: (c: Candle) => void): () => void
 }
 
-export const INTERVAL_SEC: Record<Interval, number> = {
+export const INTERVAL_SEC: Record<Exclude<Interval, '1M'>, number> = {
   '1m': 60,
   '3m': 180,
   '5m': 300,
@@ -99,6 +100,10 @@ export const INTERVAL_SEC: Record<Interval, number> = {
  */
 export function bucketStart(tsMs: number, interval: Interval, tzOffset = 0): number {
   const s = Math.floor(tsMs / 1000) + tzOffset
+  if (interval === '1M') {
+    const date = new Date(s * 1000)
+    return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1) / 1000 - tzOffset
+  }
   let start: number
   if (interval === '1D' || interval === '1W') {
     const day = s - (s % 86400)
@@ -109,6 +114,14 @@ export function bucketStart(tsMs: number, interval: Interval, tzOffset = 0): num
     start = s - (s % len)
   }
   return start - tzOffset
+}
+
+/** Shift a candle's opening timestamp without treating calendar months as 30 days. */
+export function shiftBucket(time: number, interval: Interval, count: number, tzOffset = 0): number {
+  if (interval !== '1M') return time + count * INTERVAL_SEC[interval]
+  const date = new Date((time + tzOffset) * 1000)
+  date.setUTCMonth(date.getUTCMonth() + count, 1)
+  return date.getTime() / 1000 - tzOffset
 }
 
 /** Newly listed coins with no trades yet can report a null price. */
