@@ -38,6 +38,7 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
     let direction = 1
     let speed = 0
     let frozenPrice: number | null = null
+    const hide = () => { sprite.style.visibility = 'hidden' }
 
     function animate(now: number) {
       frame = requestAnimationFrame(animate)
@@ -50,16 +51,18 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
       const last = bars.length - 1
       const left = timeScale?.logicalToCoordinate(0 as Logical)
       const right = timeScale?.logicalToCoordinate(last as Logical)
-      sprite.style.visibility = 'hidden'
-      if (!chart || !timeScale || !series || last < 1 || left == null || right == null || right <= left) return
+      if (!chart || !timeScale || !series || last < 1 || left == null || right == null || right <= left) return hide()
 
       const width = timeScale.width()
       const start = Math.max(30, left)
       const end = Math.min(width - 30, right)
       const distance = end - start
-      if (distance < 24) return
+      if (distance < 0) return hide()
       const height = chart.panes()[0]?.getHeight() ?? 0
-      if (height < 96) return
+      if (height < 52) return hide()
+      const floor = height - 6
+      const ceiling = Math.min(52, floor)
+      const fitY = (y: number) => Math.max(ceiling, Math.min(floor, y))
       const barsPerPixel = last / (right - left)
       const reduced = motionPreference.matches
       const yAt = (index: number) => {
@@ -76,7 +79,7 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
 
       if (grab.current?.moved) {
         const x = Math.max(27, Math.min(width - 27, grab.current.x))
-        const y = Math.max(44, Math.min(height, grab.current.y))
+        const y = fitY(grab.current.y)
         sprite.dataset.motion = 'grab'
         sprite.style.transform = `translate3d(${x - 27}px, ${y - 44}px, 0)`
         sprite.style.visibility = 'visible'
@@ -94,12 +97,12 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
         for (const fraction of [.5, .4, .6, .3, .7, .2, .8]) {
           const candidate = (start + distance * fraction - left) * barsPerPixel
           const y = yAt(candidate)
-          if (y != null && y >= 56 && y <= height - 14) {
+          if (y != null && y >= ceiling && y <= floor) {
             position = candidate
             break
           }
         }
-        if (position === undefined) return
+        position ??= (start + distance / 2 - left) * barsPerPixel
       }
       if (droppedAt.current !== null) {
         position = (Math.max(start, Math.min(end, droppedAt.current)) - left) * barsPerPixel
@@ -109,16 +112,14 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
         speed = 0
       }
       const paused = now < pauseUntil.current
-      if (!paused) {
-        const before = left + position / barsPerPixel
-        if (before <= start) direction = 1
-        if (before >= end) direction = -1
-        // Reenter at the edge after the user pans far enough to leave the mascot offscreen.
-        const next = before < -width ? start : before > 2 * width ? end : before + direction * speed * elapsed
+      const before = left + position / barsPerPixel
+      if (before <= start) direction = 1
+      if (before >= end) direction = -1
+      if (!paused || before < start || before > end) {
+        const next = Math.max(start, Math.min(end, before + (paused ? 0 : direction * speed * elapsed)))
         position = Math.max(0, Math.min(last, (next - left) * barsPerPixel))
       }
       const x = left + position / barsPerPixel
-      if (x < 0 || x > width) return
 
       // Sample a few pixels apart so the character follows a smooth trail at dense zoom levels.
       const sampleWidth = Math.min(28, distance)
@@ -126,16 +127,17 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
 
       const y1 = yAt((x1 - left) * barsPerPixel)
       const y2 = yAt((x1 + sampleWidth - left) * barsPerPixel)
-      if (y1 == null || y2 == null) return
+      if (y1 == null || y2 == null) return hide()
 
-      const grade = (y2 - y1) / sampleWidth
+      const grade = sampleWidth ? (y2 - y1) / sampleWidth : 0
       const downhill = grade * direction > 0.12
       const uphill = grade * direction < -0.16
-      const y = paused && frozenPrice !== null ? series.priceToCoordinate(frozenPrice) : yAt(position)
-      if (y == null || y < 0 || y >= height) return
+      const priceY = paused && frozenPrice !== null ? series.priceToCoordinate(frozenPrice) : yAt(position)
+      if (priceY == null) return hide()
+      const y = fitY(priceY)
       anchor.current = { x, y }
-      frozenPrice = paused ? frozenPrice ?? series.coordinateToPrice(y) : null
-      const angle = reduced ? 0 : Math.max(-32, Math.min(32, Math.atan(grade) * 180 / Math.PI))
+      frozenPrice = paused ? frozenPrice ?? series.coordinateToPrice(priceY) : null
+      const angle = reduced || y !== priceY ? 0 : Math.max(-32, Math.min(32, Math.atan(grade) * 180 / Math.PI))
       sprite.dataset.motion = paused ? 'cheer' : downhill ? 'slide' : uphill ? 'crawl' : 'walk'
       sprite.style.transform = `translate3d(${x - 27}px, ${y - 44}px, 0) rotate(${angle}deg) scaleX(${reduced ? 1 : direction})`
       sprite.style.visibility = 'visible'

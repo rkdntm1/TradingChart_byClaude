@@ -894,33 +894,9 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
     candlesRef.current = []
     renderAll()
 
-    source
-      .fetchCandles(market, interval)
-      .then(async (initial) => {
-        let bars = initial
-        if (!cancelled && initial.length >= 200) {
-          // Warm up MA200 while keeping the latest 120 bars in view.
-          const older = await source.fetchCandles(market, interval, initial[0].time).catch(() => [])
-          bars = [...older.filter((bar) => bar.time < initial[0].time), ...initial]
-        }
-        if (cancelled) return
-        candlesRef.current = bars
-        const precision = priceDecimals(market, bars[bars.length - 1]?.close ?? 1)
-        candleSeries.applyOptions({
-          priceFormat: { type: 'price', precision, minMove: 1 / 10 ** precision },
-        })
-        lineSeries.applyOptions({ priceFormat: { type: 'price', precision, minMove: 1 / 10 ** precision } })
-        setPrecision(precision)
-        renderAll()
-        chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - 120), to: bars.length + 6 })
-        setLegend(bars.length ? legendAt(bars, bars.length - 1) : null)
-        setStatus('ready')
-      })
-      .catch(() => !cancelled && setStatus('error'))
-
-    // Load older candles when the user scrolls to the left edge.
-    const onRange = (range: { from: number; to: number } | null) => {
-      if (!range || range.from > 15 || loadingMore || reachedStart) return
+    // Warm up MA200 after the initial paint and fetch more history on scroll.
+    const loadOlder = () => {
+      if (loadingMore || reachedStart) return
       const bars = candlesRef.current
       if (!bars.length) return
       loadingMore = true
@@ -936,6 +912,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
           const visible = chart.timeScale().getVisibleLogicalRange()
           candlesRef.current = [...fresh, ...candlesRef.current]
           renderAll()
+          setLegend(current => current && { ...current, index: current.index + fresh.length })
           if (visible) {
             chart.timeScale().setVisibleLogicalRange({
               from: visible.from + fresh.length,
@@ -949,7 +926,27 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
           setTimeout(() => (loadingMore = false), 300)
         })
     }
+    const onRange = (range: { from: number; to: number } | null) => {
+      if (range && range.from <= 15) loadOlder()
+    }
     chart.timeScale().subscribeVisibleLogicalRangeChange(onRange)
+
+    source.fetchCandles(market, interval)
+      .then((bars) => {
+        if (cancelled) return
+        candlesRef.current = bars
+        const precision = priceDecimals(market, bars.at(-1)?.close ?? 1)
+        const priceFormat = { type: 'price' as const, precision, minMove: 1 / 10 ** precision }
+        candleSeries.applyOptions({ priceFormat })
+        lineSeries.applyOptions({ priceFormat })
+        setPrecision(precision)
+        renderAll()
+        chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - 120), to: bars.length + 6 })
+        setLegend(bars.length ? legendAt(bars, bars.length - 1) : null)
+        setStatus('ready')
+        if (bars.length >= 200) loadOlder()
+      })
+      .catch(() => !cancelled && setStatus('error'))
 
     // Live updates. Coins stream trades and we build the current candle;
     // US stocks deliver ready-made bars (polled), which we merge by time.
