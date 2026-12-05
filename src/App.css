@@ -574,6 +574,31 @@ html:has(.app.chart-only) { overflow: hidden; }
   background: #26a67e33;
 }
 .zone-preview-key span + span::before { border-color: #e0666d88; background: #e0666d33; }
+.zone-detail-input {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+.analysis-dialog .zone-detail-input select,
+.zone-detail-input input {
+  min-width: 0;
+  max-width: 100%;
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--panel-2);
+  font: inherit;
+}
+.zone-detail-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px 16px;
+  font-size: 13px;
+}
+.zone-detail-metrics dt { color: var(--text-dim); }
+.zone-detail-metrics dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .chart-overlay {
   position: absolute;
   inset: 0;

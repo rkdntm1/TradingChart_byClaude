@@ -28,7 +28,7 @@ import {
 } from '../lib/market'
 import { buildIndicator, DEFAULT_PARAMS, INDICATORS, type IndicatorGroup, type IndicatorId, type IndicatorParams } from '../lib/chartIndicators'
 import { swingPivots } from '../lib/indicators'
-import { priceZoneOverlay } from '../lib/priceZones'
+import { priceZones, priceZoneOverlay, zoneKey, type Zone } from '../lib/priceZones'
 import { downloadChart } from '../lib/chartCapture'
 import SwingValidation from './SwingValidation'
 import {
@@ -49,6 +49,7 @@ import {
 } from '../lib/drawings'
 import DrawingToolbar from './DrawingToolbar'
 import ChartMascot from './ChartMascot'
+import PriceZoneDetails from './PriceZoneDetails'
 
 /** Fired after a chart saves drawings, so other charts showing the same market can reload. */
 const DRAWINGS_EVENT = 'chartview:drawings'
@@ -177,8 +178,11 @@ export default function Chart({ market, interval, indicators, showSwings, previe
   const chartRef = useRef<IChartApi | null>(null)
   const candleRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const swingMarkersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
-  const updateZonesRef = useRef<ReturnType<typeof priceZoneOverlay> | null>(null)
-  const [zoneCount, setZoneCount] = useState(0)
+  const zoneOverlayRef = useRef<ReturnType<typeof priceZoneOverlay> | null>(null)
+  const [zoneData, setZoneData] = useState<{ all: Zone[]; visible: Zone[]; higher: Zone[] }>()
+  const [zoneSelection, setZoneSelection] = useState<{ key: string; price?: number }>()
+  const higherInterval = interval === '4h' ? '1D' : interval === '1D' ? '1W' : undefined
+  const higherLabel = higherInterval === '1W' ? '주봉' : higherInterval ? '일봉' : ''
   const lineRef = useRef<ISeriesApi<'Line'> | null>(null)
   const swingsEnabled = useRef(showSwings)
   function renderSwings() {
@@ -423,6 +427,10 @@ export default function Chart({ market, interval, indicators, showSwings, previe
         const id = prim.findAt(x, y)
         prim.selectedId = id
         setSelectedId(id)
+        if (!id) {
+          const hit = zoneOverlayRef.current?.pick(x, y)
+          if (hit) setZoneSelection(hit)
+        }
         prim.update()
         return
       }
@@ -591,7 +599,7 @@ export default function Chart({ market, interval, indicators, showSwings, previe
     chartRef.current = chart
     candleRef.current = candles
     swingMarkersRef.current = createSeriesMarkers(candles)
-    if (previewZones) updateZonesRef.current = priceZoneOverlay(chart, candles)
+    if (previewZones) zoneOverlayRef.current = priceZoneOverlay(chart, candles)
     volumeRef.current = volume
     return () => {
       el.removeEventListener('pointerdown', onPointerDown, true)
@@ -600,7 +608,7 @@ export default function Chart({ market, interval, indicators, showSwings, previe
       el.removeEventListener('pointercancel', onPointerUp, true)
       chart.remove()
       swingMarkersRef.current = null
-      updateZonesRef.current = null
+      zoneOverlayRef.current = null
       chartRef.current = null
       primRef.current = null
       groupsRef.current = []
@@ -770,6 +778,7 @@ export default function Chart({ market, interval, indicators, showSwings, previe
     const candleSeries = candleRef.current!
     const lineSeries = lineRef.current!
     const volumeSeries = volumeRef.current!
+    const source = sourceOf(market)
     let cancelled = false
     let loadingMore = false
     let reachedStart = false
@@ -786,8 +795,35 @@ export default function Chart({ market, interval, indicators, showSwings, previe
       color: c.close >= c.open ? UP + '66' : DOWN + '66',
     })
     const ohlcBar = (c: Candle) => ({ time: toTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close })
+    let higher: Zone[] = []
+    let higherBucket: number | undefined
     const renderZones = () => {
-      if (updateZonesRef.current) setZoneCount(updateZonesRef.current(candlesRef.current))
+      const overlay = zoneOverlayRef.current
+      if (!overlay) return
+      const all = priceZones(candlesRef.current, { showPending: true, limit: Infinity })
+      const visible = [...all.filter(zone => zone.side === 'support').slice(0, 2),
+        ...all.filter(zone => zone.side === 'resistance').slice(0, 2)]
+      if (higherInterval && candlesRef.current.length) {
+        const bucket = bucketStart(Date.now(), higherInterval, source.candleTzOffset)
+        if (bucket !== higherBucket) {
+          higherBucket = bucket
+          higher = []
+          source.fetchCandles(market, higherInterval, bucket)
+            .then(async (initial) => {
+              const older = !cancelled && initial.length >= 200
+                ? await source.fetchCandles(market, higherInterval, initial[0].time).catch(() => [])
+                : []
+              if (cancelled || higherBucket !== bucket) return
+              const closed = [...older.filter(bar => bar.time < initial[0].time), ...initial].filter(bar => bar.time < bucket)
+              const last = closed.at(-1)
+              higher = last ? priceZones([...closed, { ...last, time: bucket }]) : []
+              renderZones()
+            })
+            .catch(() => {})
+        }
+      }
+      overlay.update(visible, higher, higherLabel)
+      setZoneData({ all, visible, higher })
     }
 
     const renderAll = () => {
@@ -835,10 +871,10 @@ export default function Chart({ market, interval, indicators, showSwings, previe
     }
 
     setStatus('loading')
+    setZoneSelection(undefined)
     candlesRef.current = []
     renderAll()
 
-    const source = sourceOf(market)
     source
       .fetchCandles(market, interval)
       .then(async (initial) => {
@@ -944,7 +980,7 @@ export default function Chart({ market, interval, indicators, showSwings, previe
       unsubscribe()
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange)
     }
-  }, [market, interval, kind])
+  }, [market, interval, kind, higherInterval, higherLabel])
 
   const bar = legend?.bar
   const up = bar ? bar.close >= bar.open : true
@@ -1157,9 +1193,11 @@ export default function Chart({ market, interval, indicators, showSwings, previe
           </div>
         ))}
       <div className="chart-ctrls">
-        {previewZones && active && status === 'ready' && <span className="zone-preview-key" data-zone-count={zoneCount}>
-          {zoneCount > 0 ? <><span>매수 후보</span><span>매도 후보</span></> : '두 번 이상 반응한 영역 없음'}
-        </span>}
+        {previewZones && active && status === 'ready' && <div className="zone-preview-key" data-zone-count={zoneData?.visible.length ?? 0}>
+          {zoneData?.visible.length ? <><span>매수 후보</span><span>매도 후보</span>
+            <button type="button" className="ctrl-btn" onClick={() => setZoneSelection({ key: zoneKey(zoneData.visible[0]) })}>영역 보기</button>
+          </> : '두 번 이상 반응한 영역 없음'}
+        </div>}
         {active && <button type="button" className="ctrl-btn mascot-toggle" aria-pressed={showMascot}
           data-tooltip="차트 위 치이카와 표시" onClick={onToggleMascot}>치이카와</button>}
         <button type="button" className="ctrl-btn mobile-chart-tool" aria-pressed={legendExpanded}
@@ -1215,6 +1253,11 @@ export default function Chart({ market, interval, indicators, showSwings, previe
       {status === 'loading' && <div className="chart-overlay">불러오는 중…</div>}
       {status === 'error' && <div className="chart-overlay">시세를 불러오지 못했습니다</div>}
       {validation && <SwingValidation bars={validation} market={market} interval={interval} onClose={() => setValidation(null)} />}
+      {status === 'ready' && zoneSelection && zoneData && (
+        <PriceZoneDetails key={`${market}:${interval}:${zoneSelection.key}`} market={market} initial={zoneSelection}
+          zones={zoneData.visible} all={zoneData.all} higher={zoneData.higher} higherLabel={higherLabel}
+          onClose={() => setZoneSelection(undefined)} />
+      )}
       <div ref={containerRef} className="chart" onContextMenu={(event) => {
         if (openPriceMenu(event.clientX, event.clientY)) event.preventDefault()
       }}>
