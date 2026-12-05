@@ -136,6 +136,11 @@
 .fortune-design.fortune-design-element .fortune-dialogue::before { left: auto; right: 24px; }
 .fortune-design.fortune-design-element .fortune-element { box-shadow: inset 3px 0 var(--fortune-tone); }
 
+@media (max-width: 600px) {
+  .fortune-dialog .fortune-speaker { grid-template-columns: 46% minmax(0, 1fr); }
+  .fortune-design.fortune-design-element .fortune-speaker { grid-template-columns: minmax(0, 1fr) 48%; }
+}
+
 .fortune-dialog.fortune-design.fortune-arriving,
 .fortune-design.fortune-arriving .fortune-card {
   background: transparent;

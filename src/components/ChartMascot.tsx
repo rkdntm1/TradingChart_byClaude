@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { memo, useEffect, useRef, type RefObject } from 'react'
 import type { IChartApi, ISeriesApi, Logical } from 'lightweight-charts'
 import type { Candle } from '../lib/market'
 
@@ -20,9 +20,16 @@ interface Grab {
   moved: boolean
 }
 
-export default function ChartMascot({ chartRef, seriesRef, candlesRef, interactive }: Props) {
+function renderedAnchor(sprite: HTMLButtonElement, fallback: { x: number; y: number }) {
+  if (!sprite.hasAttribute('data-glide') || typeof DOMMatrixReadOnly === 'undefined') return fallback
+  const transform = new DOMMatrixReadOnly(getComputedStyle(sprite).transform)
+  return { x: transform.m41 + 27, y: transform.m42 + 44 }
+}
+
+export default memo(function ChartMascot({ chartRef, seriesRef, candlesRef, interactive }: Props) {
   const spriteRef = useRef<HTMLButtonElement>(null)
   const pauseUntil = useRef(0)
+  const pauseAt = useRef<{ x: number; y: number } | null>(null)
   const anchor = useRef({ x: 0, y: 0 })
   const grab = useRef<Grab | null>(null)
   const droppedAt = useRef<number | null>(null)
@@ -31,6 +38,7 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
   useEffect(() => {
     const sprite = spriteRef.current!
     const motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
+    const phone = matchMedia('(max-width: 900px)')
     let frame = 0
     let previous = 0
     let position: number | undefined
@@ -41,20 +49,29 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
     let drawY: number | undefined
     let tilt = 0
     let gait: 'walk' | 'slide' | 'crawl' = 'walk'
+    let gaitChangedAt = -Infinity
     let frozenPrice: number | null = null
     const hide = () => {
       if (sprite.style.visibility !== 'hidden') sprite.style.visibility = 'hidden'
       drawY = undefined
     }
-    const paint = (x: number, y: number, motion: string, angle = 0, facing = 1) => {
+    const paint = (x: number, y: number, motion: string, angle = 0, facing = 1, glide = false) => {
       if (sprite.dataset.motion !== motion) sprite.dataset.motion = motion
-      sprite.style.transform = `translate3d(${x - 27}px, ${y - 44}px, 0) rotate(${angle}deg) scaleX(${facing})`
+      const face = facing < 0 ? 'left' : 'right'
+      if (sprite.dataset.facing !== face) sprite.dataset.facing = face
+      sprite.toggleAttribute('data-glide', glide && sprite.style.visibility === 'visible')
+      sprite.style.transform = `translate3d(${x - 27}px, ${y - 44}px, 0) rotate(${angle}deg)`
       if (sprite.style.visibility !== 'visible') sprite.style.visibility = 'visible'
     }
 
     function animate(now: number) {
       frame = requestAnimationFrame(animate)
-      const elapsed = previous ? Math.min((now - previous) / 1000, 0.05) : 0
+      const dragging = grab.current?.moved
+      const reduced = motionPreference.matches
+      const glide = phone.matches && !reduced
+      // On phones the compositor interpolates between samples while the chart paints and processes live data.
+      if (glide && !dragging && !pauseAt.current && droppedAt.current === null && previous && now - previous < 80) return
+      const elapsed = previous ? Math.min((now - previous) / 1000, glide ? .20 : .05) : 0
       previous = now
       const chart = chartRef.current
       const series = seriesRef.current
@@ -76,7 +93,6 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
       const ceiling = Math.min(52, floor)
       const fitY = (y: number) => Math.max(ceiling, Math.min(floor, y))
       const barsPerPixel = last / (right - left)
-      const reduced = motionPreference.matches
       const yAt = (index: number) => {
         const lower = Math.max(0, Math.min(last, Math.floor(index)))
         const higher = Math.min(last, lower + 1)
@@ -119,11 +135,19 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
         position = (Math.max(start, Math.min(end, droppedAt.current)) - left) * barsPerPixel
         droppedAt.current = null
         pauseUntil.current = 0
+        pauseAt.current = null
         frozenPrice = null
         speed = 0
         drawY = undefined
       }
       const paused = now < pauseUntil.current
+      if (pauseAt.current) {
+        if (paused) {
+          position = (Math.max(start, Math.min(end, pauseAt.current.x)) - left) * barsPerPixel
+          frozenPrice = series.coordinateToPrice(pauseAt.current.y)
+        }
+        pauseAt.current = null
+      }
       const before = left + position / barsPerPixel
       const offscreen = before < start || before > end
       if (before <= start) direction = 1
@@ -145,8 +169,12 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
       const blend = offscreen || drawY === undefined ? 1 : 1 - Math.exp(-elapsed / .075)
       slope += ((sampleWidth ? (y2 - y1) / sampleWidth : 0) - slope) * blend
       const grade = slope * direction
-      gait = grade > (gait === 'slide' ? .08 : .16) ? 'slide'
+      const nextGait = grade > (gait === 'slide' ? .08 : .16) ? 'slide'
         : grade < (gait === 'crawl' ? -.10 : -.20) ? 'crawl' : 'walk'
+      if (nextGait !== gait && (!phone.matches || now - gaitChangedAt >= 280)) {
+        gait = nextGait
+        gaitChangedAt = now
+      }
       if (paused && frozenPrice === null && drawY !== undefined) frozenPrice = series.coordinateToPrice(drawY)
       const priceY = paused && frozenPrice !== null ? series.priceToCoordinate(frozenPrice) : yAt(position)
       if (priceY == null) return hide()
@@ -156,7 +184,7 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
       frozenPrice = paused ? frozenPrice ?? series.coordinateToPrice(priceY) : null
       const angle = reduced || y !== priceY ? 0 : Math.max(-32, Math.min(32, Math.atan(slope) * 180 / Math.PI))
       tilt = angle === 0 ? 0 : tilt + (angle - tilt) * blend
-      paint(x, drawY, paused ? 'cheer' : gait, tilt, reduced ? 1 : direction)
+      paint(x, drawY, paused ? 'cheer' : gait, tilt, reduced ? 1 : direction, glide && !paused && !offscreen)
       const targetSpeed = reduced ? 18 : gait === 'slide' ? 22 : gait === 'crawl' ? 19 : 42
       speed += (targetSpeed - speed) * (1 - Math.exp(-elapsed / .13))
     }
@@ -170,7 +198,7 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
       aria-description="드래그해서 다른 캔들로 이동" disabled={!interactive}
       onPointerDown={(event) => {
         if (event.button !== 0 || !event.isPrimary) return
-        const { x, y } = anchor.current
+        const { x, y } = renderedAnchor(event.currentTarget, anchor.current)
         grab.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
           anchorX: x, anchorY: y, x, y, moved: false }
         suppressClick.current = false
@@ -200,6 +228,7 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
           suppressClick.current = false
           return
         }
+        pauseAt.current = renderedAnchor(event.currentTarget, anchor.current)
         pauseUntil.current = performance.now() + 3000
       }}>
     <svg width="54" height="46" viewBox="0 0 54 46" aria-hidden="true">
@@ -259,4 +288,4 @@ export default function ChartMascot({ chartRef, seriesRef, candlesRef, interacti
     </svg>
     </button>
   )
-}
+})

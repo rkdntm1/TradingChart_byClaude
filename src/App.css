@@ -402,10 +402,15 @@ html:has(.app.chart-only) { overflow: hidden; }
   cursor: pointer;
   visibility: hidden;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
   transform-origin: center 44px;
   will-change: transform;
 }
 .chart-mascot[data-motion="grab"] { cursor: grabbing; }
+.chart-mascot[data-glide] { transition: transform 150ms linear; }
+.chart-mascot[data-facing="left"] > svg { transform: scaleX(-1); }
 .mascot-toggle-popup:not([hidden]) {
   position: fixed;
   z-index: 20;
@@ -425,7 +430,9 @@ html:has(.app.chart-only) { overflow: hidden; }
 }
 .mascot-toggle-popup .mascot-arrival-image:not([hidden]) { width: min(300px, 65vw); }
 .chart-mascot:disabled { pointer-events: none; }
-.chart-mascot:focus-visible { outline: 2px solid var(--accent); }
+.chart-mascot:focus:not(:focus-visible),
+.chart-mascot:active { outline: none; }
+.chart-mascot:focus-visible:not(:active) { outline: 2px solid var(--accent); }
 .mascot-body, .mascot-climb, .mascot-foot, .mascot-paw {
   transform-box: fill-box;
   transform-origin: center bottom;
@@ -449,6 +456,10 @@ html:has(.app.chart-only) { overflow: hidden; }
   transform: scale(1.12);
 }
 .chart-mascot[data-motion="slide"] .mascot-dust { animation: mascot-dust .42s ease-out infinite; }
+@media (max-width: 900px) {
+  .chart-mascot[data-motion="slide"] .mascot-body { animation: none; }
+  .chart-mascot[data-motion="slide"] .mascot-dust { animation-duration: .65s; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .chart-mascot[data-motion="cheer"] .mascot-cheer-stars { animation: mascot-sparkle .65s ease-in-out infinite alternate; }
 }
