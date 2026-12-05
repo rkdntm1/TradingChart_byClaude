@@ -229,7 +229,7 @@ export default function App() {
     <div className={`app${chartOnly ? ' chart-only' : ''}${compactStyle ? ' chart-compact' : ''}`}>
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark" />
+          <img className="brand-mark" src={`${import.meta.env.BASE_URL}chartview-mark.svg`} width="24" height="24" alt="" />
           ChartView
         </div>
         <div className="symbol">
