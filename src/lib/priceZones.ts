@@ -120,17 +120,18 @@ export function priceZoneOverlay(chart: IChartApi, series: ISeriesApi<'Candlesti
   let zones: Zone[] = []
   let higher: readonly Zone[] = []
   let higherLabel = ''
-  let shown = true
+  let shown: Record<Side, boolean> = { support: true, resistance: true }
   let redraw: (() => void) | undefined
   const renderer: IPrimitivePaneRenderer = {
     draw(target) {
-      if (!shown) return
+      if (!shown.support && !shown.resistance) return
       target.useMediaCoordinateSpace(({ context: ctx, mediaSize: { width, height } }) => {
         ctx.save()
         ctx.font = '11px system-ui, sans-serif'
         ctx.textAlign = 'right'
         ctx.textBaseline = 'middle'
         for (const zone of zones) {
+          if (!shown[zone.side]) continue
           const left = chart.timeScale().timeToCoordinate((zone.confirmedAt + KST_OFFSET) as UTCTimestamp)
           const top = series.priceToCoordinate(zone.high)
           const bottom = series.priceToCoordinate(zone.low)
@@ -168,8 +169,8 @@ export function priceZoneOverlay(chart: IChartApi, series: ISeriesApi<'Candlesti
   }
   series.attachPrimitive(primitive)
   return {
-    setVisible(visible: boolean) {
-      shown = visible
+    setVisible(support: boolean, resistance: boolean) {
+      shown = { support, resistance }
       redraw?.()
     },
     update(visible: Zone[], parent: readonly Zone[], parentLabel: string) {
@@ -179,14 +180,14 @@ export function priceZoneOverlay(chart: IChartApi, series: ISeriesApi<'Candlesti
       redraw?.()
     },
     pick(x: number, y: number) {
-      if (!shown) return
       const price = series.coordinateToPrice(y)
       if (price === null) return
       const zone = zones.find(z => {
+        if (!shown[z.side]) return false
         const start = chart.timeScale().timeToCoordinate((z.confirmedAt + KST_OFFSET) as UTCTimestamp)
         return start !== null && x >= start && price >= z.low && price <= z.high
       })
-      if (zone) return { key: zoneKey(zone), price }
+      if (zone) return { key: zoneKey(zone), price, side: zone.side }
     },
   }
 }

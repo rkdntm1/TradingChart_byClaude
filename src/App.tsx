@@ -5,6 +5,7 @@ import ChartErrorBoundary from './components/ChartErrorBoundary'
 import Toasts from './components/Toasts'
 import { useAlerts } from './hooks/useAlerts'
 import { INDICATORS, normalizeParams, type IndicatorId, type IndicatorParams } from './lib/chartIndicators'
+import type { Zone } from './lib/priceZones'
 import IndicatorSettings from './components/IndicatorSettings'
 import CompareChart from './components/CompareChart'
 import DailyFortune from './components/DailyFortune'
@@ -28,10 +29,11 @@ import './App.css'
 
 const zonesPreview = new URLSearchParams(window.location.search).get('zones') === 'preview'
 
-function usePersisted<T extends string>(key: string, initial: T) {
+function usePersisted<T extends string>(key: string, initial: T, fallbackKey?: string) {
   const [value, setValue] = useState<T>(() => {
     try {
-      return (localStorage.getItem(key) as T) || initial
+      const saved = localStorage.getItem(key) ?? (fallbackKey ? localStorage.getItem(fallbackKey) : null)
+      return (saved as T) || initial
     } catch {
       return initial
     }
@@ -86,7 +88,12 @@ export default function App() {
   const narrow = useNarrow()
   const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi')
   const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on')
-  const [showZones, setShowZones] = usePersisted<'on' | 'off'>('chartview:preview-zones', 'on')
+  const [buyZones, setBuyZones] = usePersisted<'on' | 'off'>('chartview:preview-buy-zones', 'on', 'chartview:preview-zones')
+  const [sellZones, setSellZones] = usePersisted<'on' | 'off'>('chartview:preview-sell-zones', 'on', 'chartview:preview-zones')
+  const toggleZones = (side: Zone['side']) => {
+    const set = side === 'support' ? setBuyZones : setSellZones
+    set(value => value === 'on' ? 'off' : 'on')
+  }
   const [showMascot, setShowMascot] = usePersisted<'on' | 'off'>('chartview:mascot', 'on')
   const [mascotNotice, setMascotNotice] = useState<'on' | 'off' | null>(null)
   useEffect(() => {
@@ -403,8 +410,9 @@ export default function App() {
                   indicators={indicators}
                   showSwings={showSwings === 'on'}
                   previewZones={zonesPreview}
-                  showZones={showZones === 'on'}
-                  onToggleZones={() => setShowZones(value => value === 'on' ? 'off' : 'on')}
+                  showBuyZones={buyZones === 'on'}
+                  showSellZones={sellZones === 'on'}
+                  onToggleZones={toggleZones}
                   showMascot={showMascot === 'on'}
                   onToggleMascot={toggleMascot}
                   indicatorParams={indicatorParams}

@@ -78,8 +78,9 @@ interface Props {
   indicators: IndicatorId[]
   showSwings: boolean
   previewZones: boolean
-  showZones: boolean
-  onToggleZones: () => void
+  showBuyZones: boolean
+  showSellZones: boolean
+  onToggleZones: (side: Zone['side']) => void
   showMascot: boolean
   onToggleMascot: () => void
   /** Active alert prices for this market, drawn as dashed lines. */
@@ -143,7 +144,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, showSwings, previewZones, showZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, showSwings, previewZones, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const onAlertAtRef = useRef(onAlertAt)
@@ -180,7 +181,7 @@ export default function Chart({ market, interval, indicators, showSwings, previe
   const swingMarkersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const zoneOverlayRef = useRef<ReturnType<typeof priceZoneOverlay> | null>(null)
   const [zoneData, setZoneData] = useState<{ all: Zone[]; visible: Zone[]; higher: Zone[] }>()
-  const [zoneSelection, setZoneSelection] = useState<{ key: string; price?: number }>()
+  const [zoneSelection, setZoneSelection] = useState<{ key: string; price: number; side: Zone['side'] }>()
   const higherInterval = interval === '4h' ? '1D' : interval === '1D' ? '1W' : undefined
   const higherLabel = higherInterval === '1W' ? '주봉' : higherInterval ? '일봉' : ''
   const lineRef = useRef<ISeriesApi<'Line'> | null>(null)
@@ -606,9 +607,9 @@ export default function Chart({ market, interval, indicators, showSwings, previe
   }, [])
 
   useEffect(() => {
-    zoneOverlayRef.current?.setVisible(showZones)
-    if (!showZones) setZoneSelection(undefined)
-  }, [showZones])
+    zoneOverlayRef.current?.setVisible(showBuyZones, showSellZones)
+    setZoneSelection(selected => selected && (selected.side === 'support' ? showBuyZones : showSellZones) ? selected : undefined)
+  }, [showBuyZones, showSellZones])
 
   useEffect(() => {
     swingsEnabled.current = showSwings
@@ -1188,11 +1189,10 @@ export default function Chart({ market, interval, indicators, showSwings, previe
         ))}
       <div className="chart-ctrls">
         {previewZones && active && <>
-          <button type="button" className={`ctrl-btn ${showZones ? 'on' : ''}`} aria-label="지지·저항 영역"
-            aria-pressed={showZones} onClick={onToggleZones}>{showZones ? '영역 켜짐' : '영역 꺼짐'}</button>
-          {showZones && status === 'ready' && <div className="zone-preview-key" data-zone-count={zoneData?.visible.length ?? 0}>
-            {zoneData?.visible.length ? <><span>매수 후보</span><span>매도 후보</span></> : '두 번 이상 반응한 영역 없음'}
-          </div>}
+          <button type="button" className="ctrl-btn zone-toggle buy" aria-pressed={showBuyZones}
+            onClick={() => onToggleZones('support')}>매수 후보</button>
+          <button type="button" className="ctrl-btn zone-toggle sell" aria-pressed={showSellZones}
+            onClick={() => onToggleZones('resistance')}>매도 후보</button>
         </>}
         {active && <button type="button" className="ctrl-btn mascot-toggle" aria-pressed={showMascot}
           data-tooltip="차트 위 치이카와 표시" onClick={onToggleMascot}>치이카와</button>}
@@ -1242,9 +1242,10 @@ export default function Chart({ market, interval, indicators, showSwings, previe
       {status === 'loading' && <div className="chart-overlay">불러오는 중…</div>}
       {status === 'error' && <div className="chart-overlay">시세를 불러오지 못했습니다</div>}
       {validation && <SwingValidation bars={validation} market={market} interval={interval} onClose={() => setValidation(null)} />}
-      {showZones && status === 'ready' && zoneSelection && zoneData && (
+      {status === 'ready' && zoneSelection && zoneData && (
         <PriceZoneDetails key={`${market}:${interval}:${zoneSelection.key}`} market={market} initial={zoneSelection}
-          zones={zoneData.visible} all={zoneData.all} higher={zoneData.higher} higherLabel={higherLabel}
+          zones={zoneData.visible.filter(zone => zone.side === 'support' ? showBuyZones : showSellZones)}
+          all={zoneData.all} higher={zoneData.higher} higherLabel={higherLabel}
           onClose={() => setZoneSelection(undefined)} />
       )}
       <div ref={containerRef} className="chart" onContextMenu={(event) => {
