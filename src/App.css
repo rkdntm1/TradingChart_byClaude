@@ -1674,3 +1674,37 @@ html:has(.app.chart-only) { overflow: hidden; }
     font-size: 12px;
   }
 }
+
+.chart-style-preview :is(
+  .toolbar > .tb-btn,
+  .toolbar :where(.interval-strip, .layout-btns) > .tb-btn,
+  .chart-ctrls > button,
+  .tabs > button,
+  .symbol-picker,
+  .bell,
+  .draw-btn,
+  .chart-expand
+) {
+  border: 1px solid color-mix(in srgb, var(--button-tint, var(--accent)) var(--button-edge, 19%), var(--border));
+  border-radius: 999px;
+  background: linear-gradient(165deg,
+    color-mix(in srgb, var(--button-tint, var(--accent)) var(--button-fill, 7%), var(--panel-2)), var(--panel-2));
+  box-shadow: none;
+}
+.chart-style-preview :is(button, select):is(.on, [aria-pressed="true"], [aria-expanded="true"]) {
+  --button-edge: 60%;
+  --button-fill: 21%;
+}
+.chart-style-preview :is(button, select):hover:not(:disabled) {
+  --button-edge: 72%;
+}
+.chart-style-preview .zone-toggle[aria-pressed="true"] { --button-tint: var(--zone-color); }
+.chart-style-preview .ctrl-btn.mascot-toggle[aria-pressed="true"] {
+  border-color: #ffcf45;
+  background: linear-gradient(165deg, #ffe790, #ffcf45);
+  color: #322408;
+}
+.chart-style-preview :is(.chart-expand, .bell, .draw-btn, .symbol-picker, .tabs > button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

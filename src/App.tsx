@@ -225,7 +225,7 @@ export default function App() {
   }, [t, market])
 
   return (
-    <div className={`app ${chartOnly ? 'chart-only' : ''}`}>
+    <div className={`app${chartOnly ? ' chart-only' : ''}${latestButtonPreview ? ' chart-style-preview' : ''}`}>
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" />
