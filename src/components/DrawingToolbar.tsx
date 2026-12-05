@@ -94,6 +94,8 @@ const TOOLS: { id: ToolId; label: string; icon: ReactNode }[] = [
 interface Props {
   tool: ToolId
   onTool: (t: ToolId) => void
+  showDrawings: boolean
+  onToggleDrawings: () => void
   canDelete: boolean
   onDelete: () => void
   canClear: boolean
@@ -109,6 +111,8 @@ interface Props {
 export default function DrawingToolbar({
   tool,
   onTool,
+  showDrawings,
+  onToggleDrawings,
   canDelete,
   onDelete,
   canClear,
@@ -122,6 +126,15 @@ export default function DrawingToolbar({
 }: Props) {
   return (
     <div className="draw-bar">
+      <button type="button" className={`draw-btn ${showDrawings ? '' : 'on'}`}
+        aria-label="드로잉 가리기" aria-pressed={!showDrawings}
+        data-tooltip={showDrawings ? '드로잉 가리기' : '드로잉 다시 표시'} onClick={onToggleDrawings}>
+        {icon(<>
+          <path d="M1.5 9s2.6-4.5 7.5-4.5 7.5 4.5 7.5 4.5-2.6 4.5-7.5 4.5S1.5 9 1.5 9Z" />
+          <circle cx="9" cy="9" r="1.8" />
+          {!showDrawings && <path d="m3 3 12 12" />}
+        </>)}
+      </button>
       {TOOLS.map((t) => (
         <button
           key={t.id}

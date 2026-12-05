@@ -77,7 +77,8 @@ interface Props {
   interval: Interval
   indicators: IndicatorId[]
   showSwings: boolean
-  previewZones: boolean
+  showDrawings: boolean
+  onShowDrawings: (visible: boolean) => void
   showBuyZones: boolean
   showSellZones: boolean
   onToggleZones: (side: Zone['side']) => void
@@ -144,7 +145,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, showSwings, previewZones, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, showSwings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const onAlertAtRef = useRef(onAlertAt)
@@ -284,7 +285,10 @@ export default function Chart({ market, interval, indicators, showSwings, previe
     const prim = primRef.current!
     prim.draft = null
     setDrafting(false)
-    if (next !== 'cursor') select(null)
+    if (next !== 'cursor') {
+      select(null)
+      if (next !== 'alert' && !showDrawings) onShowDrawings(true)
+    }
     setTool(next)
     prim.update()
   }
@@ -328,6 +332,7 @@ export default function Chart({ market, interval, indicators, showSwings, previe
     const points = clip.drawing.points.map((point) => ({ time: point.time + timeDelta, price: point.price + delta }))
     if (points.some((point) => !Number.isFinite(point.price) || point.price <= 0)) return false
     const drawing: Drawing = { ...clip.drawing, id: crypto.randomUUID(), points }
+    if (!showDrawings) onShowDrawings(true)
     pushHistory()
     prim.drawings = [...prim.drawings, drawing]
     chooseTool('cursor')
@@ -590,7 +595,7 @@ export default function Chart({ market, interval, indicators, showSwings, previe
     chartRef.current = chart
     candleRef.current = candles
     swingMarkersRef.current = createSeriesMarkers(candles)
-    if (previewZones) zoneOverlayRef.current = priceZoneOverlay(chart, candles)
+    zoneOverlayRef.current = priceZoneOverlay(chart, candles)
     volumeRef.current = volume
     return () => {
       el.removeEventListener('pointerdown', onPointerDown, true)
@@ -605,6 +610,24 @@ export default function Chart({ market, interval, indicators, showSwings, previe
       groupsRef.current = []
     }
   }, [])
+
+  useEffect(() => {
+    const drawings = primRef.current
+    if (!drawings) return
+    drawings.visible = showDrawings
+    if (!showDrawings) {
+      drawings.draft = null
+      drawings.selectedId = null
+      setDrafting(false)
+      setSelectedId(null)
+      setEditingTextId(null)
+      if (toolRef.current !== 'alert') {
+        toolRef.current = 'cursor'
+        setTool('cursor')
+      }
+    }
+    drawings.update()
+  }, [showDrawings])
 
   useEffect(() => {
     zoneOverlayRef.current?.setVisible(showBuyZones, showSellZones)
@@ -1015,6 +1038,8 @@ export default function Chart({ market, interval, indicators, showSwings, previe
       <DrawingToolbar
         tool={tool}
         onTool={chooseTool}
+        showDrawings={showDrawings}
+        onToggleDrawings={() => onShowDrawings(!showDrawings)}
         canDelete={selectedId !== null}
         onDelete={deleteSelected}
         canClear={drawCount > 0}
@@ -1188,7 +1213,7 @@ export default function Chart({ market, interval, indicators, showSwings, previe
           </div>
         ))}
       <div className="chart-ctrls">
-        {previewZones && active && <>
+        {active && <>
           <button type="button" className="ctrl-btn zone-toggle buy" aria-pressed={showBuyZones}
             onClick={() => onToggleZones('support')}>매수 후보</button>
           <button type="button" className="ctrl-btn zone-toggle sell" aria-pressed={showSellZones}
@@ -1261,6 +1286,7 @@ export default function Chart({ market, interval, indicators, showSwings, previe
           <button type="button" autoFocus onClick={() => {
             const prim = primRef.current
             if (prim) {
+              if (!showDrawings) onShowDrawings(true)
               pushHistory()
               const drawing: Drawing = { id: crypto.randomUUID(), type: 'hline', points: [priceMenu.point] }
               prim.drawings = [...prim.drawings, drawing]

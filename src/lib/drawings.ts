@@ -16,7 +16,7 @@ import type {
   SeriesType,
   Time,
 } from 'lightweight-charts'
-import { INTERVAL_SEC, type Candle, type Interval } from './market'
+import { INTERVAL_SEC, type Candle, type Interval } from './market/types'
 
 export type DrawingType = 'trend' | 'ray' | 'hline' | 'fib' | 'rect' | 'measure' | 'text'
 /** 'alert' is not a drawing: clicking the chart creates a price alert at that price. */
@@ -63,7 +63,7 @@ export const colorOf = (d: Drawing) => d.color ?? DEFAULT_COLOR[d.type]
 
 export const POINTS_NEEDED: Record<DrawingType, number> = { trend: 2, ray: 2, hline: 1, fib: 2, rect: 2, measure: 2, text: 1 }
 
-export { INTERVAL_SEC } from './market'
+export { INTERVAL_SEC } from './market/types'
 
 export const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1]
 const FIB_COLORS = ['#8a8f98', '#e8473f', '#ff9800', '#4caf50', '#26a69a', '#3b74f0', '#8a8f98']
@@ -92,6 +92,7 @@ function extendRay(a: XY, b: XY, width: number): XY {
 }
 
 export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
+  visible = true
   drawings: Drawing[] = []
   draft: Drawing | null = null
   selectedId: string | null = null
@@ -125,7 +126,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
     this.chart = this.series = this.requestUpdate = null
   }
   paneViews() {
-    return [this.view]
+    return this.visible ? [this.view] : []
   }
 
   update() {
@@ -233,6 +234,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
 
   /** Index of the selected drawing's control point under (x, y), if any. */
   handleAt(x: number, y: number): number | null {
+    if (!this.visible) return null
     const d = this.drawings.find((dr) => dr.id === this.selectedId)
     if (!d) return null
     for (let i = 0; i < d.points.length; i++) {
@@ -244,6 +246,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
 
   /** Id of the topmost drawing under (x, y), if any. */
   findAt(x: number, y: number): string | null {
+    if (!this.visible) return null
     const p = { x, y }
     for (let i = this.drawings.length - 1; i >= 0; i--) {
       const d = this.drawings[i]

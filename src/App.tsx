@@ -88,6 +88,7 @@ export default function App() {
   const narrow = useNarrow()
   const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi')
   const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on')
+  const [showDrawings, setShowDrawings] = usePersisted<'on' | 'off'>('chartview:show-drawings', 'on')
   const [buyZones, setBuyZones] = usePersisted<'on' | 'off'>('chartview:preview-buy-zones', 'on', 'chartview:preview-zones')
   const [sellZones, setSellZones] = usePersisted<'on' | 'off'>('chartview:preview-sell-zones', 'on', 'chartview:preview-zones')
   const toggleZones = (side: Zone['side']) => {
@@ -409,7 +410,8 @@ export default function App() {
                   interval={c.interval}
                   indicators={indicators}
                   showSwings={showSwings === 'on'}
-                  previewZones={zonesPreview}
+                  showDrawings={showDrawings === 'on'}
+                  onShowDrawings={(visible) => setShowDrawings(visible ? 'on' : 'off')}
                   showBuyZones={buyZones === 'on'}
                   showSellZones={sellZones === 'on'}
                   onToggleZones={toggleZones}
