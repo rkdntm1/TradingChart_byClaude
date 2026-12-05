@@ -69,8 +69,8 @@ export interface DataSource {
   quote: Quote
   /** Tab label in the market list. */
   label: string
-  /** Seconds east of UTC that this exchange aligns its candles to. */
-  candleTzOffset: number
+  /** Seconds east of UTC used to align candles for this interval. */
+  candleTzOffset(interval: Interval): number
   fetchMarkets(): Promise<Market[]>
   fetchTickers(markets: Market[]): Promise<Ticker[]>
   subscribeTickers(markets: Market[], onTicker: (t: Ticker) => void, initial: Ticker[]): () => void
@@ -96,7 +96,7 @@ export const INTERVAL_SEC: Record<Exclude<Interval, '1M'>, number> = {
 
 /**
  * Start (UTC seconds) of the bar containing `tsMs`, for an exchange that aligns
- * candles to UTC+`tzOffset` (Bithumb: KST, Binance: UTC). Weekly bars start Monday.
+ * candles to UTC+`tzOffset`. Weekly bars start Monday.
  */
 export function bucketStart(tsMs: number, interval: Interval, tzOffset = 0): number {
   const s = Math.floor(tsMs / 1000) + tzOffset

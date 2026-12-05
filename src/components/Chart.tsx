@@ -421,7 +421,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
       () => candlesRef.current,
       () => intervalRef.current,
       (p, ref) => formatPrice(p, marketRef.current, ref),
-      () => sourceOf(marketRef.current).candleTzOffset,
+      () => sourceOf(marketRef.current).candleTzOffset(intervalRef.current),
     )
     candles.attachPrimitive(prim)
     primRef.current = prim
@@ -665,7 +665,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
         else high = mid
       }
       const bar = bars[low - 1]
-      const inside = !!bar && utc < shiftBucket(bar.time, interval, 1, sourceOf(marketRef.current).candleTzOffset)
+      const inside = !!bar && utc < shiftBucket(bar.time, interval, 1, sourceOf(marketRef.current).candleTzOffset(interval))
       if (inside) {
         chart.setCrosshairPosition(bar.close, toTime(bar.time), series)
         setLegend(legendAt(bars, low - 1))
@@ -833,7 +833,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
       const visible = [...all.filter(zone => zone.side === 'support').slice(0, 2),
         ...all.filter(zone => zone.side === 'resistance').slice(0, 2)]
       if (higherInterval && candlesRef.current.length) {
-        const bucket = bucketStart(Date.now(), higherInterval, source.candleTzOffset)
+        const bucket = bucketStart(Date.now(), higherInterval, source.candleTzOffset(higherInterval))
         if (bucket !== higherBucket) {
           higherBucket = bucket
           higher = []
@@ -963,7 +963,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
     const onTrade = (t: { code: string; trade_price: number; trade_volume: number; trade_timestamp: number }) => {
       const bars = candlesRef.current
       if (cancelled || !bars.length || t.code !== market) return
-      const start = bucketStart(t.trade_timestamp, interval, source.candleTzOffset)
+      const start = bucketStart(t.trade_timestamp, interval, source.candleTzOffset(interval))
       const last = bars[bars.length - 1]
       if (start < last.time) return
       if (start > last.time) {
@@ -1020,7 +1020,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
   const countdownSec =
     !marketOpen || (isUs && ['4h', '1D', '1W', '1M'].includes(interval))
       ? null
-      : shiftBucket(bucketStart(now, interval, source.candleTzOffset), interval, 1, source.candleTzOffset) - now / 1000
+      : shiftBucket(bucketStart(now, interval, source.candleTzOffset(interval)), interval, 1, source.candleTzOffset(interval)) - now / 1000
 
   // Top offset (px) of each indicator pane, for its own legend.
   const paneTop = (pane: number) => {

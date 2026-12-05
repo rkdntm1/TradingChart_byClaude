@@ -315,7 +315,7 @@ export const usStocks: DataSource = {
   id: 'us',
   quote: 'USD',
   label: '미국주식',
-  candleTzOffset: 0, // unused: bars come straight from Alpaca
+  candleTzOffset: () => 0, // bars come straight from Alpaca
 
   async fetchMarkets() {
     requireProxy()
