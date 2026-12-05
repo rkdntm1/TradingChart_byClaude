@@ -76,7 +76,6 @@ interface Props {
   market: string
   interval: Interval
   indicators: IndicatorId[]
-  latestButtonAtTop: boolean
   showSwings: boolean
   showDrawings: boolean
   onShowDrawings: (visible: boolean) => void
@@ -146,7 +145,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, latestButtonAtTop, showSwings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, showSwings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const onAlertAtRef = useRef(onAlertAt)
@@ -180,6 +179,7 @@ export default function Chart({ market, interval, indicators, latestButtonAtTop,
   }, [menuOpen])
   const chartRef = useRef<IChartApi | null>(null)
   const candleRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const candleColors = useRef({ up: UP, down: DOWN })
   const swingMarkersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const zoneOverlayRef = useRef<ReturnType<typeof priceZoneOverlay> | null>(null)
   const [zoneData, setZoneData] = useState<{ all: Zone[]; visible: Zone[]; higher: Zone[] }>()
@@ -377,16 +377,22 @@ export default function Chart({ market, interval, indicators, latestButtonAtTop,
   // Create the chart once.
   useEffect(() => {
     const el = containerRef.current!
+    const theme = getComputedStyle(el)
+    candleColors.current = {
+      up: theme.getPropertyValue('--up').trim() || UP,
+      down: theme.getPropertyValue('--down').trim() || DOWN,
+    }
+    const { up: riseColor, down: fallColor } = candleColors.current
     const chart = createChart(el, {
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
-        textColor: getComputedStyle(el).getPropertyValue('--text-dim').trim() || '#8a8f98',
-        fontFamily: 'inherit',
+        textColor: theme.getPropertyValue('--text-dim').trim() || '#8a8f98',
+        fontFamily: theme.getPropertyValue('--chart-axis-font').trim() || 'inherit',
       },
       grid: {
-        vertLines: { color: 'rgba(128,128,128,0.08)' },
-        horzLines: { color: 'rgba(128,128,128,0.08)' },
+        vertLines: { color: theme.getPropertyValue('--chart-grid-vertical').trim() || 'rgba(128,128,128,0.08)' },
+        horzLines: { color: theme.getPropertyValue('--chart-grid-horizontal').trim() || 'rgba(128,128,128,0.08)' },
       },
       crosshair: { mode: CrosshairMode.Normal },
       rightPriceScale: { borderVisible: false },
@@ -394,12 +400,12 @@ export default function Chart({ market, interval, indicators, latestButtonAtTop,
       localization: { locale: 'ko-KR', priceFormatter: (p: number) => formatPrice(p, marketRef.current) },
     })
     const candles = chart.addSeries(CandlestickSeries, {
-      upColor: UP,
-      downColor: DOWN,
-      borderUpColor: UP,
-      borderDownColor: DOWN,
-      wickUpColor: UP,
-      wickDownColor: DOWN,
+      upColor: riseColor,
+      downColor: fallColor,
+      borderUpColor: riseColor,
+      borderDownColor: fallColor,
+      wickUpColor: riseColor,
+      wickDownColor: fallColor,
     })
     candles.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.22 } })
     lineRef.current = chart.addSeries(LineSeries, { color: '#4f8cff', lineWidth: 2 })
@@ -806,15 +812,16 @@ export default function Chart({ market, interval, indicators, latestButtonAtTop,
     let reachedStart = false
     let displayed: Candle[] = []
     const lineMode = kind === 'line'
+    const { up: riseColor, down: fallColor } = candleColors.current
     candleSeries.applyOptions({
-      upColor: lineMode ? 'transparent' : UP, downColor: lineMode ? 'transparent' : DOWN,
+      upColor: lineMode ? 'transparent' : riseColor, downColor: lineMode ? 'transparent' : fallColor,
       borderVisible: !lineMode, wickVisible: !lineMode, priceLineVisible: !lineMode, lastValueVisible: !lineMode,
     })
 
     const volBar = (c: Candle) => ({
       time: toTime(c.time),
       value: c.volume,
-      color: c.close >= c.open ? UP + '66' : DOWN + '66',
+      color: c.close >= c.open ? riseColor + '66' : fallColor + '66',
     })
     const ohlcBar = (c: Candle) => ({ time: toTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close })
     let higher: Zone[] = []
@@ -1033,21 +1040,6 @@ export default function Chart({ market, interval, indicators, latestButtonAtTop,
   const fmtValue = (v: number | null, kind: 'price' | 'plain', ref?: number) =>
     v === null ? '-' : kind === 'price' ? formatPrice(v, market, ref) : v.toFixed(2)
   const refPrice = bar?.close
-  const latestButton = awayFromLatest && (
-    <button type="button" className={latestButtonAtTop ? 'chart-latest' : 'ctrl-btn latest'}
-      aria-label="최신 봉으로 이동" data-tooltip="최신 봉으로 이동"
-      onClick={() => chartRef.current?.timeScale().scrollToRealTime()}>
-      {latestButtonAtTop ? <>
-        최신 봉으로
-        <span className="chart-latest-icon" aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-            strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M2 8h8m-3-3 3 3-3 3m6-8v10" />
-          </svg>
-        </span>
-      </> : '최신 ⇥'}
-    </button>
-  )
   return (
     <div className="chart-wrap">
       <DrawingToolbar
@@ -1067,7 +1059,19 @@ export default function Chart({ market, interval, indicators, latestButtonAtTop,
         onRedo={redo}
       />
       <div className={`chart-area ${tool !== 'cursor' ? 'drawing' : ''}`}>
-      {latestButtonAtTop && latestButton}
+      {awayFromLatest && (
+        <button type="button" className="chart-latest"
+          aria-label="최신 봉으로 이동" data-tooltip="최신 봉으로 이동"
+          onClick={() => chartRef.current?.timeScale().scrollToRealTime()}>
+          최신 봉으로
+          <span className="chart-latest-icon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+              strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M2 8h8m-3-3 3 3-3 3m6-8v10" />
+            </svg>
+          </span>
+        </button>
+      )}
       {onToggleFullscreen && (
         <button type="button" className="chart-expand"
           aria-label={fullscreen ? '전체화면 닫기' : '차트 전체화면'}
@@ -1259,7 +1263,6 @@ export default function Chart({ market, interval, indicators, latestButtonAtTop,
           if (bars.length < 2) return
           setValidation(bars.slice())
         }}>신호 검증</button>}
-        {!latestButtonAtTop && latestButton}
         {(['log', 'percent'] as const).map((m) => (
           <button
             key={m}

@@ -27,8 +27,9 @@ import {
 } from './lib/market'
 import './App.css'
 
-const zonesPreview = new URLSearchParams(window.location.search).get('zones') === 'preview'
-const latestButtonPreview = new URLSearchParams(window.location.search).get('latest') === 'preview'
+const query = new URLSearchParams(window.location.search)
+const compactStyle = query.get('style') === 'compact'
+const chartPreview = compactStyle || query.get('zones') === 'preview' || query.get('latest') === 'preview'
 
 function usePersisted<T extends string>(key: string, initial: T, fallbackKey?: string) {
   const [value, setValue] = useState<T>(() => {
@@ -225,7 +226,7 @@ export default function App() {
   }, [t, market])
 
   return (
-    <div className={`app${chartOnly ? ' chart-only' : ''}${latestButtonPreview ? ' chart-style-preview' : ''}`}>
+    <div className={`app${chartOnly ? ' chart-only' : ''}${compactStyle ? ' chart-compact' : ''}`}>
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" />
@@ -311,7 +312,7 @@ export default function App() {
       )}
       <Toasts toasts={toasts} onDismiss={dismissToast} onOpen={setMarket} />
       <Tooltips />
-      {!zonesPreview && !latestButtonPreview && <DailyFortune />}
+      {!chartPreview && <DailyFortune />}
       {compareOpen && <CompareChart key={market} market={market} markets={markets} onClose={() => setCompareOpen(false)} />}
 
       <main className="main">
@@ -410,7 +411,6 @@ export default function App() {
                   market={c.market}
                   interval={c.interval}
                   indicators={indicators}
-                  latestButtonAtTop={latestButtonPreview}
                   showSwings={showSwings === 'on'}
                   showDrawings={showDrawings === 'on'}
                   onShowDrawings={(visible) => setShowDrawings(visible ? 'on' : 'off')}
