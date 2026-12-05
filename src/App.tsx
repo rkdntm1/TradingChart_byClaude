@@ -28,6 +28,7 @@ import {
 import './App.css'
 
 const zonesPreview = new URLSearchParams(window.location.search).get('zones') === 'preview'
+const latestButtonPreview = new URLSearchParams(window.location.search).get('latest') === 'preview'
 
 function usePersisted<T extends string>(key: string, initial: T, fallbackKey?: string) {
   const [value, setValue] = useState<T>(() => {
@@ -310,7 +311,7 @@ export default function App() {
       )}
       <Toasts toasts={toasts} onDismiss={dismissToast} onOpen={setMarket} />
       <Tooltips />
-      {!zonesPreview && <DailyFortune />}
+      {!zonesPreview && !latestButtonPreview && <DailyFortune />}
       {compareOpen && <CompareChart key={market} market={market} markets={markets} onClose={() => setCompareOpen(false)} />}
 
       <main className="main">
@@ -409,6 +410,7 @@ export default function App() {
                   market={c.market}
                   interval={c.interval}
                   indicators={indicators}
+                  latestButtonAtTop={latestButtonPreview}
                   showSwings={showSwings === 'on'}
                   showDrawings={showDrawings === 'on'}
                   onShowDrawings={(visible) => setShowDrawings(visible ? 'on' : 'off')}

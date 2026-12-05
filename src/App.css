@@ -272,6 +272,18 @@ html:has(.app.chart-only) { overflow: hidden; }
 .chart-expand:hover,
 .chart-expand:focus-visible { color: var(--accent); }
 .chart-area:has(.chart-expand) > .chart-legend { right: 52px; }
+.chart-latest {
+  position: absolute;
+  z-index: 6;
+  top: 6px;
+  right: 6px;
+  min-width: 72px;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.chart-area:has(> .chart-expand) > .chart-latest { right: 52px; }
+.chart-area:has(> .chart-latest) > .chart-legend { right: 84px; }
+.chart-area:has(> .chart-expand):has(> .chart-latest) > .chart-legend { right: 130px; }
 
 /* ---------- drawing toolbar ---------- */
 .draw-bar {

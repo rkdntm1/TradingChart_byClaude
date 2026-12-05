@@ -76,6 +76,7 @@ interface Props {
   market: string
   interval: Interval
   indicators: IndicatorId[]
+  latestButtonAtTop: boolean
   showSwings: boolean
   showDrawings: boolean
   onShowDrawings: (visible: boolean) => void
@@ -145,7 +146,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, showSwings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, latestButtonAtTop, showSwings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const onAlertAtRef = useRef(onAlertAt)
@@ -1032,6 +1033,13 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
   const fmtValue = (v: number | null, kind: 'price' | 'plain', ref?: number) =>
     v === null ? '-' : kind === 'price' ? formatPrice(v, market, ref) : v.toFixed(2)
   const refPrice = bar?.close
+  const latestButton = awayFromLatest && (
+    <button type="button" className={`ctrl-btn latest${latestButtonAtTop ? ' chart-latest' : ''}`}
+      aria-label="최신 봉으로 이동" data-tooltip="최신 봉으로 이동"
+      onClick={() => chartRef.current?.timeScale().scrollToRealTime()}>
+      최신 ⇥
+    </button>
+  )
   return (
     <div className="chart-wrap">
       <DrawingToolbar
@@ -1051,6 +1059,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
         onRedo={redo}
       />
       <div className={`chart-area ${tool !== 'cursor' ? 'drawing' : ''}`}>
+      {latestButtonAtTop && latestButton}
       {onToggleFullscreen && (
         <button type="button" className="chart-expand"
           aria-label={fullscreen ? '전체화면 닫기' : '차트 전체화면'}
@@ -1242,15 +1251,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
           if (bars.length < 2) return
           setValidation(bars.slice())
         }}>신호 검증</button>}
-        {awayFromLatest && (
-          <button
-            className="ctrl-btn latest"
-            data-tooltip="최신 봉으로 이동"
-            onClick={() => chartRef.current?.timeScale().scrollToRealTime()}
-          >
-            최신 ⇥
-          </button>
-        )}
+        {!latestButtonAtTop && latestButton}
         {(['log', 'percent'] as const).map((m) => (
           <button
             key={m}
