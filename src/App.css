@@ -76,6 +76,33 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+.market-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  flex: none;
+  max-width: 100%;
+}
+.market-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 5px 8px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.market-badge-label,
+.market-sentiment a { color: var(--text-dim); }
+.market-sentiment a { text-underline-offset: 2px; }
+.market-badge strong { font: 700 14px var(--chart-axis-font); }
+.market-sentiment[data-tone="fear"] .market-sentiment-value { color: var(--down); }
+.market-sentiment[data-tone="neutral"] .market-sentiment-value { color: var(--accent); }
+.market-sentiment[data-tone="greed"] .market-sentiment-value { color: var(--up); }
 .top-right {
   margin-left: auto;
   display: flex;
@@ -1648,6 +1675,14 @@ html:has(.app.chart-only) { overflow: hidden; }
 /* Phones: keep the legend from covering the chart. */
 @media (max-width: 600px) {
   .topbar { gap: 8px; padding-inline: 10px; }
+  .topbar:has(> .market-badges) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+  .topbar:has(> .market-badges) > .top-right { grid-area: 1 / 3; }
+  .topbar > .market-badges { grid-area: 2 / 1 / 3 / -1; }
+  .market-badge { padding-block: 2px; }
   .symbol { gap: 4px 8px; }
   .chart-legend {
     font-size: 10px;
@@ -1723,4 +1758,6 @@ html:has(.app.chart-only) { overflow: hidden; }
   .app .symbol-price { grid-area: 1 / 2; }
   .app .symbol-change { grid-area: 2 / 2; }
   .app .symbol > .mkt-status { grid-area: 1 / 3 / span 2; }
+  .topbar:has(> .market-badges) .symbol { grid-template-columns: minmax(0, auto) auto; }
+  .topbar:has(> .market-badges) .symbol-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
