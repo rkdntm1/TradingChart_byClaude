@@ -24,7 +24,7 @@ import {
   formatPrice,
   formatVolume,
   INTERVALS,
-  isKoscomInterval,
+  isKrInterval,
   isKrStock,
   koscomEnabled,
   pairLabel,
@@ -267,7 +267,12 @@ export default function App() {
               {lastTrade && <small> · 최근 체결 {lastTrade}</small>}
             </span>
           )}
-          {!koreanStocksOpen && isKr && <span className="mkt-status" title="현재가 15초 간격 조회 · 차트는 마감 시세 기준">코스콤</span>}
+          {!koreanStocksOpen && isKr && (koscomEnabled
+            ? <span className="mkt-status" title="현재가 15초 간격 조회 · 차트는 마감 시세 기준">코스콤</span>
+            : <a className="kr-daily-source" href="https://aikstockdata.com/downloads/history" target="_blank" rel="noreferrer"
+                title="한국주식데이터 · 원천 금융위원회 공공데이터포털 · 비실시간 확정 일봉">
+                {t?.timestamp ? `${new Date(t.timestamp).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })} 종가` : '확정 종가'} · 한국주식데이터
+              </a>)}
           {!koreanStocksOpen && t && (
             <>
               <span className={`symbol-price ${cls}`}>{formatPrice(t.trade_price, market)}</span>
@@ -341,16 +346,16 @@ export default function App() {
 
       <main className="main">
         {koreanStocksOpen ? <KoreanStocks onClose={() => setKoreanStocksOpen(false)}
-        onNative={koscomEnabled ? (code, name, exchange) => {
+        onNative={(code, name, exchange) => {
           const item = addKrMarket(code, name, exchange)
           if (!item) return false
           openMarket(item.market)
           setInterval('1D')
           return true
-        } : undefined} /> : <>
+        }} /> : <>
         <div className="toolbar">
           <div className="interval-strip" role="group" aria-label="시간봉">
-          {INTERVALS.filter((iv) => !isKr || isKoscomInterval(iv.id)).map((iv) => (
+          {INTERVALS.filter((iv) => !isKr || isKrInterval(iv.id)).map((iv) => (
             <button
               key={iv.id}
               className={`tb-btn ${iv.id === interval ? 'on' : ''}`}

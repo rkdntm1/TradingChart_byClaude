@@ -5,8 +5,8 @@
 import { binance } from './binance'
 import { bithumb } from './bithumb'
 import { usStocks, usStocksEnabled } from './usstocks'
-import { isKrStock, koscomEnabled, krStocks } from './krstocks'
-export { addKrStock, removeKrStock, isKrStock, isKoscomInterval, koscomEnabled } from './krstocks'
+import { isKrStock, krStocks } from './krstocks'
+export { addKrStock, removeKrStock, isKrStock, isKrInterval, koscomEnabled } from './krstocks'
 export {
   addUsStock,
   cleanName,
@@ -23,7 +23,7 @@ export {
 import type { DataSource } from './types'
 
 /** Sources shown in the app. US stocks appear only when a Worker URL is configured. */
-export const SOURCES: DataSource[] = [bithumb, binance, ...(usStocksEnabled ? [usStocks] : []), ...(koscomEnabled ? [krStocks] : [])]
+export const SOURCES: DataSource[] = [bithumb, binance, ...(usStocksEnabled ? [usStocks] : []), krStocks]
 
 export const sourceOf = (code: string): DataSource =>
   code.startsWith('KRW-') ? bithumb : code.startsWith('US-') ? usStocks : isKrStock(code) ? krStocks : binance

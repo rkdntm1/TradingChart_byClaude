@@ -171,7 +171,6 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
               {s.label}
             </button>
           ))}
-          {!SOURCES.some((s) => s.id === 'kr') && <button className="tb-btn" type="button" onClick={onOpenKr}>한국주식</button>}
           <button className={`tb-btn ${tab === 'fav' ? 'on' : ''}`} onClick={() => setTab('fav')}>
             관심 {favorites.length}
           </button>

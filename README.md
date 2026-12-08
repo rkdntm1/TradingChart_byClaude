@@ -111,7 +111,7 @@ npx wrangler secret put ALPACA_SECRET_KEY  # 최초 1회
 1. Cloudflare Worker의 시크릿에 `KOSCOM_API_KEY`를 등록합니다. Worker의 `/kr/status`에서 활성 여부를 확인하고 운영 키로 현재가와 과거 시세를 검증합니다.
 2. GitHub 저장소 Actions 변수 `KOSCOM_PROXY_URL`에 Worker의 HTTPS 주소를 등록하고 Pages를 다시 배포합니다. 로컬 빌드에서는 `VITE_KOSCOM_PROXY`를 사용합니다.
 
-한국주식 메뉴에서 검색한 종목을 선택하면 메인 차트에 코스콤 일·주·월봉과 15초 간격 현재가를 표시합니다. API 키는 Worker 시크릿으로 관리합니다. Pages에 Worker 주소를 지정하지 않은 빌드에서는 메인 차트 영역에 esi 종가 위젯을 표시합니다.
+한국주식 메뉴에서 종목을 선택하면 기존 ChartView 차트로 전환합니다. 기본으로 한국주식데이터의 확정 일봉을 브라우저에서 직접 읽으며 기준일과 출처를 표시합니다. 코스콤을 활성화한 환경에서는 일·주·월봉 및 15초 간격 현재가를 사용할 수 있습니다. API 키는 Worker 시크릿으로 관리합니다.
 
 ## 구조
 

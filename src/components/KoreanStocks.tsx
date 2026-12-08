@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { getJson } from '../lib/market/net'
 
 const CATALOG = 'https://aikstockdata.com/data/public/search_index_rows.json'
-const ESI = 'https://esi-trade.vercel.app'
 const CODE = /^\d[A-Z0-9]{5}$/
 type Stock = [code: string, name: string, market: string]
 const exchange = { KS: 'KOSPI', KQ: 'KOSDAQ' } as const
@@ -19,11 +18,10 @@ const POPULAR: Stock[] = [
 
 export default function KoreanStocks({ onClose, onNative }: {
   onClose: () => void
-  onNative?: (code: string, name: string, market: string) => boolean
+  onNative: (code: string, name: string, market: string) => boolean
 }) {
   const [catalog, setCatalog] = useState<Stock[]>([])
   const [query, setQuery] = useState('')
-  const [selected, setSelected] = useState<Stock>(POPULAR[0])
   const [full, setFull] = useState(false)
 
   useEffect(() => {
@@ -50,17 +48,8 @@ export default function KoreanStocks({ onClose, onNative }: {
     : []
   const results = exact ? [exact] : direct.length ? direct : matches
   const match = results.length === 1 || !direct.length ? results[0] : undefined
-  const [code, name, market] = selected
-  const symbol = `${code}.${market === 'KOSDAQ' ? 'KQ' : 'KS'}`
-  const params = new URLSearchParams({ market: 'kr', symbol, tf: '1d', theme: 'dark', studies: 'sma:20', h: '480' })
-  const widget = `${ESI}/chart/embed?${params}`
   const select = (stock: Stock) => {
-    if (onNative) {
-      setFull(!onNative(...stock))
-      return
-    }
-    setSelected(stock)
-    setQuery('')
+    setFull(!onNative(...stock))
   }
 
   return (
@@ -79,20 +68,12 @@ export default function KoreanStocks({ onClose, onNative }: {
       </form>
       <div className="korean-stocks-results" role="group" aria-label="한국주식 종목">
         {results.map((stock) => (
-          <button className="tb-btn" type="button" key={`${stock[0]}-${stock[2]}`}
-            aria-pressed={code === stock[0] && market === stock[2]} onClick={() => select(stock)}>
+          <button className="tb-btn" type="button" key={`${stock[0]}-${stock[2]}`} onClick={() => select(stock)}>
             {stock[1]} <small>{stock[0] === stock[1] ? stock[2] : stock[0]}</small>
           </button>
         ))}
         {!results.length && <p>검색 결과가 없습니다. 종목코드로도 조회할 수 있습니다.</p>}
       </div>
-      {!onNative && <>
-      <div className="korean-stocks-caption">
-        <strong>{name} <small>{name !== code && `${code} · `}{market} · 일봉</small></strong>
-        <span>종가 기준 · <a href={widget} target="_blank" rel="noreferrer">esi 차트 새 탭에서 열기</a></span>
-      </div>
-      <iframe key={symbol} className="korean-stocks-chart" src={widget} title={`${name} 일봉 차트`} />
-      </>}
       {full && <p role="status">저장할 수 있는 국내주식은 최대 20종목입니다.</p>}
       <p className="korean-stocks-source">종목 목록 <a href="https://aikstockdata.com/en/api" target="_blank" rel="noreferrer">한국주식데이터</a> · 원천 금융감독원 DART·금융위원회 공공데이터포털</p>
     </section>
