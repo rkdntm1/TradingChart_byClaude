@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   addUsStock,
+  addKrStock,
+  removeKrStock,
   registerMarkets,
   removeUsStock,
   sourceOf,
@@ -68,7 +70,7 @@ export function useMarketData() {
   const markets = useMemo(() => {
     const korean = new Map((bySource.bithumb ?? []).map((m) => [m.base, m.korean_name]))
     const binance = (bySource.binance ?? []).map((m) => ({ ...m, korean_name: korean.get(m.base) ?? m.base }))
-    return [...(bySource.bithumb ?? []), ...binance, ...(bySource.us ?? [])]
+    return [...(bySource.bithumb ?? []), ...binance, ...(bySource.us ?? []), ...(bySource.kr ?? [])]
   }, [bySource])
 
   /** Add a searched US stock to the list. Returns null when the list is full. */
@@ -90,5 +92,21 @@ export function useMarketData() {
     setBySource((prev) => ({ ...prev, us: (prev.us ?? []).filter((m) => m.market !== code) }))
   }, [])
 
-  return { markets, tickers, addUsMarket, removeUsMarket }
+  const addKrMarket = (code: string, name: string, market: string) => {
+    const item = addKrStock(code, name, market)
+    if (!item) return null
+    registerMarkets([item])
+    setBySource((prev) => prev.kr?.some((m) => m.market === item.market) ? prev : { ...prev, kr: [...(prev.kr ?? []), item] })
+    sourceOf(item.market).fetchTickers([item])
+      .then(([ticker]) => ticker && setTickers((prev) => ({ ...prev, [item.market]: ticker })))
+      .catch(() => {})
+    return item
+  }
+
+  const removeKrMarket = (code: string) => {
+    removeKrStock(code)
+    setBySource((prev) => ({ ...prev, kr: (prev.kr ?? []).filter((m) => m.market !== code) }))
+  }
+
+  return { markets, tickers, addUsMarket, removeUsMarket, addKrMarket, removeKrMarket }
 }

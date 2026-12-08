@@ -2,7 +2,7 @@
 // converts its own API responses into these shapes, so the chart, indicators,
 // drawings and alerts never need to know which exchange they are looking at.
 
-export type SourceId = 'bithumb' | 'binance' | 'us'
+export type SourceId = 'bithumb' | 'binance' | 'us' | 'kr'
 export type Quote = 'KRW' | 'USDT' | 'USD'
 
 /** Shift used to render chart times in KST (lightweight-charts works in UTC). */

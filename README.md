@@ -104,6 +104,15 @@ npx wrangler secret put ALPACA_SECRET_KEY  # 최초 1회
 
 > Windows PowerShell에서 `npx`가 실행 정책 때문에 막히면 `npx.cmd`를 사용하세요.
 
+## 한국 주식 (코스콤 REST)
+
+코스콤 운영 계약에 공개 표시와 코스피·코스닥 현재가 및 과거 시세 권한이 포함된 경우, 기존 Cloudflare Worker를 중계로 사용할 수 있습니다.
+
+1. Cloudflare Worker의 시크릿에 `KOSCOM_API_KEY`를 등록합니다. Worker의 `/kr/status`에서 활성 여부를 확인하고 운영 키로 현재가와 과거 시세를 검증합니다.
+2. GitHub 저장소 Actions 변수 `KOSCOM_PROXY_URL`에 Worker의 HTTPS 주소를 등록하고 Pages를 다시 배포합니다. 로컬 빌드에서는 `VITE_KOSCOM_PROXY`를 사용합니다.
+
+한국주식 메뉴에서 종목을 선택하고 **ChartView에서 열기**를 누르면 코스콤 일·주·월봉과 15초 간격 현재가를 표시합니다. API 키가 브라우저나 Git 저장소에 노출되지 않도록 Worker 시크릿으로 관리합니다. Pages에 Worker 주소를 지정하지 않은 빌드는 esi 종가 위젯을 사용합니다.
+
 ## 구조
 
 ```

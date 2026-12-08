@@ -18,10 +18,14 @@ const POPULAR: Stock[] = [
   ['196170', '알테오젠', 'KOSDAQ'],
 ]
 
-export default function KoreanStocks({ onClose }: { onClose: () => void }) {
+export default function KoreanStocks({ onClose, onNative }: {
+  onClose: () => void
+  onNative?: (code: string, name: string, market: string) => boolean
+}) {
   const [catalog, setCatalog] = useState<Stock[]>([])
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Stock>(POPULAR[0])
+  const [full, setFull] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -64,7 +68,7 @@ export default function KoreanStocks({ onClose }: { onClose: () => void }) {
       }}>
         <input className="search" value={query} onChange={(event) => setQuery(event.target.value)}
           aria-label="한국주식 종목 검색" placeholder="종목명 또는 종목코드" autoComplete="off" />
-        <button className="tb-btn" type="submit" disabled={!match}>차트 보기</button>
+        <button className="tb-btn" type="submit" disabled={!match}>종목 선택</button>
       </form>
       <div className="korean-stocks-results" role="group" aria-label="한국주식 종목">
         {results.map((stock) => (
@@ -77,9 +81,12 @@ export default function KoreanStocks({ onClose }: { onClose: () => void }) {
       </div>
       <div className="korean-stocks-caption">
         <strong>{name} <small>{name !== code && `${code} · `}{market} · 일봉</small></strong>
-        <span>종가 기준 · <a href={widget} target="_blank" rel="noreferrer">esi 차트 새 탭에서 열기</a></span>
+        {onNative ? <button className="tb-btn" type="button"
+          onClick={() => setFull(!onNative(code, name, market))}>ChartView에서 열기</button>
+          : <span>종가 기준 · <a href={widget} target="_blank" rel="noreferrer">esi 차트 새 탭에서 열기</a></span>}
       </div>
-      <iframe key={symbol} className="korean-stocks-chart" src={widget} title={`${name} 일봉 차트`} />
+      {full && <p role="status">저장할 수 있는 국내주식은 최대 20종목입니다.</p>}
+      {!onNative && <iframe key={symbol} className="korean-stocks-chart" src={widget} title={`${name} 일봉 차트`} />}
       <p className="korean-stocks-source">종목 목록 <a href="https://aikstockdata.com/en/api" target="_blank" rel="noreferrer">한국주식데이터</a> · 원천 금융감독원 DART·금융위원회 공공데이터포털</p>
     </AnalysisDialog>
   )

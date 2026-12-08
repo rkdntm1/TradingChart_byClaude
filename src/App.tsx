@@ -24,6 +24,9 @@ import {
   formatPrice,
   formatVolume,
   INTERVALS,
+  isKoscomInterval,
+  isKrStock,
+  koscomEnabled,
   pairLabel,
   priceDecimals,
   US_SESSION_LABEL,
@@ -121,7 +124,7 @@ export default function App() {
       const cur = prev.split(',').filter(Boolean)
       return (cur.includes(id) ? cur.filter((i) => i !== id) : [...cur, id]).join(',')
     })
-  const { markets, tickers, addUsMarket, removeUsMarket } = useMarketData()
+  const { markets, tickers, addUsMarket, removeUsMarket, addKrMarket, removeKrMarket } = useMarketData()
 
   const nameOf = useCallback(
     (code: string) => markets.find((m) => m.market === code)?.korean_name ?? baseOf(code),
@@ -203,6 +206,7 @@ export default function App() {
 
   /** US stocks: false while closed or on a holiday (no trade in 30 minutes during a session). */
   const isMarketOpen = (code: string) => {
+    if (isKrStock(code)) return false
     if (!code.startsWith('US-')) return true
     const s = usSession()
     const ts = tickers[code]?.timestamp
@@ -218,6 +222,7 @@ export default function App() {
   // US stocks: is the market trading right now? A session with no trade in the
   // last 30 minutes is shown as a holiday (exchange holidays aren't in our clock).
   const isUs = market.startsWith('US-')
+  const isKr = isKrStock(market)
   const session = isUs ? usSession() : null
   const staleMs = t?.timestamp ? Date.now() - t.timestamp : null
   const holiday = session && session !== 'closed' && staleMs !== null && staleMs > 30 * 60 * 1000
@@ -257,6 +262,7 @@ export default function App() {
               {lastTrade && <small> · 최근 체결 {lastTrade}</small>}
             </span>
           )}
+          {isKr && <span className="mkt-status" title="현재가 15초 간격 조회 · 차트는 마감 시세 기준">코스콤</span>}
           {t && (
             <>
               <span className={`symbol-price ${cls}`}>{formatPrice(t.trade_price, market)}</span>
@@ -268,7 +274,7 @@ export default function App() {
             </>
           )}
         </div>
-        {!isUs && (
+        {!isUs && !isKr && (
           <div className="topbar-market">
             <div className="market-badges">
               <MarketSentiment />
@@ -287,7 +293,7 @@ export default function App() {
                 저가<b className="down">{formatPrice(t.low_price, market)}</b>
               </div>
               <div>
-                거래대금(24H)<b>{formatVolume(t.acc_trade_price_24h, market)}</b>
+                {isKr ? '거래대금' : '거래대금(24H)'}<b>{formatVolume(t.acc_trade_price_24h, market)}</b>
               </div>
             </div>
           )}
@@ -326,13 +332,21 @@ export default function App() {
       <Toasts toasts={toasts} onDismiss={dismissToast} onOpen={setMarket} />
       <Tooltips />
       {!chartPreview && <DailyFortune />}
-      {koreanStocksOpen && <KoreanStocks onClose={() => setKoreanStocksOpen(false)} />}
+      {koreanStocksOpen && <KoreanStocks onClose={() => setKoreanStocksOpen(false)}
+        onNative={koscomEnabled ? (code, name, exchange) => {
+          const item = addKrMarket(code, name, exchange)
+          if (!item) return false
+          setMarket(item.market)
+          setInterval('1D')
+          setKoreanStocksOpen(false)
+          return true
+        } : undefined} />}
       {compareOpen && <CompareChart key={market} market={market} markets={markets} onClose={() => setCompareOpen(false)} />}
 
       <main className="main">
         <div className="toolbar">
           <div className="interval-strip" role="group" aria-label="시간봉">
-          {INTERVALS.map((iv) => (
+          {INTERVALS.filter((iv) => !isKr || isKoscomInterval(iv.id)).map((iv) => (
             <button
               key={iv.id}
               className={`tb-btn ${iv.id === interval ? 'on' : ''}`}
@@ -458,6 +472,10 @@ export default function App() {
         onSelect={(code) => { setMarket(code); closeMarkets() }}
         onCloseSheet={narrow && marketsOpen ? closeMarkets : undefined}
         onOpenKr={() => { closeMarkets(); setKoreanStocksOpen(true) }}
+        onRemoveKr={(code) => {
+          removeKrMarket(code)
+          if (code === market) setMarket('KRW-BTC')
+        }}
         onAddUs={(symbol, name) => addUsMarket(symbol, name)?.market ?? null}
         onRemoveUs={(code) => {
           removeUsMarket(code)
