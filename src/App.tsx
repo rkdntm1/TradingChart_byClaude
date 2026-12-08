@@ -267,9 +267,11 @@ export default function App() {
           )}
         </div>
         {!isUs && (
-          <div className="market-badges">
-            <MarketSentiment />
-            <KimchiPremium base={baseOf(market)} tickers={tickers} />
+          <div className="topbar-market">
+            <div className="market-badges">
+              <MarketSentiment />
+              <KimchiPremium base={baseOf(market)} tickers={tickers} />
+            </div>
             <BitcoinFortune />
           </div>
         )}

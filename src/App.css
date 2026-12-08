@@ -76,10 +76,16 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.market-badges {
-  display: inline-flex;
+.topbar-market {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   flex: none;
   max-width: 100%;
+}
+.market-badges {
+  display: inline-flex;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: linear-gradient(165deg, var(--panel-2), var(--panel));
@@ -118,7 +124,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin: 3px;
+  min-height: 36px;
   padding: 0 8px;
   border: 1px solid #f5a641;
   border-radius: 6px;
@@ -1779,13 +1785,13 @@ html:has(.app.chart-only) { overflow: hidden; }
 /* Phones: keep the legend from covering the chart. */
 @media (max-width: 600px) {
   .topbar { gap: 8px; padding-inline: 10px; }
-  .topbar:has(> .market-badges) {
+  .topbar:has(> .topbar-market) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     row-gap: 4px;
   }
-  .topbar:has(> .market-badges) > .top-right { grid-area: 1 / 3; }
-  .topbar > .market-badges { grid-area: 2 / 1 / 3 / -1; justify-self: start; }
+  .topbar:has(> .topbar-market) > .top-right { grid-area: 1 / 3; }
+  .topbar > .topbar-market { grid-area: 2 / 1 / 3 / -1; justify-self: start; }
   .market-badge { gap: 6px; padding: 3px 7px; font-size: 10px; }
   .market-badge strong { font-size: 12px; }
   .bitcoin-fortune-trigger { gap: 3px; min-height: 34px; padding-inline: 4px; font-size: 11px; }
@@ -1866,6 +1872,6 @@ html:has(.app.chart-only) { overflow: hidden; }
   .app .symbol-price { grid-area: 1 / 2; }
   .app .symbol-change { grid-area: 2 / 2; }
   .app .symbol > .mkt-status { grid-area: 1 / 3 / span 2; }
-  .topbar:has(> .market-badges) .symbol { grid-template-columns: minmax(0, auto) auto; }
-  .topbar:has(> .market-badges) .symbol-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar:has(> .topbar-market) .symbol { grid-template-columns: minmax(0, auto) auto; }
+  .topbar:has(> .topbar-market) .symbol-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
