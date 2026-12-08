@@ -113,6 +113,35 @@
 .market-sentiment[data-tone="fear"] .market-sentiment-value { color: var(--down); }
 .market-sentiment[data-tone="neutral"] .market-sentiment-value { color: var(--accent); }
 .market-sentiment[data-tone="greed"] .market-sentiment-value { color: var(--up); }
+.bitcoin-fortune-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 3px;
+  padding: 0 8px;
+  border: 1px solid #f5a641;
+  border-radius: 6px;
+  background: linear-gradient(155deg, #ffd77a, #efa12e);
+  color: #2d1a08;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.bitcoin-fortune-trigger:hover { background: #ffe09b; }
+.bitcoin-fortune-trigger:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.bitcoin-fortune-icon {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #814109;
+  color: #fff4d5;
+  font: 700 15px/1 system-ui, sans-serif;
+}
 .sentiment-gauge {
   position: relative;
   flex: none;
@@ -874,6 +903,36 @@ html:has(.app.chart-only) { overflow: hidden; }
 .analysis-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .analysis-heading h2 { margin: 0; font-size: 18px; }
 .analysis-dialog p { color: var(--text-dim); font-size: 13px; }
+.bitcoin-fortune-dialog {
+  width: min(620px, calc(100vw - 24px));
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: radial-gradient(ellipse at top left, #372916, transparent 55%), var(--panel);
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.bitcoin-fortune-dialog .analysis-heading h2,
+.bitcoin-fortune-origin a { color: var(--accent); }
+.bitcoin-fortune-dialog .analysis-heading button { min-width: 36px; min-height: 36px; font-size: 20px; }
+.bitcoin-fortune-origin { margin: 4px 0 12px; }
+.bitcoin-fortune-pillars,
+.bitcoin-fortune-readings { display: grid; gap: 8px; }
+.bitcoin-fortune-pillars { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 12px; text-align: center; }
+.bitcoin-fortune-pillars > div,
+.bitcoin-fortune-readings section { padding: 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.bitcoin-fortune-pillars dt { color: var(--text-dim); font-size: 11px; }
+.bitcoin-fortune-pillars dd { margin: 3px 0 0; font-weight: 700; }
+.bitcoin-fortune-pillars > div:nth-child(3) dd { color: var(--accent); }
+.bitcoin-fortune-readings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bitcoin-fortune-readings h3 { margin: 0 0 5px; font-size: 14px; }
+.bitcoin-fortune-period { color: var(--accent); font-size: 12px; }
+.bitcoin-fortune-readings p { margin: 3px 0 0; line-height: 1.55; }
+.bitcoin-fortune-readings ol { margin: 0; padding: 0; list-style: none; }
+.bitcoin-fortune-readings li + li { margin-top: 6px; }
+.bitcoin-fortune-dialog .bitcoin-fortune-note { margin: 9px 0 0; font-size: 11px; }
+@media (max-width: 480px) {
+  .bitcoin-fortune-readings { grid-template-columns: 1fr; }
+}
 .analysis-dialog select { max-width: 75%; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); padding: 6px; }
 .analysis-table { overflow: auto; }
 .analysis-table table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -1729,6 +1788,9 @@ html:has(.app.chart-only) { overflow: hidden; }
   .topbar > .market-badges { grid-area: 2 / 1 / 3 / -1; justify-self: start; }
   .market-badge { gap: 6px; padding: 3px 7px; font-size: 10px; }
   .market-badge strong { font-size: 12px; }
+  .bitcoin-fortune-trigger { gap: 3px; min-height: 34px; padding-inline: 4px; font-size: 11px; }
+  .bitcoin-fortune-icon { width: 18px; height: 18px; font-size: 13px; }
+  .bitcoin-fortune-name { display: none; }
   .symbol { gap: 4px 8px; }
   .chart-legend {
     font-size: 10px;

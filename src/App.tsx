@@ -9,6 +9,7 @@ import type { Zone } from './lib/priceZones'
 import IndicatorSettings from './components/IndicatorSettings'
 import CompareChart from './components/CompareChart'
 import DailyFortune from './components/DailyFortune'
+import BitcoinFortune from './components/BitcoinFortune'
 import MarketSentiment from './components/MarketSentiment'
 import KimchiPremium from './components/KimchiPremium'
 import mascotArrivalImage from './assets/mascot-arrival.png'
@@ -269,6 +270,7 @@ export default function App() {
           <div className="market-badges">
             <MarketSentiment />
             <KimchiPremium base={baseOf(market)} tickers={tickers} />
+            <BitcoinFortune />
           </div>
         )}
         <div className="top-right">
