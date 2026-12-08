@@ -935,6 +935,15 @@ html:has(.app.chart-only) { overflow: hidden; }
 .bitcoin-fortune-readings p { margin: 3px 0 0; line-height: 1.55; }
 .bitcoin-fortune-readings ol { margin: 0; padding: 0; list-style: none; }
 .bitcoin-fortune-readings li + li { margin-top: 6px; }
+.fortune-market-note {
+  border-inline-start: 2px solid var(--fortune-tone, var(--accent));
+  padding-inline-start: 8px;
+  line-height: 1.55;
+}
+.fortune-market-note strong { display: block; margin-bottom: 3px; }
+.bitcoin-fortune-readings .fortune-market-note { margin-top: 8px; }
+.fortune-card > .fortune-market-note { margin: 0; }
+.fortune-design-original .fortune-market-note { color: #49382b; }
 .bitcoin-fortune-dialog .bitcoin-fortune-note { margin: 9px 0 0; font-size: 11px; }
 @media (max-width: 480px) {
   .bitcoin-fortune-readings { grid-template-columns: 1fr; }
@@ -961,6 +970,7 @@ html:has(.app.chart-only) { overflow: hidden; }
 .fortune-arriving .fortune-meta,
 .fortune-arriving .fortune-speech-intro,
 .fortune-arriving .fortune-dialogue,
+.fortune-arriving .fortune-market-note,
 .fortune-arriving .fortune-footer { visibility: hidden; }
 .fortune-arriving .fortune-avatar { opacity: 0; }
 .fortune-arriving .fortune-avatar[data-intro-running] { animation: fortune-intro 1300ms both; }

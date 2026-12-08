@@ -33,6 +33,13 @@ const years: Record<number, string> = {
   2030: '경술의 단단한 쇠와 흙은 윤곽을 또렷하게 만들어요. 여러 해 동안 쌓인 시도 중 무엇이 일상에 자리 잡는지 살펴보는 이야기예요.',
 }
 const yearThemes = ['새 쓰임새를 키우는 해', '관심이 모여 이야기가 커지는 해', '기유의 흙처럼 기반을 다지는 해', '도구와 규칙을 손보는 해', '사람들과 기록을 이어주는 해']
+const yearMarketNotes: Record<number, string> = {
+  2026: '관심이 실제 수요로 이어졌는지는 현물 거래량과 미국 현물 비트코인 ETF의 주간 순유입을 함께 보면 좋아요. 하루 급증보다 몇 주 동안 흐름이 이어지는지가 관찰 포인트예요.',
+  2027: '접근성이 좋아지는지 보려면 수탁 서비스의 비용과 거래소의 매수·매도 호가 차이를 살펴보세요. 거래 편의가 개선돼도 가격 변동성은 따로 평가해야 해요.',
+  2028: '발행 속도가 바뀌는 시기에는 신규 발행량과 채굴 수익에서 수수료가 차지하는 비중이 관찰 포인트예요. 공급 변화가 실제 가격에 어떻게 반영되는지는 수요와 함께 봐야 해요.',
+  2029: '오랜 기간 남은 수요를 보려면 월간 현물 거래량과 고점 대비 최대 하락폭을 함께 살펴보세요. 거래량은 시장 참여를, 하락폭은 그 과정에서 겪은 가격 위험을 보여줘요.',
+  2030: '실제 쓰임새는 온체인 거래 건수와 수수료 추이로 살펴볼 수 있어요. 거래소 내부 이동이나 여러 건을 묶은 거래도 섞이므로, 거래 건수와 실사용자 수는 구분해서 해석해야 해요.',
+}
 
 export function bitcoinFortune(now: number) {
   // 기유 is the 46th day of the 60-day cycle, indexed from zero.
@@ -43,10 +50,15 @@ export function bitcoinFortune(now: number) {
     return {
       label: `${target}년 · ${ganzhi(index)}년`,
       text: years[target] ?? `기유 일주를 중심에 놓고 보면, ${yearThemes[Math.floor(index % 10 / 2)]}로 읽을 수 있어요. 비트코인이 어떤 기록과 규칙을 이어가는지에 초점을 맞춘 풀이예요.`,
+      marketNote: yearMarketNotes[target] ?? '단기 뉴스와 장기 흐름을 구분하려면 월간 현물 거래량, 고점 대비 하락폭, 온체인 수수료를 같은 기간으로 놓고 비교해 보세요.',
     }
   }
   return {
-    today: { label: `${kstDate.format(now)} · ${ganzhi(day)}일`, text: daily[day % 10] },
+    today: {
+      label: `${kstDate.format(now)} · ${ganzhi(day)}일`,
+      text: daily[day % 10],
+      marketNote: '오늘 가격이 크게 움직였다면 현물 거래량이 평소보다 늘었는지부터 살펴보세요. 공포·탐욕 지수는 시장 심리, 김프는 국내외 가격 차이를 보여주므로 가격과 거래량에 맥락을 더하는 데 쓸 수 있어요.',
+    },
     thisYear: annual(year),
     nextYear: annual(year + 1),
     future: [annual(year + 2), annual(year + 3), annual(year + 4)],

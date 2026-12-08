@@ -192,6 +192,7 @@ export default function DailyFortune() {
           {cast?.advice[fortune.element] && <p className="fortune-cast-advice">{cast.advice[fortune.element]}</p>}
           <p className="fortune-charm">{character.charm} · <b>{fortune.charm}</b></p>
         </blockquote>
+        <p className="fortune-market-note"><strong>투자 관점</strong> {fortune.marketNote}</p>
       </div>
       <div className="fortune-footer">
         <button className="tb-btn on" type="button" onClick={close}>차트 보기</button>

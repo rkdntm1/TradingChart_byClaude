@@ -36,6 +36,7 @@ export default function BitcoinFortune() {
                 <h3>{heading}</h3>
                 <span className="bitcoin-fortune-period">{period.label}</span>
                 <p>{period.text}</p>
+                <p className="fortune-market-note"><strong>투자 관점</strong> {period.marketNote}</p>
               </section>
             ))}
             <section>
@@ -45,12 +46,13 @@ export default function BitcoinFortune() {
                   <li key={period.label}>
                     <span className="bitcoin-fortune-period">{period.label}</span>
                     <p>{period.text}</p>
+                    <p className="fortune-market-note"><strong>투자 관점</strong> {period.marketNote}</p>
                   </li>
                 ))}
               </ol>
             </section>
           </div>
-          <p className="bitcoin-fortune-note">한국시간으로 환산한 출생 사주를 바탕으로 한 재미용 해석입니다.</p>
+          <p className="bitcoin-fortune-note">사주 풀이는 재미용이며, 투자 해설은 시장 지표를 읽는 참고용입니다.</p>
         </AnalysisDialog>
       )}
     </>
