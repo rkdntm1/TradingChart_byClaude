@@ -809,6 +809,7 @@ html:has(.app.chart-only) { overflow: hidden; }
 }
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 .list-head,
@@ -909,6 +910,18 @@ html:has(.app.chart-only) { overflow: hidden; }
 .analysis-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .analysis-heading h2 { margin: 0; font-size: 18px; }
 .analysis-dialog p { color: var(--text-dim); font-size: 13px; }
+.korean-stocks-search { display: flex; gap: 6px; margin-block: 10px; }
+.korean-stocks-search .search { min-width: 0; flex: 1; }
+.korean-stocks-search button { flex: none; }
+.korean-stocks-results { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.korean-stocks-results .tb-btn[aria-pressed="true"] { color: var(--accent); }
+.korean-stocks-results small,
+.korean-stocks-caption :is(small, span) { color: var(--text-dim); }
+.korean-stocks-caption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 6px; }
+.korean-stocks-caption span { font-size: 12px; }
+.korean-stocks-caption a, .korean-stocks-source a { color: inherit; }
+.korean-stocks-chart { display: block; width: 100%; height: 480px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.korean-stocks-dialog .korean-stocks-source { margin-bottom: 0; font-size: 11px; }
 .bitcoin-fortune-dialog {
   width: min(620px, calc(100vw - 24px));
   border-color: color-mix(in srgb, var(--accent) 40%, var(--border));

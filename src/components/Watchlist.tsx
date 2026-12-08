@@ -42,10 +42,11 @@ interface Props {
   /** Add a searched US stock; returns its market code, or null when the list is full. */
   onAddUs: (symbol: string, name: string) => string | null
   onRemoveUs: (market: string) => void
+  onOpenKr: () => void
   onCloseSheet?: () => void
 }
 
-export default function Watchlist({ markets, tickers, selected, onSelect, onAddUs, onRemoveUs, onCloseSheet }: Props) {
+export default function Watchlist({ markets, tickers, selected, onSelect, onAddUs, onRemoveUs, onOpenKr, onCloseSheet }: Props) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<Tab>(() => sourceOf(selected).id)
   const [favorites, setFavorites] = useState<string[]>(loadFavorites)
@@ -166,6 +167,7 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
               {s.label}
             </button>
           ))}
+          <button className="tb-btn" type="button" aria-haspopup="dialog" onClick={onOpenKr}>한국주식</button>
           <button className={`tb-btn ${tab === 'fav' ? 'on' : ''}`} onClick={() => setTab('fav')}>
             관심 {favorites.length}
           </button>

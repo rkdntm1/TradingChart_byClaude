@@ -12,6 +12,7 @@ import DailyFortune from './components/DailyFortune'
 import BitcoinFortune from './components/BitcoinFortune'
 import MarketSentiment from './components/MarketSentiment'
 import KimchiPremium from './components/KimchiPremium'
+import KoreanStocks from './components/KoreanStocks'
 import mascotArrivalImage from './assets/mascot-arrival.png'
 import mascotFarewellImage from './assets/mascot-farewell.png'
 import Tooltips from './components/Tooltips'
@@ -153,6 +154,7 @@ export default function App() {
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const [marketsOpen, setMarketsOpen] = useState(false)
   const closeMarkets = useCallback(() => setMarketsOpen(false), [])
+  const [koreanStocksOpen, setKoreanStocksOpen] = useState(false)
   const [compareOpen, setCompareOpen] = useState(false)
   const [chartOnly, setChartOnly] = useState(false)
   const singleChart = narrow || chartOnly
@@ -324,6 +326,7 @@ export default function App() {
       <Toasts toasts={toasts} onDismiss={dismissToast} onOpen={setMarket} />
       <Tooltips />
       {!chartPreview && <DailyFortune />}
+      {koreanStocksOpen && <KoreanStocks onClose={() => setKoreanStocksOpen(false)} />}
       {compareOpen && <CompareChart key={market} market={market} markets={markets} onClose={() => setCompareOpen(false)} />}
 
       <main className="main">
@@ -454,6 +457,7 @@ export default function App() {
         selected={market}
         onSelect={(code) => { setMarket(code); closeMarkets() }}
         onCloseSheet={narrow && marketsOpen ? closeMarkets : undefined}
+        onOpenKr={() => { closeMarkets(); setKoreanStocksOpen(true) }}
         onAddUs={(symbol, name) => addUsMarket(symbol, name)?.market ?? null}
         onRemoveUs={(code) => {
           removeUsMarket(code)
