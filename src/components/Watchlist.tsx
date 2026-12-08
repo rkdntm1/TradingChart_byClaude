@@ -171,13 +171,13 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
               {s.label}
             </button>
           ))}
-          {!SOURCES.some((s) => s.id === 'kr') && <button className="tb-btn" type="button" aria-haspopup="dialog" onClick={onOpenKr}>한국주식</button>}
+          {!SOURCES.some((s) => s.id === 'kr') && <button className="tb-btn" type="button" onClick={onOpenKr}>한국주식</button>}
           <button className={`tb-btn ${tab === 'fav' ? 'on' : ''}`} onClick={() => setTab('fav')}>
             관심 {favorites.length}
           </button>
         </div>
       </div>
-      {tab === 'kr' && <button className="tb-btn" type="button" aria-haspopup="dialog" onClick={onOpenKr}>한국주식 추가</button>}
+      {tab === 'kr' && <button className="tb-btn" type="button" onClick={onOpenKr}>한국주식 추가</button>}
       {tab === 'fav' && !manualOrder && (
         <button className="tb-btn" onClick={() => setSort(DEFAULT_SORT)}>저장한 순서로 보기</button>
       )}

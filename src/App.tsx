@@ -89,6 +89,11 @@ export default function App() {
   // Up to four charts; the active one is what the header, market list and toolbar control.
   const { layout, setLayout, count, cells, activeIndex, setActive, market, interval, setMarket, setInterval } =
     useChartLayout()
+  const [koreanStocksOpen, setKoreanStocksOpen] = useState(false)
+  const openMarket = useCallback((code: string) => {
+    setKoreanStocksOpen(false)
+    setMarket(code)
+  }, [setMarket])
   const [syncCharts, setSyncCharts] = usePersisted<'on' | 'off'>('chartview:sync', 'off')
   const [chartKind, setChartKind] = usePersisted<ChartKind>('chartview:kind', 'candles')
   const [chartSync] = useState(() => new EventTarget())
@@ -133,7 +138,7 @@ export default function App() {
   const { active, history, addAlert, removeAlert, clearHistory, toasts, dismissToast } = useAlerts(
     tickers,
     nameOf,
-    setMarket,
+    openMarket,
   )
   const [alertsOpen, setAlertsOpen] = useState(false)
 
@@ -157,7 +162,6 @@ export default function App() {
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const [marketsOpen, setMarketsOpen] = useState(false)
   const closeMarkets = useCallback(() => setMarketsOpen(false), [])
-  const [koreanStocksOpen, setKoreanStocksOpen] = useState(false)
   const [compareOpen, setCompareOpen] = useState(false)
   const [chartOnly, setChartOnly] = useState(false)
   const singleChart = narrow || chartOnly
@@ -231,11 +235,12 @@ export default function App() {
     : null
 
   useEffect(() => {
-    document.title = t ? `${formatPrice(t.trade_price, market)} ${pairLabel(market)} · ChartView` : 'ChartView'
-  }, [t, market])
+    document.title = koreanStocksOpen ? '한국주식 · ChartView'
+      : t ? `${formatPrice(t.trade_price, market)} ${pairLabel(market)} · ChartView` : 'ChartView'
+  }, [t, market, koreanStocksOpen])
 
   return (
-    <div className={`app${chartOnly ? ' chart-only' : ''}`}>
+    <div className={`app${chartOnly ? ' chart-only' : ''}${koreanStocksOpen ? ' korean-stocks-open' : ''}`}>
       <header className="topbar">
         <div className="brand">
           <img className="brand-mark" src={`${import.meta.env.BASE_URL}chartview-mark.svg`} width="24" height="24" alt="" />
@@ -245,15 +250,15 @@ export default function App() {
           {narrow ? (
             <button type="button" className="symbol-picker" aria-label="종목 검색 및 관심 목록"
               aria-haspopup="dialog" onClick={() => setMarketsOpen(true)}>
-              <span className="symbol-name">{info?.korean_name ?? market}</span>
-              <span className="symbol-code">{pairLabel(market)}</span>
+              <span className="symbol-name">{koreanStocksOpen ? '한국주식' : info?.korean_name ?? market}</span>
+              {!koreanStocksOpen && <span className="symbol-code">{pairLabel(market)}</span>}
               <span aria-hidden="true">▾</span>
             </button>
           ) : <>
-            <span className="symbol-name">{info?.korean_name ?? market}</span>
-            <span className="symbol-code">{pairLabel(market)}</span>
+            <span className="symbol-name">{koreanStocksOpen ? '한국주식' : info?.korean_name ?? market}</span>
+            {!koreanStocksOpen && <span className="symbol-code">{pairLabel(market)}</span>}
           </>}
-          {session && (
+          {!koreanStocksOpen && session && (
             <span
               className={`mkt-status ${holiday ? 'closed' : session}`}
               title={lastTrade ? `최근 체결 ${lastTrade} (한국 시간)` : undefined}
@@ -262,8 +267,8 @@ export default function App() {
               {lastTrade && <small> · 최근 체결 {lastTrade}</small>}
             </span>
           )}
-          {isKr && <span className="mkt-status" title="현재가 15초 간격 조회 · 차트는 마감 시세 기준">코스콤</span>}
-          {t && (
+          {!koreanStocksOpen && isKr && <span className="mkt-status" title="현재가 15초 간격 조회 · 차트는 마감 시세 기준">코스콤</span>}
+          {!koreanStocksOpen && t && (
             <>
               <span className={`symbol-price ${cls}`}>{formatPrice(t.trade_price, market)}</span>
               <span className={`symbol-change ${cls}`}>
@@ -274,7 +279,7 @@ export default function App() {
             </>
           )}
         </div>
-        {!isUs && !isKr && (
+        {!koreanStocksOpen && !isUs && !isKr && (
           <div className="topbar-market">
             <div className="market-badges">
               <MarketSentiment />
@@ -283,7 +288,7 @@ export default function App() {
             <BitcoinFortune />
           </div>
         )}
-        <div className="top-right">
+        {!koreanStocksOpen && <div className="top-right">
           {t && (
             <div className="stats">
               <div>
@@ -310,7 +315,7 @@ export default function App() {
             </svg>
             {active.length > 0 && <span className="badge">{active.length}</span>}
           </button>
-        </div>
+        </div>}
       </header>
       {alertsOpen && (
         <AlertPanel
@@ -325,25 +330,24 @@ export default function App() {
           onAdd={(price, note) => t && addAlert(market, price, t.trade_price, note)}
           onRemove={removeAlert}
           onClearHistory={clearHistory}
-          onOpenMarket={setMarket}
+          onOpenMarket={openMarket}
           onClose={closeAlerts}
         />
       )}
-      <Toasts toasts={toasts} onDismiss={dismissToast} onOpen={setMarket} />
+      <Toasts toasts={toasts} onDismiss={dismissToast} onOpen={openMarket} />
       <Tooltips />
       {!chartPreview && <DailyFortune />}
-      {koreanStocksOpen && <KoreanStocks onClose={() => setKoreanStocksOpen(false)}
-        onNative={koscomEnabled ? (code, name, exchange) => {
-          const item = addKrMarket(code, name, exchange)
-          if (!item) return false
-          setMarket(item.market)
-          setInterval('1D')
-          setKoreanStocksOpen(false)
-          return true
-        } : undefined} />}
       {compareOpen && <CompareChart key={market} market={market} markets={markets} onClose={() => setCompareOpen(false)} />}
 
       <main className="main">
+        {koreanStocksOpen ? <KoreanStocks onClose={() => setKoreanStocksOpen(false)}
+        onNative={koscomEnabled ? (code, name, exchange) => {
+          const item = addKrMarket(code, name, exchange)
+          if (!item) return false
+          openMarket(item.market)
+          setInterval('1D')
+          return true
+        } : undefined} /> : <>
         <div className="toolbar">
           <div className="interval-strip" role="group" aria-label="시간봉">
           {INTERVALS.filter((iv) => !isKr || isKoscomInterval(iv.id)).map((iv) => (
@@ -463,13 +467,14 @@ export default function App() {
             )
           })}
         </div>
+        </>}
       </main>
 
       <Watchlist
         markets={markets}
         tickers={tickers}
         selected={market}
-        onSelect={(code) => { setMarket(code); closeMarkets() }}
+        onSelect={(code) => { openMarket(code); closeMarkets() }}
         onCloseSheet={narrow && marketsOpen ? closeMarkets : undefined}
         onOpenKr={() => { closeMarkets(); setKoreanStocksOpen(true) }}
         onRemoveKr={(code) => {

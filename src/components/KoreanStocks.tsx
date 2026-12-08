@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { getJson } from '../lib/market/net'
-import AnalysisDialog from './AnalysisDialog'
 
 const CATALOG = 'https://aikstockdata.com/data/public/search_index_rows.json'
 const ESI = 'https://esi-trade.vercel.app'
@@ -56,19 +55,27 @@ export default function KoreanStocks({ onClose, onNative }: {
   const params = new URLSearchParams({ market: 'kr', symbol, tf: '1d', theme: 'dark', studies: 'sma:20', h: '480' })
   const widget = `${ESI}/chart/embed?${params}`
   const select = (stock: Stock) => {
+    if (onNative) {
+      setFull(!onNative(...stock))
+      return
+    }
     setSelected(stock)
     setQuery('')
   }
 
   return (
-    <AnalysisDialog title="한국주식" onClose={onClose} className="korean-stocks-dialog" closeText="×">
+    <section className="korean-stocks" aria-label="한국주식 차트">
+      <div className="korean-stocks-heading">
+        <h1>한국주식 차트</h1>
+        <button className="tb-btn" type="button" onClick={onClose}>이전 차트</button>
+      </div>
       <form className="korean-stocks-search" onSubmit={(event) => {
         event.preventDefault()
         if (match) select(match)
       }}>
         <input className="search" value={query} onChange={(event) => setQuery(event.target.value)}
           aria-label="한국주식 종목 검색" placeholder="종목명 또는 종목코드" autoComplete="off" />
-        <button className="tb-btn" type="submit" disabled={!match}>종목 선택</button>
+        <button className="tb-btn" type="submit" disabled={!match}>차트 보기</button>
       </form>
       <div className="korean-stocks-results" role="group" aria-label="한국주식 종목">
         {results.map((stock) => (
@@ -79,15 +86,15 @@ export default function KoreanStocks({ onClose, onNative }: {
         ))}
         {!results.length && <p>검색 결과가 없습니다. 종목코드로도 조회할 수 있습니다.</p>}
       </div>
+      {!onNative && <>
       <div className="korean-stocks-caption">
         <strong>{name} <small>{name !== code && `${code} · `}{market} · 일봉</small></strong>
-        {onNative ? <button className="tb-btn" type="button"
-          onClick={() => setFull(!onNative(code, name, market))}>ChartView에서 열기</button>
-          : <span>종가 기준 · <a href={widget} target="_blank" rel="noreferrer">esi 차트 새 탭에서 열기</a></span>}
+        <span>종가 기준 · <a href={widget} target="_blank" rel="noreferrer">esi 차트 새 탭에서 열기</a></span>
       </div>
+      <iframe key={symbol} className="korean-stocks-chart" src={widget} title={`${name} 일봉 차트`} />
+      </>}
       {full && <p role="status">저장할 수 있는 국내주식은 최대 20종목입니다.</p>}
-      {!onNative && <iframe key={symbol} className="korean-stocks-chart" src={widget} title={`${name} 일봉 차트`} />}
       <p className="korean-stocks-source">종목 목록 <a href="https://aikstockdata.com/en/api" target="_blank" rel="noreferrer">한국주식데이터</a> · 원천 금융감독원 DART·금융위원회 공공데이터포털</p>
-    </AnalysisDialog>
+    </section>
   )
 }
