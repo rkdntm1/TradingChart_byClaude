@@ -1791,10 +1791,10 @@ html:has(.app.chart-only) { overflow: hidden; }
     row-gap: 4px;
   }
   .topbar:has(> .topbar-market) > .top-right { grid-area: 1 / 3; }
-  .topbar > .topbar-market { grid-area: 2 / 1 / 3 / -1; justify-self: start; }
+  .topbar > .topbar-market { grid-area: 2 / 1 / 3 / -1; justify-self: start; column-gap: 6px; }
   .market-badge { gap: 6px; padding: 3px 7px; font-size: 10px; }
   .market-badge strong { font-size: 12px; }
-  .bitcoin-fortune-trigger { gap: 3px; min-height: 34px; padding-inline: 4px; font-size: 11px; }
+  .bitcoin-fortune-trigger { gap: 3px; min-height: 34px; padding-inline: 3px; font-size: 11px; }
   .bitcoin-fortune-icon { width: 18px; height: 18px; font-size: 13px; }
   .bitcoin-fortune-name { display: none; }
   .symbol { gap: 4px 8px; }
