@@ -6,7 +6,7 @@
 // plan allows only one concurrent stream per account, which a public site with
 // several visitors would exhaust. The Worker caches responses for a few seconds.
 
-import { getJson, poll } from './net'
+import { getJson } from './net'
 import type { Candle, DataSource, Interval, Market, Ticker } from './types'
 
 const PROXY = (import.meta.env.VITE_US_STOCK_PROXY as string | undefined)?.replace(/\/+$/, '')
@@ -290,6 +290,25 @@ async function fetchBars(market: string, interval: Interval, toUtcSec?: number):
   const res = await getJson<{ bars: AlpacaBar[] | null }>(`${requireProxy()}/bars?${params}`)
   // The Worker asks for newest-first; the chart wants oldest-first.
   return (res.bars ?? []).map(toCandle).reverse()
+}
+
+/** Repeatedly run `fn` every `ms` until stopped (never overlapping). */
+function poll(fn: () => Promise<void>, ms: number): () => void {
+  let stopped = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const loop = async () => {
+    try {
+      await fn()
+    } catch {
+      /* transient errors: try again next round */
+    }
+    if (!stopped) timer = setTimeout(loop, ms)
+  }
+  timer = setTimeout(loop, ms)
+  return () => {
+    stopped = true
+    clearTimeout(timer)
+  }
 }
 
 export const usStocks: DataSource = {

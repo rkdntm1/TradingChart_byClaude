@@ -809,7 +809,6 @@ html:has(.app.chart-only) { overflow: hidden; }
 }
 .tabs {
   display: flex;
-  flex-wrap: wrap;
   gap: 4px;
 }
 .list-head,
@@ -910,17 +909,6 @@ html:has(.app.chart-only) { overflow: hidden; }
 .analysis-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .analysis-heading h2 { margin: 0; font-size: 18px; }
 .analysis-dialog p { color: var(--text-dim); font-size: 13px; }
-.korean-stocks { flex: 1; overflow: auto; padding: 12px; }
-.korean-stocks-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.korean-stocks-heading h1 { margin: 0; font-size: 16px; }
-.korean-stocks-search { display: flex; gap: 6px; margin-block: 10px; }
-.korean-stocks-search .search { min-width: 0; flex: 1; }
-.korean-stocks-search button { flex: none; }
-.korean-stocks-results { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
-.korean-stocks-results small { color: var(--text-dim); }
-.korean-stocks-source a { color: inherit; }
-.korean-stocks-source { margin-bottom: 0; color: var(--text-dim); font-size: 11px; }
-.kr-daily-source { color: var(--text-dim); font-size: 11px; text-underline-offset: 2px; }
 .bitcoin-fortune-dialog {
   width: min(620px, calc(100vw - 24px));
   border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
@@ -1743,7 +1731,6 @@ html:has(.app.chart-only) { overflow: hidden; }
     height: auto;
     min-height: 100%;
   }
-  .app.korean-stocks-open { grid-template-rows: auto auto 1fr; }
   .stats {
     display: none;
   }
@@ -1895,7 +1882,6 @@ html:has(.app.chart-only) { overflow: hidden; }
   .app .symbol-price { grid-area: 1 / 2; }
   .app .symbol-change { grid-area: 2 / 2; }
   .app .symbol > .mkt-status { grid-area: 1 / 3 / span 2; }
-  .app .symbol > .kr-daily-source { grid-area: 1 / 3 / span 2; }
   .topbar:has(> .topbar-market) .symbol { grid-template-columns: minmax(0, auto) auto; }
   .topbar:has(> .topbar-market) .symbol-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

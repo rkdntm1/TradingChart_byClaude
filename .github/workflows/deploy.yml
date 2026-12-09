@@ -29,7 +29,6 @@ jobs:
       - run: npm run build
         env:
           VITE_DEPLOY_REVISION: ${{ github.run_id }}-${{ github.run_attempt }}
-          VITE_KOSCOM_PROXY: ${{ vars.KOSCOM_PROXY_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

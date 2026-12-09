@@ -13,13 +13,12 @@ export function registerMarkets(markets: Market[]) {
 
 /** Quote currency of a market code (works before markets are loaded). */
 export const quoteOf = (code: string): Quote =>
-  registry.get(code)?.quote ?? (code.startsWith('KRW-') || code.startsWith('KR-') ? 'KRW' : code.startsWith('US-') ? 'USD' : 'USDT')
+  registry.get(code)?.quote ?? (code.startsWith('KRW-') ? 'KRW' : code.startsWith('US-') ? 'USD' : 'USDT')
 
 /** Base asset, e.g. KRW-BTC → BTC, BTCUSDT → BTC, US-AAPL → AAPL. */
 export const baseOf = (code: string): string =>
   registry.get(code)?.base ??
-  (code.startsWith('KRW-') ? code.slice(4) : code.startsWith('US-') ? code.slice(3)
-    : code.startsWith('KR-') ? code.slice(code.lastIndexOf('-') + 1) : code.replace(/USDT$/, ''))
+  (code.startsWith('KRW-') ? code.slice(4) : code.startsWith('US-') ? code.slice(3) : code.replace(/USDT$/, ''))
 
 /** Display pair, e.g. "BTC/KRW" or "BTC/USDT". */
 export const pairLabel = (code: string) => `${baseOf(code)}/${quoteOf(code)}`

@@ -11,8 +11,6 @@
 //   /bars?symbol=AAPL&timeframe=15Min[&end=ISO]   latest 200 bars (before `end`)
 //   /assets                             every active, tradable US-listed stock as [symbol, name]
 
-import { koscomRoute } from './koscom.js'
-
 const DATA = 'https://data.alpaca.markets/v2'
 // The asset list lives on the trading API; paper-trading keys use the paper host.
 const TRADING = 'https://paper-api.alpaca.markets/v2'
@@ -80,7 +78,6 @@ export default {
     const headers = cors(origin)
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
     if (request.method !== 'GET') return json(405, { error: 'method not allowed' }, headers)
-    if (url.pathname.startsWith('/kr/')) return koscomRoute(url, env, headers)
     if (!env.ALPACA_KEY_ID || !env.ALPACA_SECRET_KEY) return json(500, { error: 'worker secrets not set' }, headers)
 
     if (url.pathname === '/snapshots') {

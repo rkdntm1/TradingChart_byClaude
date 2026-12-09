@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { INTERVALS, type Interval } from '../lib/market'
+import { INTERVALS, isLegacyKoreanStock, type Interval } from '../lib/market'
 
 /** Chart layouts: one chart, two side by side, two stacked, or a 2×2 grid. */
 export type LayoutId = '1' | '2h' | '2v' | '4'
@@ -45,8 +45,9 @@ const isInterval = (v: unknown): v is Interval => INTERVALS.some((iv) => iv.id =
 
 function loadCells(initialActive: number): Cell[] {
   // The first chart starts from the single-chart settings saved by earlier versions.
+  const savedMarket = read('chartview:market')
   const first: Cell = {
-    market: read('chartview:market') || 'KRW-BTC',
+    market: savedMarket && !isLegacyKoreanStock(savedMarket) ? savedMarket : 'KRW-BTC',
     interval: isInterval(read('chartview:interval')) ? (read('chartview:interval') as Interval) : '1D',
   }
   let saved: unknown = null
@@ -59,7 +60,7 @@ function loadCells(initialActive: number): Cell[] {
   return [first, ...DEFAULT_EXTRA].map((fallback, i) => {
     const c = list[i] as Partial<Cell> | undefined
     return {
-      market: typeof c?.market === 'string' && c.market ? c.market : fallback.market,
+      market: typeof c?.market === 'string' && c.market && !isLegacyKoreanStock(c.market) ? c.market : fallback.market,
       interval: i === initialActive ? '1D' : isInterval(c?.interval) ? c.interval : fallback.interval,
     }
   })

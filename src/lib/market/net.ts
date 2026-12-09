@@ -2,20 +2,6 @@
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-/** Repeatedly run an async request without overlapping requests. */
-export function poll(fn: () => Promise<void>, ms: number): () => void {
-  let stopped = false
-  const loop = async () => {
-    try { await fn() } catch { /* transient errors: try again next round */ }
-    if (!stopped) timer = setTimeout(loop, ms)
-  }
-  let timer = setTimeout(loop, ms)
-  return () => {
-    stopped = true
-    clearTimeout(timer)
-  }
-}
-
 /**
  * GET JSON with retries on 429 / 5xx / network errors (exponential backoff,
  * honoring Retry-After). Some exchanges return HTTP 200 with an `{ error }`

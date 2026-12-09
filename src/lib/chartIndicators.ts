@@ -5,6 +5,7 @@ import {
   LineSeries,
   LineStyle,
   type IChartApi,
+  type IPrimitivePaneView,
   type ISeriesApi,
   type SeriesType,
   type UTCTimestamp,
@@ -203,9 +204,29 @@ export function buildIndicator(
         lastValueVisible: false,
         crosshairMarkerVisible: false,
       }, pane)
-      const upperFill = band(overbought, 'rgba(232,71,63,0.24)', 'transparent')
-      const lowerFill = band(oversold, 'transparent', 'rgba(59,116,240,0.26)')
-      const line = chart.addSeries(LineSeries, lineOpts(color, { lastValueVisible: true }), pane)
+      const upperFill = band(overbought, 'rgba(232,71,63,0.36)', 'transparent')
+      const lowerFill = band(oversold, 'transparent', 'rgba(59,116,240,0.38)')
+      const line = chart.addSeries(LineSeries, lineOpts(color, {
+        lastValueVisible: true,
+        autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
+      }), pane)
+      const background: IPrimitivePaneView = {
+        zOrder: () => 'bottom',
+        renderer: () => ({
+          draw(target) {
+            target.useMediaCoordinateSpace(({ context, mediaSize: { width, height } }) => {
+              const upper = line.priceToCoordinate(overbought)
+              const lower = line.priceToCoordinate(oversold)
+              if (upper == null || lower == null) return
+              context.fillStyle = 'rgba(232,71,63,0.10)'
+              context.fillRect(0, 0, width, Math.max(0, upper))
+              context.fillStyle = 'rgba(59,116,240,0.11)'
+              context.fillRect(0, lower, width, Math.max(0, height - lower))
+            })
+          },
+        }),
+      }
+      line.attachPrimitive({ paneViews: () => [background] })
       line.createPriceLine({ price: overbought, color: 'rgba(232,71,63,0.5)', lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false })
       line.createPriceLine({ price: oversold, color: 'rgba(59,116,240,0.5)', lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false })
       let last: Series = []

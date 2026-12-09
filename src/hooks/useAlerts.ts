@@ -9,7 +9,7 @@ import {
   unlockSound,
   type PriceAlert,
 } from '../lib/alerts'
-import { formatPrice, priceUnit, type Ticker } from '../lib/market'
+import { formatPrice, isLegacyKoreanStock, priceUnit, type Ticker } from '../lib/market'
 
 export interface AlertToast {
   id: string
@@ -74,9 +74,12 @@ export function useAlerts(
   const clearHistory = useCallback(() => setAlerts((prev) => prev.filter((a) => !a.triggeredAt)), [])
   const dismissToast = useCallback((id: string) => setToasts((prev) => prev.filter((t) => t.id !== id)), [])
 
-  const active = useMemo(() => alerts.filter((a) => !a.triggeredAt).sort((a, b) => b.createdAt - a.createdAt), [alerts])
+  const active = useMemo(
+    () => alerts.filter((a) => !a.triggeredAt && !isLegacyKoreanStock(a.market)).sort((a, b) => b.createdAt - a.createdAt),
+    [alerts],
+  )
   const history = useMemo(
-    () => alerts.filter((a) => a.triggeredAt).sort((a, b) => b.triggeredAt! - a.triggeredAt!),
+    () => alerts.filter((a) => a.triggeredAt && !isLegacyKoreanStock(a.market)).sort((a, b) => b.triggeredAt! - a.triggeredAt!),
     [alerts],
   )
 

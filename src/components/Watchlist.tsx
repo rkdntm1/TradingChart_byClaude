@@ -3,6 +3,7 @@ import {
   cleanName,
   formatPrice,
   formatVolume,
+  isLegacyKoreanStock,
   isUserAddedUs,
   MAX_EXTRA_US,
   pairLabel,
@@ -28,7 +29,8 @@ const FAV_KEY = 'chartview:favorites'
 
 function loadFavorites(): string[] {
   try {
-    return JSON.parse(localStorage.getItem(FAV_KEY) ?? '["KRW-BTC","KRW-ETH","KRW-XRP"]')
+    return (JSON.parse(localStorage.getItem(FAV_KEY) ?? '["KRW-BTC","KRW-ETH","KRW-XRP"]') as string[])
+      .filter((code) => !isLegacyKoreanStock(code))
   } catch {
     return ['KRW-BTC', 'KRW-ETH', 'KRW-XRP']
   }
@@ -42,12 +44,10 @@ interface Props {
   /** Add a searched US stock; returns its market code, or null when the list is full. */
   onAddUs: (symbol: string, name: string) => string | null
   onRemoveUs: (market: string) => void
-  onOpenKr: () => void
-  onRemoveKr: (market: string) => void
   onCloseSheet?: () => void
 }
 
-export default function Watchlist({ markets, tickers, selected, onSelect, onAddUs, onRemoveUs, onOpenKr, onRemoveKr, onCloseSheet }: Props) {
+export default function Watchlist({ markets, tickers, selected, onSelect, onAddUs, onRemoveUs, onCloseSheet }: Props) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<Tab>(() => sourceOf(selected).id)
   const [favorites, setFavorites] = useState<string[]>(loadFavorites)
@@ -164,10 +164,7 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
         />
         <div className="tabs">
           {SOURCES.map((s) => (
-            <button key={s.id} className={`tb-btn ${tab === s.id ? 'on' : ''}`} onClick={() => {
-              setTab(s.id)
-              if (s.id === 'kr' && !markets.some((m) => m.source === 'kr')) onOpenKr()
-            }}>
+            <button key={s.id} className={`tb-btn ${tab === s.id ? 'on' : ''}`} onClick={() => setTab(s.id)}>
               {s.label}
             </button>
           ))}
@@ -176,7 +173,6 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
           </button>
         </div>
       </div>
-      {tab === 'kr' && <button className="tb-btn" type="button" onClick={onOpenKr}>한국주식 추가</button>}
       {tab === 'fav' && !manualOrder && (
         <button className="tb-btn" onClick={() => setSort(DEFAULT_SORT)}>저장한 순서로 보기</button>
       )}
@@ -208,7 +204,7 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
             favorite={favorites.includes(m.market)}
             onSelect={onSelect}
             onToggleFav={toggleFav}
-            onRemove={m.source === 'kr' ? onRemoveKr : isUserAddedUs(m.market) ? onRemoveUs : undefined}
+            onRemove={isUserAddedUs(m.market) ? onRemoveUs : undefined}
             reorder={manualOrder ? {
               editing: editingOrder,
               canMoveUp: index > 0,
