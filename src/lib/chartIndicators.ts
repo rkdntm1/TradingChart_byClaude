@@ -195,18 +195,51 @@ export function buildIndicator(
         lastValueVisible: true,
         autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
       }), pane)
+      const scale = chart.timeScale()
+      let bars: Candle[] = []
+      let last: Series = []
+      const bands = [
+        { level: overbought, direction: 1, color: 'rgba(232,71,63,0.10)' },
+        { level: oversold, direction: -1, color: 'rgba(59,116,240,0.11)' },
+      ]
       const background: IPrimitivePaneView = {
         zOrder: () => 'bottom',
         renderer: () => ({
           draw(target) {
             target.useMediaCoordinateSpace(({ context, mediaSize: { width, height } }) => {
-              const upper = line.priceToCoordinate(overbought)
-              const lower = line.priceToCoordinate(oversold)
-              if (upper == null || lower == null) return
-              context.fillStyle = 'rgba(232,71,63,0.10)'
-              context.fillRect(0, 0, width, Math.max(0, upper))
-              context.fillStyle = 'rgba(59,116,240,0.11)'
-              context.fillRect(0, lower, width, Math.max(0, height - lower))
+              for (const { level, direction, color } of bands) {
+                const threshold = line.priceToCoordinate(level)
+                if (threshold == null) continue
+                const y = direction > 0 ? 0 : Math.max(0, threshold)
+                const bottom = direction > 0 ? Math.min(height, threshold) : height
+                if (bottom <= y) continue
+                context.fillStyle = color
+                const halfBar = scale.options().barSpacing / 2
+                let start: number | null = null
+                let previous: number | null = null
+                for (let i = 0; i <= last.length; i++) {
+                  const value = last[i] ?? null
+                  const outside = value !== null && (value - level) * direction > 0
+                  const wasOutside = previous !== null && (previous - level) * direction > 0
+                  if (outside !== wasOutside) {
+                    const left = i > 0 ? scale.timeToCoordinate(t(bars[i - 1])) : null
+                    const right = i < bars.length ? scale.timeToCoordinate(t(bars[i])) : null
+                    // Match the RSI line's crossing between candle centers.
+                    const edge = previous !== null && value !== null && left !== null && right !== null
+                      ? left + (right - left) * (level - previous) / (value - previous)
+                      : outside ? (right === null ? null : right - halfBar)
+                        : (left === null ? null : left + halfBar)
+                    if (outside) {
+                      start = edge
+                    } else if (start !== null && edge !== null) {
+                      const x = Math.max(0, start)
+                      const end = Math.min(width, edge)
+                      if (end > x) context.fillRect(x, y, end - x, bottom - y)
+                    }
+                  }
+                  previous = value
+                }
+              }
             })
           },
         }),
@@ -214,14 +247,14 @@ export function buildIndicator(
       line.attachPrimitive({ paneViews: () => [background] })
       line.createPriceLine({ price: overbought, color: 'rgba(232,71,63,0.5)', lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false })
       line.createPriceLine({ price: oversold, color: 'rgba(59,116,240,0.5)', lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false })
-      let last: Series = []
       return {
         id,
         pane,
         title: `RSI(${length})`,
         series: [line],
         legend: [{ label: `RSI(${length})`, color }],
-        render: (bars, lastOnly) => {
+        render: (nextBars, lastOnly) => {
+          bars = nextBars
           last = rsi(bars.map((b) => b.close), length)
           push(line, bars, last, lastOnly)
         },
