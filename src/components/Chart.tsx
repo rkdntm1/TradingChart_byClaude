@@ -50,14 +50,15 @@ import {
 import DrawingToolbar from './DrawingToolbar'
 import ChartMascot from './ChartMascot'
 import PriceZoneDetails from './PriceZoneDetails'
+import { GUEST_DRAWING_LIMIT, type Preferences } from '../lib/accountPreferences'
 
 /** Fired after a chart saves drawings, so other charts showing the same market can reload. */
 const DRAWINGS_EVENT = 'chartview:drawings'
-let drawingClipboard: { market: string; drawing: Drawing } | undefined
+const drawingClipboard = new WeakMap<Preferences, { market: string; drawing: Drawing }>()
 
-function saveAndNotify(market: string, drawings: Drawing[], source: string) {
-  saveDrawings(market, drawings)
-  window.dispatchEvent(new CustomEvent(DRAWINGS_EVENT, { detail: { market, source } }))
+function saveAndNotify(preferences: Preferences, market: string, drawings: Drawing[], source: string) {
+  saveDrawings(preferences, market, drawings)
+  window.dispatchEvent(new CustomEvent(DRAWINGS_EVENT, { detail: { preferences, market, source } }))
 }
 
 export const UP = '#e8473f'
@@ -73,6 +74,11 @@ function heikinAshi(bar: Candle, previous?: Candle): Candle {
 }
 
 interface Props {
+  preferences: Preferences
+  signedIn: boolean
+  onDrawingLimit: () => void
+  rsiShading: boolean
+  onToggleRsiShading: () => void
   market: string
   interval: Interval
   indicators: IndicatorId[]
@@ -145,7 +151,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, showSwings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, showSwings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const onAlertAtRef = useRef(onAlertAt)
@@ -231,10 +237,18 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
   const [drafting, setDrafting] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [drawCount, setDrawCount] = useState(0)
+  const drawingLimit = signedIn ? Infinity : GUEST_DRAWING_LIMIT
+  const onDrawingLimitRef = useRef(onDrawingLimit)
+  onDrawingLimitRef.current = onDrawingLimit
+  const canAddDrawing = () => {
+    if ((primRef.current?.drawings.length ?? 0) < drawingLimit) return true
+    onDrawingLimitRef.current()
+    return false
+  }
 
   const persist = () => {
     const prim = primRef.current!
-    saveAndNotify(marketRef.current, prim.drawings, instanceId)
+    saveAndNotify(preferences, marketRef.current, prim.drawings, instanceId)
     setDrawCount(prim.drawings.length)
   }
 
@@ -283,6 +297,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
   }
 
   const chooseTool = (next: ToolId) => {
+    if (next !== 'cursor' && next !== 'alert' && !canAddDrawing()) return
     const prim = primRef.current!
     prim.draft = null
     setDrafting(false)
@@ -319,14 +334,15 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
     const prim = primRef.current
     const drawing = prim?.drawings.find((item) => item.id === prim.selectedId)
     if (!drawing) return false
-    drawingClipboard = { market, drawing: structuredClone(drawing) }
+    drawingClipboard.set(preferences, { market, drawing: structuredClone(drawing) })
     return true
   }
 
   const pasteDrawing = (target: Point) => {
     const prim = primRef.current
-    const clip = drawingClipboard
+    const clip = drawingClipboard.get(preferences)
     if (!prim || !clip || clip.market !== market || !candlesRef.current.length) return false
+    if (!canAddDrawing()) return false
     const [anchor] = clip.drawing.points
     const delta = target.price - anchor.price
     const timeDelta = target.time - anchor.time
@@ -451,6 +467,14 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
         setTool('cursor')
         return
       }
+      if (!canAddDrawing()) {
+        prim.draft = null
+        setDrafting(false)
+        toolRef.current = 'cursor'
+        setTool('cursor')
+        prim.update()
+        return
+      }
       if (!prim.draft) {
         prim.draft = { id: crypto.randomUUID(), type: current, points: POINTS_NEEDED[current] === 1 ? [pt] : [pt, pt] }
         if (POINTS_NEEDED[current] > 1) {
@@ -472,7 +496,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
       setDrafting(false)
       toolRef.current = 'cursor' // a trailing dblclick must not start a new drawing
       setTool('cursor')
-      saveAndNotify(marketRef.current, prim.drawings, instanceId)
+      saveAndNotify(preferences, marketRef.current, prim.drawings, instanceId)
       setDrawCount(prim.drawings.length)
       prim.update()
     }
@@ -553,7 +577,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
         if (moved) {
           down = null
           pushHistoryRef.current(before)
-          saveAndNotify(marketRef.current, prim.drawings, instanceId)
+          saveAndNotify(preferences, marketRef.current, prim.drawings, instanceId)
           return
         }
       }
@@ -743,11 +767,11 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
   // Another chart (same market, other cell) changed the drawings: reload them here.
   useEffect(() => {
     const onChange = (e: Event) => {
-      const { market: m, source } = (e as CustomEvent<{ market: string; source: string }>).detail
-      if (source === instanceId || m !== marketRef.current) return
+      const { preferences: store, market: m, source } = (e as CustomEvent<{ preferences: Preferences; market: string; source: string }>).detail
+      if (store !== preferences || source === instanceId || m !== marketRef.current) return
       const prim = primRef.current
       if (!prim) return
-      prim.drawings = loadDrawings(m)
+      prim.drawings = loadDrawings(preferences, m, drawingLimit)
       prim.draft = null
       if (!prim.drawings.some((d) => d.id === prim.selectedId)) {
         prim.selectedId = null
@@ -762,12 +786,12 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
     window.addEventListener(DRAWINGS_EVENT, onChange)
     return () => window.removeEventListener(DRAWINGS_EVENT, onChange)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [drawingLimit, instanceId, preferences])
 
   // Each market keeps its own drawings.
   useEffect(() => {
     const prim = primRef.current!
-    prim.drawings = loadDrawings(market)
+    prim.drawings = loadDrawings(preferences, market, drawingLimit)
     undoRef.current = []
     redoRef.current = []
     setHistoryVersion((v) => v + 1)
@@ -777,7 +801,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
     setDrafting(false)
     setDrawCount(prim.drawings.length)
     prim.update()
-  }, [market])
+  }, [drawingLimit, market, preferences])
 
   // (Re)build indicator series whenever the selection or price precision changes.
   useEffect(() => {
@@ -788,7 +812,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
     // Keep a stable order regardless of click order.
     const ordered = INDICATORS.filter((d) => indicators.includes(d.id))
     let nextPane = 1
-    const built = ordered.map((d) => buildIndicator(d.id, chart, d.pane === 'overlay' ? 0 : nextPane++, precision, indicatorParams))
+    const built = ordered.map((d) => buildIndicator(d.id, chart, d.pane === 'overlay' ? 0 : nextPane++, precision, indicatorParams, rsiShading))
     const panes = chart.panes()
     // Relative sizes (not pixels) so the split survives window resizes:
     // price pane ≈ 4 parts, each indicator pane 1 part.
@@ -798,7 +822,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
     groupsRef.current = built
     setGroups(built)
     built.forEach((g) => g.render(candlesRef.current, false))
-  }, [indicators, precision, indicatorParams])
+  }, [indicators, precision, indicatorParams, rsiShading])
 
   // Load data and render the selected chart type.
   useEffect(() => {
@@ -827,6 +851,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
     let higher: Zone[] = []
     let higherBucket: number | undefined
     const renderZones = () => {
+      if (!signedIn) return
       const overlay = zoneOverlayRef.current
       if (!overlay) return
       const all = priceZones(candlesRef.current, { showPending: true, limit: Infinity })
@@ -1006,7 +1031,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
       unsubscribe()
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange)
     }
-  }, [market, interval, kind, higherInterval, higherLabel])
+  }, [market, interval, kind, higherInterval, higherLabel, signedIn])
 
   const bar = legend?.bar
   const up = bar ? bar.close >= bar.open : true
@@ -1238,6 +1263,8 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
             onClick={() => onToggleZones('support')}>매수 후보</button>
           <button type="button" className="ctrl-btn zone-toggle sell" aria-pressed={showSellZones}
             onClick={() => onToggleZones('resistance')}>매도 후보</button>
+          {indicators.includes('rsi') && <button type="button" className="ctrl-btn"
+            aria-pressed={rsiShading} onClick={onToggleRsiShading}>RSI 음영</button>}
         </>}
         {active && <button type="button" className="ctrl-btn mascot-toggle" aria-pressed={showMascot}
           data-tooltip="차트 위 치이카와 표시" onClick={onToggleMascot}>치이카와</button>}
@@ -1296,7 +1323,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
           <b>{formatPrice(priceMenu.point.price, market)}</b>
           <button type="button" autoFocus onClick={() => {
             const prim = primRef.current
-            if (prim) {
+            if (prim && canAddDrawing()) {
               if (!showDrawings) onShowDrawings(true)
               pushHistory()
               const drawing: Drawing = { id: crypto.randomUUID(), type: 'hline', points: [priceMenu.point] }
@@ -1315,7 +1342,7 @@ export default function Chart({ market, interval, indicators, showSwings, showDr
             copyDrawing()
             setPriceMenu(null)
           }}>선택한 드로잉 복사</button>}
-          {drawingClipboard?.market === market && <button type="button" onClick={() => {
+          {drawingClipboard.get(preferences)?.market === market && <button type="button" onClick={() => {
             pasteDrawing(priceMenu.point)
             setPriceMenu(null)
           }}>여기에 드로잉 붙여넣기</button>}

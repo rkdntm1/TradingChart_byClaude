@@ -51,7 +51,7 @@
 - **PNG 캡처**: 활성 차트 하단의 **캡처** 버튼으로 표시 중인 차트, 거래량, 지표, 드로잉을 이미지로 저장
 - **차트 위 치이카와**: 활성 차트의 종가 흐름을 따라 오르막에서는 기어가고 내리막에서는 미끄러짐. 차트 하단의 **치이카와** 버튼으로 표시를 끄거나 켤 수 있음
 - **종목 비교**: 비교할 종목을 한글·영문 이름이나 심볼로 검색한 뒤, 두 종목의 공통 일봉 첫 종가를 0%로 맞춰 누적 등락률을 비교
-- 선택한 종목·기간·지표를 브라우저에 기억
+- 선택한 종목과 기간은 브라우저에 저장. 로그인하면 관심종목, 순서, 종목별 드로잉, 지표 켜기·끄기와 세부 설정을 Supabase 계정에 저장
 - 다크/라이트 모드 자동 전환, 모바일 레이아웃
   - 모바일에서 상단 종목명을 누르면 종목 검색과 관심 목록을 바로 열 수 있고, 지표 설정의 적용 버튼은 하단에 고정
   - 모바일에서 시간봉은 가로로 밀어 보고, **차트 값**으로 범례를 펼친다. 수평선과 가격 알림은 그리기 도구에서도 추가할 수 있다. 관심 탭의 **순서 편집**에서 위·아래 버튼으로 종목을 이동
@@ -70,7 +70,7 @@ npm run dev      # http://localhost:5173
 npm run build    # dist/ 에 정적 파일 생성
 ```
 
-API 키가 필요 없습니다. 브라우저에서 빗썸 API(`api.bithumb.com`)와 바이낸스 시세 전용 API(`data-api.binance.vision`)를 직접 호출합니다.
+코인 차트는 API 키 없이 볼 수 있습니다. 브라우저에서 빗썸 API(`api.bithumb.com`)와 바이낸스 시세 전용 API(`data-api.binance.vision`)를 직접 호출합니다.
 
 > 처음에는 업비트 API를 썼지만, 업비트는 브라우저에서 보낸 요청(Origin 헤더 포함)을 10초당 1회로 제한해서 배포 사이트에서 시세를 불러올 수 없었습니다. 빗썸 v1 API는 업비트와 형식이 거의 같고 브라우저에서 바로 호출할 수 있어서 전환했습니다.
 
@@ -81,6 +81,21 @@ API 키가 필요 없습니다. 브라우저에서 빗썸 API(`api.bithumb.com`)
 - 주소: https://rkdntm1.github.io/TradingChart_byClaude/
 - 최초 1회 설정: 저장소 **Settings → Pages → Build and deployment → Source** 를 **GitHub Actions** 로 선택
 - `vite.config.ts`의 `base: './'` 덕분에 하위 경로에서도 정적 파일이 올바르게 로드됩니다.
+
+## Supabase 로그인 설정
+
+상단 가격 알림 옆 **로그인**에서 Google 또는 카카오를 선택합니다. 비로그인 상태에서도 차트와 RSI 선을 볼 수 있고 종목당 드로잉 3개를 사용할 수 있습니다. 네 번째 드로잉, 관심종목 등록·순서 편집, 매수·매도 후보, RSI 음영은 로그인 후 사용할 수 있습니다.
+
+1. **Supabase 프로젝트를 만듭니다.** Free 플랜으로 시작하고 **SQL Editor → New query**에서 [설정 테이블 마이그레이션](supabase/migrations/202612090001_chartview_preferences.sql)을 한 번 실행합니다. Supabase Auth가 회원과 연결된 소셜 계정을 관리합니다. 차트 설정 테이블에는 계정 ID와 설정만 저장하며, 사용자는 자신의 행만 읽고 쓸 수 있습니다.
+2. **ChartView 복귀 주소를 등록합니다.** Supabase **Authentication → URL Configuration**의 **Site URL**과 **Redirect URLs**에 `https://rkdntm1.github.io/TradingChart_byClaude/`를 설정합니다. 로컬에서 시험할 때만 `http://localhost:5173/`도 Redirect URLs에 등록합니다. Google과 카카오에 등록할 콜백은 이 주소와 별도로 Supabase 공급자 화면에 표시되는 `https://<project-ref>.supabase.co/auth/v1/callback`입니다. [Supabase 복귀 주소 안내](https://supabase.com/docs/guides/auth/redirect-urls)
+3. **Google을 연결합니다.** Google Auth Platform에서 동의 화면과 외부 사용자를 설정하고 **Web application** OAuth 클라이언트를 만듭니다. **Authorized JavaScript origins**에 `https://rkdntm1.github.io`를, **Authorized redirect URIs**에 Supabase 콜백을 등록합니다. Google Client ID와 Client Secret은 Supabase **Authentication → Sign In / Providers → Google**에 입력하고 활성화합니다. 공개 사이트에서 일반 이용자도 로그인하도록 할 때는 테스트 사용자 설정과 게시 상태를 확인합니다. [Google 연결 안내](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+4. **카카오를 연결합니다.** 카카오디벨로퍼스에서 앱을 만들고 카카오 로그인을 켭니다. **앱 설정 → 플랫폼 키 → REST API 키**에 동일한 Supabase 콜백을 등록하고 카카오 로그인 Client Secret을 활성화합니다. REST API 키와 Client Secret을 Supabase의 **Kakao** 공급자 화면에 입력합니다. 카카오에서 이메일 제공 권한이 없으면 이메일 동의항목을 생략하고 Supabase의 **Allow users without an email**을 켭니다. [카카오 연결 안내](https://supabase.com/docs/guides/auth/social-sign-in/auth-kakao)
+5. **GitHub Pages 변수 두 개를 등록합니다.** 저장소 **Settings → Secrets and variables → Actions → Variables**에 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`를 추가합니다. 값은 Supabase 프로젝트 URL과 `sb_publishable_`로 시작하는 공개 키입니다. Google·카카오 Client Secret은 각 Supabase 공급자 설정에만 넣습니다. Supabase secret/service-role 키는 프런트엔드에서 사용하지 않습니다.
+6. **다시 배포합니다.** GitHub **Actions → Deploy to GitHub Pages → Run workflow**를 실행합니다. 실제 사이트에서 두 공급자로 각각 로그인하고, 로그아웃 뒤 로그인 제한과 다른 기기에서 설정이 불러와지는지 확인합니다.
+
+로컬 개발 시에는 위 공개 변수 두 개를 `.env.local`에 넣고 개발 서버를 다시 시작합니다. 변수가 없으면 로그인 안내창은 열리지만 두 공급자 버튼은 설정 완료까지 비활성화됩니다.
+
+로그인 후 **내 계정 → 이 기기의 설정 가져오기**를 선택하면 기존 브라우저의 드로잉·관심종목·지표 설정을 아직 비어 있는 계정 항목에 가져옵니다. 가입 전 데이터는 사용자가 직접 선택할 때 가져옵니다. 로그인 세션과 토큰 갱신은 Supabase SDK가 처리하며, 설정 변경은 묶어서 저장합니다. 연결이 끊긴 동안의 미전송 변경은 해당 계정별로 브라우저에 임시 보관하고 다시 연결되면 전송합니다. 다른 기기에서는 새로고침하거나 다시 로그인할 때 서버에 저장된 최신 설정을 읽습니다.
 
 ## 미국 주식 (Cloudflare Worker)
 

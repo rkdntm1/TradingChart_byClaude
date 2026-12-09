@@ -139,6 +139,7 @@ export function buildIndicator(
   pane: number,
   precision: number,
   params: IndicatorParams = DEFAULT_PARAMS,
+  rsiShading = true,
 ): IndicatorGroup {
   const priceFormat = { type: 'price' as const, precision, minMove: 1 / 10 ** precision }
   switch (id) {
@@ -204,8 +205,10 @@ export function buildIndicator(
         lastValueVisible: false,
         crosshairMarkerVisible: false,
       }, pane)
-      const upperFill = fill(overbought, 'rgba(232,71,63,0.36)', 'transparent')
-      const lowerFill = fill(oversold, 'transparent', 'rgba(59,116,240,0.38)')
+      const fills = rsiShading ? [
+        fill(overbought, 'rgba(232,71,63,0.36)', 'transparent'),
+        fill(oversold, 'transparent', 'rgba(59,116,240,0.38)'),
+      ] : []
       const line = chart.addSeries(LineSeries, lineOpts(color, {
         lastValueVisible: true,
         autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
@@ -254,20 +257,19 @@ export function buildIndicator(
           },
         }),
       }
-      line.attachPrimitive({ paneViews: () => [background] })
+      if (rsiShading) line.attachPrimitive({ paneViews: () => [background] })
       line.createPriceLine({ price: overbought, color: 'rgba(232,71,63,0.5)', lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false })
       line.createPriceLine({ price: oversold, color: 'rgba(59,116,240,0.5)', lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false })
       return {
         id,
         pane,
         title: `RSI(${length})`,
-        series: [upperFill, lowerFill, line],
+        series: [...fills, line],
         legend: [{ label: `RSI(${length})`, color }],
         render: (nextBars, lastOnly) => {
           bars = nextBars
           last = rsi(bars.map((b) => b.close), length)
-          push(upperFill, bars, last, lastOnly)
-          push(lowerFill, bars, last, lastOnly)
+          for (const fill of fills) push(fill, bars, last, lastOnly)
           push(line, bars, last, lastOnly)
         },
         valuesAt: (i) => [{ label: 'RSI', color, value: at(last, i), kind: 'plain' }],

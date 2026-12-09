@@ -16,6 +16,7 @@ import {
   type UsAsset,
 } from '../lib/market'
 import { useDialogBackdrop } from '../hooks/useDialogBackdrop'
+import { favoriteKey, type Preferences } from '../lib/accountPreferences'
 
 type Tab = SourceId | 'fav'
 type SortKey = 'value' | 'change' | 'price'
@@ -25,18 +26,19 @@ interface Sort {
 }
 const DEFAULT_SORT: Sort = { key: 'value', dir: -1 }
 
-const FAV_KEY = 'chartview:favorites'
-
-function loadFavorites(): string[] {
+function loadFavorites(preferences: Preferences): string[] {
   try {
-    return (JSON.parse(localStorage.getItem(FAV_KEY) ?? '["KRW-BTC","KRW-ETH","KRW-XRP"]') as string[])
-      .filter((code) => !isLegacyKoreanStock(code))
+    const saved: unknown = JSON.parse(preferences.read(favoriteKey) ?? '[]')
+    return Array.isArray(saved) ? saved.filter((code) => typeof code === 'string' && !isLegacyKoreanStock(code)) : []
   } catch {
-    return ['KRW-BTC', 'KRW-ETH', 'KRW-XRP']
+    return []
   }
 }
 
 interface Props {
+  preferences: Preferences
+  signedIn: boolean
+  onFavoriteLocked: () => void
   markets: Market[]
   tickers: Record<string, Ticker>
   selected: string
@@ -47,10 +49,11 @@ interface Props {
   onCloseSheet?: () => void
 }
 
-export default function Watchlist({ markets, tickers, selected, onSelect, onAddUs, onRemoveUs, onCloseSheet }: Props) {
+export default function Watchlist({ preferences, signedIn, onFavoriteLocked, markets, tickers, selected, onSelect, onAddUs, onRemoveUs, onCloseSheet }: Props) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<Tab>(() => sourceOf(selected).id)
-  const [favorites, setFavorites] = useState<string[]>(loadFavorites)
+  const [initialFavorites] = useState(() => loadFavorites(preferences))
+  const [favorites, setFavorites] = useState(initialFavorites)
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
   const [editingOrder, setEditingOrder] = useState(false)
   const sheetRef = useRef<HTMLDialogElement>(null)
@@ -83,20 +86,21 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
   }
 
   useEffect(() => {
-    try {
-      localStorage.setItem(FAV_KEY, JSON.stringify(favorites))
-    } catch {
-      /* storage unavailable */
-    }
-  }, [favorites])
+    if (signedIn && favorites !== initialFavorites) preferences.write(favoriteKey, JSON.stringify(favorites))
+  }, [favorites, initialFavorites, preferences, signedIn])
 
   // Follow the selected market across exchanges (e.g. opened from an alert), unless on favorites.
   useEffect(() => {
     setTab((t) => (t === 'fav' ? t : sourceOf(selected).id))
   }, [selected])
 
-  const toggleFav = (code: string) =>
+  const toggleFav = (code: string) => {
+    if (!signedIn) {
+      onFavoriteLocked()
+      return
+    }
     setFavorites((f) => (f.includes(code) ? f.filter((c) => c !== code) : [...f, code]))
+  }
 
   // Order by 24h trade value; re-sorting every tick would make rows jump, so only
   // re-sort when the market list, tab, query or the first tickers change.
@@ -177,7 +181,7 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
         <button className="tb-btn" onClick={() => setSort(DEFAULT_SORT)}>저장한 순서로 보기</button>
       )}
       {manualOrder && <button type="button" className="tb-btn favorite-order-toggle"
-        aria-pressed={editingOrder} onClick={() => setEditingOrder((editing) => !editing)}>
+        aria-pressed={editingOrder} onClick={() => signedIn ? setEditingOrder((editing) => !editing) : onFavoriteLocked()}>
         {editingOrder ? '순서 편집 완료' : '순서 편집'}
       </button>}
       <div className="list-head">
@@ -205,7 +209,7 @@ export default function Watchlist({ markets, tickers, selected, onSelect, onAddU
             onSelect={onSelect}
             onToggleFav={toggleFav}
             onRemove={isUserAddedUs(m.market) ? onRemoveUs : undefined}
-            reorder={manualOrder ? {
+            reorder={manualOrder && signedIn ? {
               editing: editingOrder,
               canMoveUp: index > 0,
               canMoveDown: index + 1 < rows.length,

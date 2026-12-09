@@ -187,8 +187,44 @@
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 8px;
 }
+.account-trigger {
+  flex: none;
+  white-space: nowrap;
+  min-height: 36px;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.account-dialog {
+  box-sizing: border-box;
+  width: min(390px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel, var(--bg));
+  color: var(--text);
+}
+.account-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.account-dialog p { margin: 12px 0; line-height: 1.5; overflow-wrap: anywhere; }
+.account-dialog .ap-head button { font-size: 22px; min-width: 38px; min-height: 38px; }
+.account-providers { display: grid; gap: 8px; }
+.account-provider, .account-main-action {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+.account-provider.google { background: #fff; color: #202124; }
+.account-provider.kakao { background: #fee500; color: #191919; }
+.account-provider:disabled { opacity: 0.55; cursor: default; }
+.account-main-action { width: 100%; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.account-actions button { border: 1px solid var(--border); min-height: 38px; }
+.account-message { color: var(--text-dim); font-size: 13px; }
 .bell {
   position: relative;
   width: 36px;
@@ -1795,6 +1831,8 @@ html:has(.app.chart-only) { overflow: hidden; }
 /* Phones: keep the legend from covering the chart. */
 @media (max-width: 600px) {
   .topbar { gap: 8px; padding-inline: 10px; }
+  .topbar .top-right { gap: 4px; }
+  .topbar .account-trigger { font-size: 12px; padding-inline: 6px; }
   .topbar:has(> .topbar-market) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;

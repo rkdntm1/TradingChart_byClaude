@@ -16,6 +16,10 @@ import mascotArrivalImage from './assets/mascot-arrival.png'
 import mascotFarewellImage from './assets/mascot-farewell.png'
 import Tooltips from './components/Tooltips'
 import Watchlist from './components/Watchlist'
+import AccountDialog, { type AccountDialogMode, type AccountGate } from './components/AccountDialog'
+import { useAccount } from './hooks/useAccount'
+import { browserPreferences, guestPreferences, importGuestPreferences, type Preferences } from './lib/accountPreferences'
+import { supabase } from './lib/supabase'
 import { useMarketData } from './hooks/useMarketData'
 import { LAYOUTS, useChartLayout, type LayoutId } from './hooks/useChartLayout'
 import {
@@ -32,23 +36,18 @@ import './App.css'
 
 const query = new URLSearchParams(window.location.search)
 const chartPreview = query.get('style') === 'compact' || query.get('zones') === 'preview' || query.get('latest') === 'preview'
+const authFailed = query.has('error') || new URLSearchParams(window.location.hash.slice(1)).has('error')
 
-function usePersisted<T extends string>(key: string, initial: T, fallbackKey?: string) {
+function usePersisted<T extends string>(key: string, initial: T, fallbackKey?: string, store = browserPreferences) {
   const [value, setValue] = useState<T>(() => {
-    try {
-      const saved = localStorage.getItem(key) ?? (fallbackKey ? localStorage.getItem(fallbackKey) : null)
-      return (saved as T) || initial
-    } catch {
-      return initial
-    }
+    const saved = store.read(key) ?? (fallbackKey ? store.read(fallbackKey) : null)
+    return (saved as T | null) ?? initial
   })
+  // Only store user changes so existing local settings can be imported into an unused account.
+  const [original] = useState(value)
   useEffect(() => {
-    try {
-      localStorage.setItem(key, value)
-    } catch {
-      /* storage unavailable */
-    }
-  }, [key, value])
+    if (value !== original || store.read(key) !== null) store.write(key, value)
+  }, [key, original, store, value])
   return [value, setValue] as const
 }
 
@@ -82,6 +81,54 @@ function LayoutIcon({ id }: { id: LayoutId }) {
 }
 
 export default function App() {
+  const account = useAccount()
+  const [mode, setMode] = useState<AccountDialogMode | null>(authFailed ? 'login' : null)
+  const [loginError, setLoginError] = useState(authFailed)
+  const [importVersion, setImportVersion] = useState(0)
+  const close = useCallback(() => {
+    setMode(null)
+    setLoginError(false)
+  }, [])
+  const dialogMode = mode === 'account' && !account.user ? 'login' : mode === 'login' && account.user ? 'account' : mode
+  const askLogin = (gate: AccountGate) => setMode(account.user ? 'account' : gate)
+  const profile = account.user?.user_metadata
+  const userLabel = [account.user?.email, profile?.full_name, profile?.name, profile?.preferred_username]
+    .find((value): value is string => typeof value === 'string' && value.length > 0)
+  const status = account.loadFailed ? '계정 설정을 불러오지 못했습니다.'
+    : !account.store ? '계정 설정을 불러오는 중…'
+      : account.syncStatus === 'saving' ? '계정에 저장 중…'
+        : account.syncStatus === 'error' ? '저장하지 못했습니다. 연결이 복구되면 다시 시도합니다.' : '계정에 저장됨'
+
+  return <>
+    <ChartView key={account.store ? `${account.user?.id}:${importVersion}` : 'guest'}
+      preferences={account.store ?? guestPreferences} signedIn={Boolean(account.store)}
+      accountLabel={account.user ? '내 계정' : '로그인'}
+      onAccount={() => setMode(account.user ? 'account' : 'login')} onLocked={askLogin} />
+    {dialogMode && <AccountDialog mode={dialogMode} onClose={close} onLogin={() => setMode('login')}
+      userLabel={userLabel ?? 'ChartView 회원'}
+      status={status} error={loginError ? '로그인이 취소됐거나 완료되지 않았습니다.' : undefined}
+      onRetry={account.loadFailed ? account.retry : account.syncStatus === 'error' && account.store
+        ? () => { void account.store?.flush() } : undefined}
+      onImport={account.store ? () => {
+        importGuestPreferences(account.store!)
+        setImportVersion((version) => version + 1)
+      } : undefined}
+      onSignOut={async () => {
+        await account.store?.flush()
+        const result = await supabase?.auth.signOut({ scope: 'local' })
+        if (result?.error) return '로그아웃하지 못했습니다. 다시 시도해 주세요.'
+        close()
+      }} />}
+  </>
+}
+
+function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked }: {
+  preferences: Preferences
+  signedIn: boolean
+  accountLabel: string
+  onAccount: () => void
+  onLocked: (gate: AccountGate) => void
+}) {
   // Up to four charts; the active one is what the header, market list and toolbar control.
   const { layout, setLayout, count, cells, activeIndex, setActive, market, interval, setMarket, setInterval } =
     useChartLayout()
@@ -90,12 +137,17 @@ export default function App() {
   const [chartSync] = useState(() => new EventTarget())
   // Phones: only the active chart is mounted (no hidden charts holding data connections).
   const narrow = useNarrow()
-  const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi')
-  const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on')
-  const [showDrawings, setShowDrawings] = usePersisted<'on' | 'off'>('chartview:show-drawings', 'on')
-  const [buyZones, setBuyZones] = usePersisted<'on' | 'off'>('chartview:preview-buy-zones', 'on', 'chartview:preview-zones')
-  const [sellZones, setSellZones] = usePersisted<'on' | 'off'>('chartview:preview-sell-zones', 'on', 'chartview:preview-zones')
+  const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi', undefined, preferences)
+  const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on', undefined, preferences)
+  const [showDrawings, setShowDrawings] = usePersisted<'on' | 'off'>('chartview:show-drawings', 'on', undefined, preferences)
+  const [buyZones, setBuyZones] = usePersisted<'on' | 'off'>('chartview:preview-buy-zones', 'on', 'chartview:preview-zones', preferences)
+  const [sellZones, setSellZones] = usePersisted<'on' | 'off'>('chartview:preview-sell-zones', 'on', 'chartview:preview-zones', preferences)
+  const [rsiShading, setRsiShading] = usePersisted<'on' | 'off'>('chartview:rsi-shading', 'on', undefined, preferences)
   const toggleZones = (side: Zone['side']) => {
+    if (!signedIn) {
+      onLocked({ title: '매수·매도 후보 표시', description: '차트에 매수·매도 후보를 표시하려면 로그인해 주세요.' })
+      return
+    }
     const set = side === 'support' ? setBuyZones : setSellZones
     set(value => value === 'on' ? 'off' : 'on')
   }
@@ -136,19 +188,15 @@ export default function App() {
   // Indicator periods etc., saved as JSON and validated on load.
   const [indicatorParams, setIndicatorParams] = useState<IndicatorParams>(() => {
     try {
-      return normalizeParams(JSON.parse(localStorage.getItem('chartview:indicator-params') ?? 'null'))
+      return normalizeParams(JSON.parse(preferences.read('chartview:indicator-params') ?? 'null'))
     } catch {
       return normalizeParams(null)
     }
   })
   const applyIndicatorParams = useCallback((p: IndicatorParams) => {
     setIndicatorParams(p)
-    try {
-      localStorage.setItem('chartview:indicator-params', JSON.stringify(p))
-    } catch {
-      /* storage unavailable */
-    }
-  }, [])
+    preferences.write('chartview:indicator-params', JSON.stringify(p))
+  }, [preferences])
   const [settingsOpen, setSettingsOpen] = useState(false)
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const [marketsOpen, setMarketsOpen] = useState(false)
@@ -302,6 +350,7 @@ export default function App() {
             </svg>
             {active.length > 0 && <span className="badge">{active.length}</span>}
           </button>
+          <button type="button" className="tb-btn account-trigger" aria-haspopup="dialog" onClick={onAccount}>{accountLabel}</button>
         </div>
       </header>
       {alertsOpen && (
@@ -422,11 +471,22 @@ export default function App() {
                   market={c.market}
                   interval={c.interval}
                   indicators={indicators}
+                  preferences={preferences}
+                  signedIn={signedIn}
+                  onDrawingLimit={() => onLocked({
+                    title: '드로잉을 더 추가하려면 로그인',
+                    description: '로그인 없이 종목당 드로잉을 3개까지 사용할 수 있습니다. 네 번째부터는 로그인해 주세요.',
+                  })}
+                  rsiShading={signedIn && rsiShading === 'on'}
+                  onToggleRsiShading={() => {
+                    if (signedIn) setRsiShading(value => value === 'on' ? 'off' : 'on')
+                    else onLocked({ title: 'RSI 영역 음영', description: 'RSI 과매수·과매도 영역에 색을 표시하려면 로그인해 주세요.' })
+                  }}
                   showSwings={showSwings === 'on'}
                   showDrawings={showDrawings === 'on'}
                   onShowDrawings={(visible) => setShowDrawings(visible ? 'on' : 'off')}
-                  showBuyZones={buyZones === 'on'}
-                  showSellZones={sellZones === 'on'}
+                  showBuyZones={signedIn && buyZones === 'on'}
+                  showSellZones={signedIn && sellZones === 'on'}
                   onToggleZones={toggleZones}
                   showMascot={showMascot === 'on'}
                   onToggleMascot={toggleMascot}
@@ -449,6 +509,12 @@ export default function App() {
       </main>
 
       <Watchlist
+        preferences={preferences}
+        signedIn={signedIn}
+        onFavoriteLocked={() => {
+          closeMarkets()
+          onLocked({ title: '관심종목 등록', description: '관심종목을 등록하고 목록을 저장하려면 로그인해 주세요.' })
+        }}
         markets={markets}
         tickers={tickers}
         selected={market}

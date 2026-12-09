@@ -4,6 +4,7 @@
 // Points are stored as (UTC bar time, price) rather than pixels or bar indexes,
 // so drawings survive interval changes, history loading and page reloads.
 import type { CanvasRenderingTarget2D } from 'fancy-canvas'
+import { drawingPrefix, type Preferences } from './accountPreferences'
 import type {
   IChartApi,
   IPrimitivePaneRenderer,
@@ -515,22 +516,26 @@ function humanSpan(sec: number): string {
 }
 
 // ---- persistence (per market, shared across intervals) ----
-const key = (market: string) => `chartview:drawings:${market}`
+const key = (market: string) => drawingPrefix + market
 
-export function loadDrawings(market: string): Drawing[] {
+function isDrawing(value: unknown): value is Drawing {
+  if (!value || typeof value !== 'object') return false
+  const d = value as Partial<Drawing>
+  return typeof d.id === 'string' && typeof d.type === 'string' && Object.hasOwn(POINTS_NEEDED, d.type)
+    && Array.isArray(d.points) && d.points.length === POINTS_NEEDED[d.type]
+    && d.points.every((p) => p && Number.isFinite(p.time) && Number.isFinite(p.price) && p.price > 0)
+    && (d.text === undefined || typeof d.text === 'string')
+}
+
+export function loadDrawings(preferences: Preferences, market: string, limit: number): Drawing[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(key(market)) ?? '[]')
-    return Array.isArray(raw) ? raw : []
+    const raw: unknown = JSON.parse(preferences.read(key(market)) ?? '[]')
+    return Array.isArray(raw) ? raw.filter(isDrawing).slice(0, limit) : []
   } catch {
     return []
   }
 }
 
-export function saveDrawings(market: string, drawings: Drawing[]) {
-  try {
-    if (drawings.length) localStorage.setItem(key(market), JSON.stringify(drawings))
-    else localStorage.removeItem(key(market))
-  } catch {
-    /* storage unavailable */
-  }
+export function saveDrawings(preferences: Preferences, market: string, drawings: Drawing[]) {
+  preferences.write(key(market), JSON.stringify(drawings))
 }
