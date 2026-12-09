@@ -84,7 +84,7 @@ npm run build    # dist/ 에 정적 파일 생성
 
 ## Supabase 로그인 설정
 
-상단 가격 알림 옆 **로그인**에서 Google 또는 카카오를 선택합니다. 비로그인 상태에서도 차트와 RSI 선을 볼 수 있고 종목당 드로잉 3개를 사용할 수 있습니다. 네 번째 드로잉, 관심종목 등록·순서 편집, 매수·매도 후보, RSI 음영은 로그인 후 사용할 수 있습니다.
+상단 가격 알림 옆 **로그인**에서 Google 또는 카카오를 선택합니다. 비로그인 상태에서도 차트와 RSI 선을 볼 수 있고 종목당 드로잉 3개를 현재 페이지에서 임시로 사용할 수 있습니다. 드로잉 저장과 네 번째 드로잉, 관심종목, 매수·매도 후보, RSI 음영은 로그인 후 사용할 수 있습니다.
 
 1. **Supabase 프로젝트를 만듭니다.** Free 플랜으로 시작하고 **SQL Editor → New query**에서 [설정 테이블 마이그레이션](supabase/migrations/202612090001_chartview_preferences.sql)을 한 번 실행합니다. Supabase Auth가 회원과 연결된 소셜 계정을 관리합니다. 차트 설정 테이블에는 계정 ID와 설정만 저장하며, 사용자는 자신의 행만 읽고 쓸 수 있습니다.
 2. **ChartView 복귀 주소를 등록합니다.** Supabase **Authentication → URL Configuration**의 **Site URL**과 **Redirect URLs**에 `https://rkdntm1.github.io/TradingChart_byClaude/`를 설정합니다. 로컬에서 시험할 때만 `http://localhost:5173/`도 Redirect URLs에 등록합니다. Google과 카카오에 등록할 콜백은 이 주소와 별도로 Supabase 공급자 화면에 표시되는 `https://<project-ref>.supabase.co/auth/v1/callback`입니다. [Supabase 복귀 주소 안내](https://supabase.com/docs/guides/auth/redirect-urls)

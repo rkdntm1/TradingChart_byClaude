@@ -475,7 +475,7 @@ function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked }:
                   signedIn={signedIn}
                   onDrawingLimit={() => onLocked({
                     title: '드로잉을 더 추가하려면 로그인',
-                    description: '로그인 없이 종목당 드로잉을 3개까지 사용할 수 있습니다. 네 번째부터는 로그인해 주세요.',
+                    description: '비로그인 드로잉은 종목당 3개까지 현재 화면에서만 쓸 수 있습니다. 저장하거나 더 그리려면 로그인해 주세요.',
                   })}
                   rsiShading={signedIn && rsiShading === 'on'}
                   onToggleRsiShading={() => {

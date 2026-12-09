@@ -1,7 +1,8 @@
 export const favoriteKey = 'chartview:favorites'
 export const drawingPrefix = 'chartview:drawings:'
 export const GUEST_DRAWING_LIMIT = 3
-const guestPrefix = 'chartview:guest:'
+const legacyGuestPrefix = 'chartview:guest:'
+const guestDrawings = new Map<string, string>()
 
 const accountKeys = [
   favoriteKey, 'chartview:indicators', 'chartview:indicator-params', 'chartview:swings',
@@ -23,8 +24,14 @@ export const browserPreferences: Preferences = {
 }
 
 export const guestPreferences: Preferences = {
-  read: (key) => browserPreferences.read(guestPrefix + key) ?? browserPreferences.read(key),
-  write: (key, value) => browserPreferences.write(key.startsWith(drawingPrefix) ? guestPrefix + key : key, value),
+  read(key) {
+    if (key.startsWith(drawingPrefix)) return guestDrawings.get(key) ?? null
+    return key === favoriteKey ? null : browserPreferences.read(key)
+  },
+  write(key, value) {
+    if (key.startsWith(drawingPrefix)) guestDrawings.set(key, value)
+    else if (key !== favoriteKey) browserPreferences.write(key, value)
+  },
 }
 
 function drawingArray(value: string | null): unknown[] {
@@ -39,17 +46,18 @@ export function importGuestPreferences(account: Preferences) {
   const copy = (key: string, value: string | null) => {
     if (value !== null && account.read(key) === null) account.write(key, value)
   }
-  accountKeys.forEach((key) => copy(key, guestPreferences.read(key)))
+  accountKeys.forEach((key) => copy(key, browserPreferences.read(key)))
   const drawingKeys = new Set<string>()
   try {
     for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)?.replace(/^chartview:guest:/, '')
+      const stored = localStorage.key(i)
+      const key = stored?.startsWith(legacyGuestPrefix) ? stored.slice(legacyGuestPrefix.length) : stored
       if (key?.startsWith(drawingPrefix)) drawingKeys.add(key)
     }
   } catch { return }
   for (const key of drawingKeys) {
     const legacy = browserPreferences.read(key)
-    const edited = browserPreferences.read(guestPrefix + key)
+    const edited = browserPreferences.read(legacyGuestPrefix + key)
     copy(key, edited === null ? legacy : JSON.stringify([
       ...drawingArray(edited), ...drawingArray(legacy).slice(GUEST_DRAWING_LIMIT),
     ]))

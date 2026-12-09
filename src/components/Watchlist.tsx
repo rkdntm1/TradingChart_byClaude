@@ -180,8 +180,8 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
       {tab === 'fav' && !manualOrder && (
         <button className="tb-btn" onClick={() => setSort(DEFAULT_SORT)}>저장한 순서로 보기</button>
       )}
-      {manualOrder && <button type="button" className="tb-btn favorite-order-toggle"
-        aria-pressed={editingOrder} onClick={() => signedIn ? setEditingOrder((editing) => !editing) : onFavoriteLocked()}>
+      {manualOrder && signedIn && <button type="button" className="tb-btn favorite-order-toggle"
+        aria-pressed={editingOrder} onClick={() => setEditingOrder((editing) => !editing)}>
         {editingOrder ? '순서 편집 완료' : '순서 편집'}
       </button>}
       <div className="list-head">
@@ -255,7 +255,10 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
             }}
           />
         ) : (
-          !rows.length && <div className="empty">{markets.length ? '검색 결과가 없습니다' : '불러오는 중…'}</div>
+          !rows.length && <div className="empty">
+            {tab === 'fav' && !signedIn ? '로그인하면 저장한 관심종목을 볼 수 있습니다.'
+              : markets.length ? '검색 결과가 없습니다' : '불러오는 중…'}
+          </div>
         )}
       </div>
       <div className="foot">
