@@ -1,5 +1,6 @@
 // Wires the indicator math to lightweight-charts series.
 import {
+  BaselineSeries,
   HistogramSeries,
   LineSeries,
   LineStyle,
@@ -191,6 +192,20 @@ export function buildIndicator(
     case 'rsi': {
       const color = '#a78bfa'
       const { length, overbought, oversold } = params.rsi
+      const fill = (level: number, top: string, bottom: string) => chart.addSeries(BaselineSeries, {
+        baseValue: { type: 'price', price: level },
+        topFillColor1: top,
+        topFillColor2: top,
+        bottomFillColor1: bottom,
+        bottomFillColor2: bottom,
+        topLineColor: 'transparent',
+        bottomLineColor: 'transparent',
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      }, pane)
+      const upperFill = fill(overbought, 'rgba(232,71,63,0.36)', 'transparent')
+      const lowerFill = fill(oversold, 'transparent', 'rgba(59,116,240,0.38)')
       const line = chart.addSeries(LineSeries, lineOpts(color, {
         lastValueVisible: true,
         autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
@@ -208,11 +223,6 @@ export function buildIndicator(
           draw(target) {
             target.useMediaCoordinateSpace(({ context, mediaSize: { width, height } }) => {
               for (const { level, direction, color } of bands) {
-                const threshold = line.priceToCoordinate(level)
-                if (threshold == null) continue
-                const y = direction > 0 ? 0 : Math.max(0, threshold)
-                const bottom = direction > 0 ? Math.min(height, threshold) : height
-                if (bottom <= y) continue
                 context.fillStyle = color
                 const halfBar = scale.options().barSpacing / 2
                 let start: number | null = null
@@ -234,7 +244,7 @@ export function buildIndicator(
                     } else if (start !== null && edge !== null) {
                       const x = Math.max(0, start)
                       const end = Math.min(width, edge)
-                      if (end > x) context.fillRect(x, y, end - x, bottom - y)
+                      if (end > x) context.fillRect(x, 0, end - x, height)
                     }
                   }
                   previous = value
@@ -251,11 +261,13 @@ export function buildIndicator(
         id,
         pane,
         title: `RSI(${length})`,
-        series: [line],
+        series: [upperFill, lowerFill, line],
         legend: [{ label: `RSI(${length})`, color }],
         render: (nextBars, lastOnly) => {
           bars = nextBars
           last = rsi(bars.map((b) => b.close), length)
+          push(upperFill, bars, last, lastOnly)
+          push(lowerFill, bars, last, lastOnly)
           push(line, bars, last, lastOnly)
         },
         valuesAt: (i) => [{ label: 'RSI', color, value: at(last, i), kind: 'plain' }],
