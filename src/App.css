@@ -1025,7 +1025,7 @@ html:has(.app.chart-only) { overflow: hidden; }
   border-radius: 10px;
   background: var(--panel-2);
 }
-.talk-dialog textarea {
+:is(.talk-dialog, .talk-item-dialog) textarea {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -1043,11 +1043,15 @@ html:has(.app.chart-only) { overflow: hidden; }
 .talk-attached-photo { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); font-size: 12px; }
 .talk-compose-actions small { margin-inline-start: auto; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .talk-compose-actions .talk-over-limit { color: var(--down); }
-.talk-dialog .tb-btn:disabled { opacity: .55; cursor: default; }
+:is(.talk-dialog, .talk-item-dialog) .tb-btn:disabled { opacity: .55; cursor: default; }
 .talk-feed-heading, .talk-byline { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .talk-feed-heading { margin: 14px 0 5px; }
 .talk-feed-heading h3 { margin: 0; font-size: 15px; }
 .talk-feed-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; }
+.talk-refresh { display: grid; place-items: center; min-width: 34px; min-height: 34px; padding: 0; }
+.talk-refresh.is-refreshing svg { animation: talk-refresh-spin .8s linear infinite; }
+@keyframes talk-refresh-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .talk-refresh.is-refreshing svg { animation: none; } }
 .talk-feed { border-block-start: 1px solid var(--border); }
 .talk-post {
   padding: 14px 2px;
@@ -1067,11 +1071,25 @@ html:has(.app.chart-only) { overflow: hidden; }
   font-weight: 750;
 }
 .talk-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.talk-avatar-open { padding: 0; border: 0; border-radius: 50%; cursor: zoom-in; }
+.talk-profile-photo .talk-avatar-open { background: transparent; cursor: pointer; }
 .talk-byline { font-size: 13px; justify-content: flex-start; align-items: center; }
 .talk-byline strong { min-width: 0; overflow-wrap: anywhere; }
 .talk-byline time { margin-inline-start: auto; color: var(--text-dim); flex: none; font-size: 12px; }
 .talk-comment .talk-avatar { width: 26px; }
 .talk-dialog .talk-body { margin: 8px 0; color: var(--text); font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.talk-mention { color: var(--up); font-weight: 750; }
+.talk-pinned-label { margin-bottom: 6px; color: var(--accent); font-size: 12px; font-weight: 700; }
+.talk-post-actions, .talk-like, .talk-comment-toggle { display: flex; align-items: center; gap: 6px; }
+:is(.talk-like, .talk-comment-toggle) { min-height: 34px; padding-inline: 4px; font-variant-numeric: tabular-nums; }
+.talk-like[aria-pressed="true"] { color: var(--down); }
+.talk-comment-toggle[aria-expanded="true"] { color: var(--accent); }
+.talk-item-controls { display: flex; justify-content: flex-end; margin-inline-start: auto; }
+.talk-item-controls .tb-btn { padding-inline: 5px; font-size: 12px; }
+.talk-item-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 12px; }
+.talk-item-actions > button { min-height: 40px; }
+.talk-delete-action { color: var(--down); font-weight: 700; }
+.talk-item-dialog form > [role="alert"] { color: var(--down); }
 .talk-photo { min-height: 30px; margin: 8px 0; color: var(--text-dim); font-size: 12px; }
 .talk-photo-open { display: block; max-width: 100%; padding: 0; border: 0; border-radius: 10px; background: transparent; cursor: zoom-in; }
 .talk-photo-open img { display: block; max-width: 100%; max-height: 330px; border: 1px solid var(--border); border-radius: 10px; object-fit: contain; }
@@ -1090,7 +1108,6 @@ html:has(.app.chart-only) { overflow: hidden; }
   background: #101316;
 }
 .talk-photo-viewer img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-.talk-comment-toggle { padding-inline: 0; }
 .talk-comments { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
 .talk-comment { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
 .talk-more { display: block; margin: 8px auto 0; }
@@ -1100,6 +1117,7 @@ html:has(.app.chart-only) { overflow: hidden; }
 .talk-profile-photo .talk-avatar { width: 64px; font-size: 20px; }
 .talk-profile-form label { display: grid; gap: 5px; font-size: 14px; }
 .talk-profile-form small { color: var(--text-dim); }
+.talk-profile-form [role="alert"] { margin: 0; color: var(--down); }
 .talk-profile-form > button { min-height: 44px; }
 .talk-handle-input {
   display: flex;

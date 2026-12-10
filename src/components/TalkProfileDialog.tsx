@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { loadTalkProfile, normalizeTalkHandle, saveTalkProfile, TALK_HANDLE_PATTERN, TALK_PHOTO_TYPES,
+import { isTalkHandle, loadTalkProfile, normalizeTalkHandle, saveTalkProfile, TALK_PHOTO_TYPES,
   validateTalkPhoto, type TalkProfile } from '../lib/talk'
 import AnalysisDialog from './AnalysisDialog'
 import TalkAvatar from './TalkAvatar'
@@ -44,10 +44,15 @@ export default function TalkProfileDialog({ userId, onClose, onSave }: {
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (saving || loading || loadFailed) return
+    const normalized = normalizeTalkHandle(handle)
+    if (!isTalkHandle(normalized)) {
+      setError('프로필 ID는 한글, 영문, 숫자, 밑줄로 3~20자를 입력해 주세요.')
+      return
+    }
     setSaving(true)
     setError('')
     try {
-      const updated = await saveTalkProfile(userId, normalizeTalkHandle(handle), photo)
+      const updated = await saveTalkProfile(userId, normalized, photo)
       onSave(updated)
     } catch (failure) {
       const taken = typeof failure === 'object' && failure !== null && 'code' in failure && failure.code === '23505'
@@ -67,7 +72,10 @@ export default function TalkProfileDialog({ userId, onClose, onSave }: {
       }}>다시 시도</button>
     </> : <form className="talk-profile-form" onSubmit={submit}>
       <div className="talk-profile-photo">
-        <TalkAvatar path={photo === null ? null : profile?.avatar_path} preview={preview?.file === photo ? preview?.url : undefined} fallback="나" />
+        <button type="button" className="talk-avatar-open" aria-label="프로필 아이콘에서 사진 선택"
+          disabled={saving} onClick={() => fileInput.current?.click()}>
+          <TalkAvatar path={photo === null ? null : profile?.avatar_path} preview={preview?.file === photo ? preview?.url : undefined} fallback="나" />
+        </button>
         <input ref={fileInput} type="file" hidden accept={TALK_PHOTO_TYPES} disabled={saving} onChange={event => {
           const file = event.target.files?.[0]
           if (!file) return
@@ -83,11 +91,11 @@ export default function TalkProfileDialog({ userId, onClose, onSave }: {
       <label>프로필 ID
         <span className="talk-handle-input">
           <span aria-hidden="true">@</span>
-          <input required pattern={TALK_HANDLE_PATTERN} maxLength={20} autoCapitalize="none" spellCheck={false}
-            value={handle} disabled={saving} onChange={event => setHandle(normalizeTalkHandle(event.target.value))} />
+          <input required autoCapitalize="none" spellCheck={false}
+            value={handle} disabled={saving} onChange={event => setHandle(event.target.value)} />
         </span>
       </label>
-      <small>영문 소문자, 숫자, 밑줄로 3~20자. Talk에 표시되는 ID입니다.</small>
+      <small>한글, 영문, 숫자, 밑줄로 3~20자. Talk에 표시되는 ID입니다.</small>
       {error && <p role="alert">{error}</p>}
       <button type="submit" className="tb-btn on" disabled={saving}>{saving ? '저장 중…' : '프로필 저장'}</button>
     </form>}
