@@ -118,6 +118,20 @@
   line-height: 1.2;
 }
 .market-badge-caption { color: var(--text-dim); }
+.sentiment-source { position: relative; }
+.sentiment-source > summary { list-style: none; cursor: pointer; }
+.sentiment-source > summary::-webkit-details-marker { display: none; }
+.sentiment-source > span {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  left: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text);
+}
 .market-badge strong { font: 700 14px var(--chart-axis-font); }
 .market-sentiment[data-tone="fear"] .market-sentiment-value { color: var(--down); }
 .market-sentiment[data-tone="neutral"] .market-sentiment-value { color: var(--accent); }

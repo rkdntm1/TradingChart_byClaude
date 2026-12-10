@@ -47,7 +47,10 @@ export default function MarketSentiment() {
         {reading && <span className="sentiment-needle" style={{ transform: `rotate(${(reading.score - 50) * 1.8}deg)` }} />}
       </div>
       <div className="market-badge-content">
-        <span className="market-badge-caption">Alternative.me</span>
+        <details className="sentiment-source">
+          <summary className="market-badge-caption">공포·탐욕</summary>
+          <span>출처 Alternative.me</span>
+        </details>
         {reading ? <span className="market-sentiment-value"><strong>{reading.score}</strong> {reading.label}</span>
           : <span className="market-badge-caption">{reading === undefined ? '조회 중' : '조회 불가'}</span>}
       </div>
