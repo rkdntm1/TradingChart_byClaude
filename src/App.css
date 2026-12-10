@@ -108,13 +108,6 @@
   line-height: 1.2;
 }
 .market-badge-caption { color: var(--text-dim); }
-.market-badge-caption a {
-  margin-inline-start: 6px;
-  color: inherit;
-  font-size: 9px;
-  text-underline-offset: 2px;
-}
-.market-badge-caption a:is(:hover, :focus-visible) { color: var(--accent); }
 .market-badge strong { font: 700 14px var(--chart-axis-font); }
 .market-sentiment[data-tone="fear"] .market-sentiment-value { color: var(--down); }
 .market-sentiment[data-tone="neutral"] .market-sentiment-value { color: var(--accent); }
@@ -1962,8 +1955,32 @@ html:has(.app.chart-only) { overflow: hidden; }
 .account-dialog .account-identity p { margin: 3px 0 0; font-size: 12px; color: var(--text-dim); }
 .account-dialog .account-actions { margin-top: 14px; }
 .birth-form, .birth-form label { display: grid; gap: 6px; }
-.birth-form { gap: 14px; }
-.birth-dialog .birth-form :is(input, select) {
+.account-dialog.birth-dialog {
+  width: min(340px, calc(100vw - 28px));
+  padding: 14px 16px;
+}
+.birth-dialog .analysis-heading { margin-bottom: 10px; }
+.birth-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.birth-form > :is(.birth-time-unknown, p, button) { grid-column: 1 / -1; }
+.birth-form label { font-size: 13px; }
+.birth-form .birth-time-unknown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+.fortune-birth-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0 0 12px;
+  font-size: 12px;
+}
+.fortune-birth-details > div { display: flex; gap: 6px; min-width: 0; }
+.fortune-birth-details dt { color: var(--text-dim); white-space: nowrap; }
+.fortune-birth-details dd { margin: 0; overflow-wrap: anywhere; }
+.fortune-arriving .fortune-birth-details { visibility: hidden; }
+.birth-dialog .birth-form :is(input:not([type="checkbox"]), select) {
   max-width: 100%;
   box-sizing: border-box;
   width: 100%;
@@ -1981,8 +1998,8 @@ html:has(.app.chart-only) { overflow: hidden; }
 .alert-line-actions {
   position: absolute;
   z-index: 5;
-  top: 48px;
-  right: 58px;
+  visibility: hidden;
+  white-space: nowrap;
 }
 .alert-line-actions .tb-btn {
   background: var(--panel);

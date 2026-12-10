@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { dailyFortune, personalFortune, previewFortune } from '../lib/dailyFortune'
+import { dailyFortune, maskBirthName, personalFortune, previewFortune } from '../lib/dailyFortune'
 import type { BirthDetails } from '../lib/cloudPreferences'
 import AnalysisDialog from './AnalysisDialog'
 import FortuneCastPreview, { fortuneCast } from './FortuneCastPreview'
@@ -52,7 +52,10 @@ export default function DailyFortune({ birth, request, onPersonal }: {
   const hanbokCast = !designMode || castPreview
   const preview = mode === 'preview'
   const [card, setFortune] = useState<(ReturnType<typeof dailyFortune> & { characterIndex: number; motionIndex: number; birthLabel?: string }) | null>(null)
-  const fortune = card && birth && !designMode && !preview ? { ...card, ...personalFortune(birth, Date.parse(card.date + "T00:00:00+09:00")) } : card
+  const personalBirth = !designMode && !preview ? birth : undefined
+  const fortune = card && personalBirth
+    ? { ...card, ...personalFortune(personalBirth, Date.parse(card.date + 'T00:00:00+09:00')) }
+    : card
   const [spriteReady, setSpriteReady] = useState(false)
   const [entered, setEntered] = useState(!hanbokCast)
   const [design, setDesign] = useState<(typeof designs)[number]['id']>(hanbokCast ? 'element' : 'chart')
@@ -165,7 +168,7 @@ export default function DailyFortune({ birth, request, onPersonal }: {
     </div>
   )
   return (
-    <AnalysisDialog title="오늘의 재물운" onClose={close}
+    <AnalysisDialog title={personalBirth ? "나만의 재물운" : "오늘의 재물운"} onClose={close}
       className={`fortune-dialog ${entered ? 'fortune-entered' : 'fortune-arriving'} fortune-design fortune-design-${design}`} closeText="×">
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&display=swap" />
       {designMode && <div className="fortune-design-picker" role="group" aria-label="재물운 디자인 시안">
@@ -179,6 +182,11 @@ export default function DailyFortune({ birth, request, onPersonal }: {
         ))}
       </div>}
       <div className="fortune-card" style={{ '--fortune-tone': fortune.color } as CSSProperties}>
+        {personalBirth && <dl className="fortune-birth-details">
+          <div><dt>이름</dt><dd>{maskBirthName(personalBirth.birth_name)}</dd></div>
+          <div><dt>성별</dt><dd>{personalBirth.gender === 'female' ? '여성' : '남성'}</dd></div>
+          <div><dt>태어난 일시</dt><dd>{personalBirth.birth_date} {personalBirth.birth_time?.slice(0, 5) ?? '시간 미상'}</dd></div>
+        </dl>}
         <div className="fortune-meta">
           {fortune.birthLabel && <small>내 사주 · {fortune.birthLabel} (한국 시간 기준)</small>}
           <span className="fortune-element" style={design === 'original' ? { color: fortune.color } : undefined}>✦ {fortune.element}의 기운</span>

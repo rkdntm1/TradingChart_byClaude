@@ -1,4 +1,5 @@
 import { KST_OFFSET } from './market/types'
+import type { BirthDetails } from './cloudPreferences'
 
 const elements = [
   { name: '목(木)', color: '#73cfa1', marketNote: '성장 이슈를 볼 땐 현물 거래량이 며칠간 늘었는지 살펴보세요. 하루 거래량이 튀는 것과 꾸준히 참여가 늘어나는 것은 의미가 달라요.', readings: [
@@ -138,23 +139,30 @@ export function dailyFortune(now = Date.now()) {
   return readingFor(day, day % readings.length)
 }
 
-export function personalFortune(birth: { gender: 'female' | 'male'; birth_date: string; birth_time: string }, now = Date.now()) {
+export function personalFortune(birth: Omit<BirthDetails, 'birth_name'>, now = Date.now()) {
   const day = koreanDay(now)
   const birthDay = Date.parse(birth.birth_date + 'T00:00:00Z') / 86_400_000
-  const hourBranch = Math.floor((Number(birth.birth_time.slice(0, 2)) + 1) / 2) % 12
+  const hourBranch = birth.birth_time === null ? null : Math.floor((Number(birth.birth_time.slice(0, 2)) + 1) / 2) % 12
   const cycle = (value: number) => ((value % 60) + 60) % 60
   // 2009-01-04 (KST) is the same 기유 day used in the Bitcoin reading.
   const birthPillar = cycle(45 + birthDay - Date.UTC(2009, 0, 4) / 86_400_000)
   const dailyPillar = cycle(birthPillar + day - birthDay)
   // shortcut: day/hour pillars and birth details select a daily reading; use a calendar engine for a full four-pillar chart.
   const direction = (birthPillar % 2 === 0) === (birth.gender === 'male') ? 1 : -1
-  const index = (cycle(dailyPillar - birthPillar + direction * (hourBranch + 1)) + birthPillar) % readings.length
+  const hourInfluence = hourBranch === null ? 0 : direction * hourBranch
+  const index = (cycle(dailyPillar - birthPillar + direction + hourInfluence) + birthPillar) % readings.length
   const stems = '갑을병정무기경신임계'
   const branches = '자축인묘진사오미신유술해'
-  const hourStem = (birthPillar % 5 * 2 + hourBranch) % 10
-  const birthLabel = stems[birthPillar % 10] + branches[birthPillar % 12] + '일 · ' +
-    stems[hourStem] + branches[hourBranch] + '시'
+  const dayLabel = stems[birthPillar % 10] + branches[birthPillar % 12] + '일'
+  const birthLabel = hourBranch === null ? dayLabel :
+    dayLabel + ' · ' + stems[(birthPillar % 5 * 2 + hourBranch) % 10] + branches[hourBranch] + '시'
   return { ...readingFor(day, index), birthLabel }
+}
+
+export function maskBirthName(name: string | null) {
+  if (!name) return '미등록'
+  const characters = [...new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(name)]
+  return characters[0].segment + '*'.repeat(characters.length - 1)
 }
 
 export function previewFortune(previous: number, now = Date.now()) {

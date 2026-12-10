@@ -157,10 +157,11 @@ export default function Chart({ market, interval, indicators, preferences, signe
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const alertsRef = useRef(alertPrices)
   alertsRef.current = alertPrices
-  const [selectedAlert, setSelectedAlert] = useState<{ id: string; market: string; interval: Interval } | null>(null)
+  const [selectedAlert, setSelectedAlert] = useState<{ id: string; market: string; interval: Interval; x: number } | null>(null)
   const alertSelection = selectedAlert?.market === market && selectedAlert.interval === interval
     ? alertPrices.find(alert => alert.id === selectedAlert.id) : undefined
   const highlightedAlert = alertSelection?.id
+  const alertActionsRef = useRef<HTMLDivElement>(null)
   const onAlertAtRef = useRef(onAlertAt)
   onAlertAtRef.current = onAlertAt
   const containerRef = useRef<HTMLDivElement>(null)
@@ -489,7 +490,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
           const coordinate = candles.priceToCoordinate(price)
           return coordinate !== null && Math.abs(coordinate - y) <= 7
         })
-        setSelectedAlert(alert ? { id: alert.id, market: marketRef.current, interval: intervalRef.current } : null)
+        setSelectedAlert(alert ? { id: alert.id, market: marketRef.current, interval: intervalRef.current, x } : null)
         prim.selectedId = id
         setSelectedId(id)
         if (!id && !alert) {
@@ -833,6 +834,31 @@ export default function Chart({ market, interval, indicators, preferences, signe
     )
     return () => lines.forEach((l) => series.removePriceLine(l))
   }, [alertPrices, highlightedAlert])
+
+  useEffect(() => {
+    const actions = alertActionsRef.current
+    const container = containerRef.current
+    const series = candleRef.current
+    const chart = chartRef.current
+    if (!actions || !container || !series || !chart || !alertSelection || !selectedAlert) return
+
+    const updateAllViews = () => {
+      const y = series.priceToCoordinate(alertSelection.price)
+      const width = chart.timeScale().width()
+      actions.style.visibility = y === null || y < 0 || y > chart.paneSize(0).height ? 'hidden' : 'visible'
+      if (y === null) return
+      const half = actions.offsetWidth / 2
+      const x = Math.max(half + 4, Math.min(width - half - 4, selectedAlert.x))
+      actions.style.left = (container.offsetLeft + x) + 'px'
+      const above = y >= actions.offsetHeight + 6
+      actions.style.top = (container.offsetTop + y + (above ? -6 : 6)) + 'px'
+      actions.style.transform = above ? 'translate(-50%, -100%)' : 'translateX(-50%)'
+    }
+    const anchor = { updateAllViews }
+    series.attachPrimitive(anchor)
+    updateAllViews()
+    return () => series.detachPrimitive(anchor)
+  }, [alertSelection, selectedAlert, tool])
 
   // Another chart (same market, other cell) changed the drawings: reload them here.
   useEffect(() => {
@@ -1216,7 +1242,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
         </div>
       )}
       {tool === 'cursor' && alertSelection && (
-        <div className="alert-line-actions">
+        <div ref={alertActionsRef} className="alert-line-actions">
           <button type="button" className="tb-btn" onClick={() => {
             onRemoveAlert(alertSelection.id)
             setSelectedAlert(null)

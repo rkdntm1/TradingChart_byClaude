@@ -4,13 +4,14 @@ import { browserPreferences, drawingArray, drawingPrefix, type Preferences } fro
 export const ACCOUNT_DRAWING_LIMIT = 20
 
 export interface BirthDetails {
+  birth_name: string | null
   gender: 'female' | 'male'
   birth_date: string
-  birth_time: string
+  birth_time: string | null
 }
 
 export type AccountProfile = { account_name: string; role: 'member' | 'admin' } & (BirthDetails | {
-  gender: null; birth_date: null; birth_time: null
+  birth_name: null; gender: null; birth_date: null; birth_time: null
 })
 
 const TABLE = 'chartview_preferences'
@@ -19,7 +20,7 @@ export type SyncStatus = 'saved' | 'saving' | 'error' | 'drawing-limit'
 
 export async function loadAccountProfile(client: SupabaseClient, userId: string) {
   const { data, error } = await client.from('chartview_profiles')
-    .select('account_name,role,gender,birth_date,birth_time').eq('user_id', userId).single()
+    .select('account_name,role,gender,birth_date,birth_time,birth_name').eq('user_id', userId).single()
   if (error) throw error
   return data as AccountProfile
 }
