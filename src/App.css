@@ -1994,7 +1994,26 @@ html:has(.app.chart-only) { overflow: hidden; }
   font: inherit;
 }
 .daily-fortune-trigger { white-space: nowrap; }
-.fortune-personal-action { margin-inline-end: 8px; }
+.fortune-personal-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 46px;
+  margin: 10px 0 14px;
+  padding: 8px 14px;
+  border: 1px solid #d8a445;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ffedb4, #efbb5b);
+  color: #392408;
+  box-shadow: 0 2px 0 #7f551d50;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+.fortune-personal-action:hover { background: #ffedb4; }
+.fortune-personal-action:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 .alert-line-actions {
   position: absolute;
   z-index: 5;

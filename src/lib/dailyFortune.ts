@@ -139,6 +139,22 @@ export function dailyFortune(now = Date.now()) {
   return readingFor(day, day % readings.length)
 }
 
+const wealthRelations = [
+  { title: '내 기준을 다시 세우는 날', advice: '남의 소비나 성과에 맞추기보다 스스로 정해 둔 예산을 점검해 보세요. 반복 지출 중 줄일 수 있는 한 가지부터 찾기 좋은 날이에요.' },
+  { title: '지금 가진 것을 써먹는 날', advice: '새 도구를 사기 전에 이미 가진 기술이나 자료를 꺼내 보세요. 미뤄둔 작은 일을 마무리하면 시간과 돈이 새는 곳이 보일 수 있어요.' },
+  { title: '돈이 오가는 조건을 살피는 날', advice: '새 제안이 들어오면 받을 금액과 내야 할 비용을 한 장에 적어 보세요. 정산일과 빠져 있는 수수료를 확인하는 쪽에 힘을 써보세요.' },
+  { title: '기한과 의무를 정리하는 날', advice: '결제일이나 갱신일을 먼저 확인해 보세요. 여러 약속이 겹친다면 가장 가까운 기한 하나를 정리하면 마음이 한결 가벼워질 수 있어요.' },
+  { title: '정보를 모아 다음을 준비하는 날', advice: '결정을 서두르기보다 지난 기록을 다시 읽고, 모르는 조건 하나를 찾아보세요. 자료를 모아 두면 다음 선택의 기준이 생겨요.' },
+] as const
+
+const hourActions = [
+  '새로 떠오른 재정 아이디어는 비용 한도를 적고 작은 규모로 시험해 보세요.',
+  '기대감이 큰 지출은 장바구니에 넣어 두고 한 번 더 들여다보세요.',
+  '이번 달 고정비와 여유 자금을 나누어 적어 보세요.',
+  '비슷한 선택지가 있다면 조건 두세 가지를 표로 놓고 비교해 보세요.',
+  '돈을 쓰기 전에 대체할 방법 하나를 더 찾아보세요.',
+] as const
+
 export function personalFortune(birth: Omit<BirthDetails, 'birth_name'>, now = Date.now()) {
   const day = koreanDay(now)
   const birthDay = Date.parse(birth.birth_date + 'T00:00:00Z') / 86_400_000
@@ -147,16 +163,32 @@ export function personalFortune(birth: Omit<BirthDetails, 'birth_name'>, now = D
   // 2009-01-04 (KST) is the same 기유 day used in the Bitcoin reading.
   const birthPillar = cycle(45 + birthDay - Date.UTC(2009, 0, 4) / 86_400_000)
   const dailyPillar = cycle(birthPillar + day - birthDay)
-  // shortcut: day/hour pillars and birth details select a daily reading; use a calendar engine for a full four-pillar chart.
-  const direction = (birthPillar % 2 === 0) === (birth.gender === 'male') ? 1 : -1
-  const hourInfluence = hourBranch === null ? 0 : direction * hourBranch
-  const index = (cycle(dailyPillar - birthPillar + direction + hourInfluence) + birthPillar) % readings.length
+  // shortcut: use day and hour pillars for daily guidance until a full four-pillar calendar is needed.
+  const elementIndex = (stem: number) => Math.floor(stem % 10 / 2)
+  const birthElement = elementIndex(birthPillar)
+  const todayElement = elementIndex(dailyPillar)
+  const today = elements[todayElement]
+  const relation = wealthRelations[(todayElement - birthElement + elements.length) % elements.length]
+  const hourStem = hourBranch === null ? null : (birthPillar % 5 * 2 + hourBranch) % 10
+  const hourElement = hourStem === null ? null : elementIndex(hourStem)
+  const elementsShort = '목화토금수'
   const stems = '갑을병정무기경신임계'
   const branches = '자축인묘진사오미신유술해'
   const dayLabel = stems[birthPillar % 10] + branches[birthPillar % 12] + '일'
-  const birthLabel = hourBranch === null ? dayLabel :
-    dayLabel + ' · ' + stems[(birthPillar % 5 * 2 + hourBranch) % 10] + branches[hourBranch] + '시'
-  return { ...readingFor(day, index), birthLabel }
+  const birthLabel = hourStem === null || hourBranch === null ? dayLabel :
+    dayLabel + ' · ' + stems[hourStem] + branches[hourBranch] + '시'
+  const todayLabel = stems[dailyPillar % 10] + branches[dailyPillar % 12] + '일'
+  return {
+    ...readingFor(day, (birthPillar + dailyPillar) % readings.length),
+    birthLabel,
+    element: today.name,
+    color: today.color,
+    line: relation.title,
+    note: '태어난 날은 ' + dayLabel + '(' + elementsShort[birthElement] + '), 오늘은 ' +
+      todayLabel + '(' + elementsShort[todayElement] + ')이에요. ' + relation.advice,
+    hourNote: hourElement === null ? undefined : '출생 시각의 ' + elementsShort[hourElement] + ' 기운을 함께 보면, ' + hourActions[hourElement],
+    marketNote: today.marketNote,
+  }
 }
 
 export function maskBirthName(name: string | null) {

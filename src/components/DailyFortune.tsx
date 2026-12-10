@@ -51,7 +51,7 @@ export default function DailyFortune({ birth, request, onPersonal }: {
   const castPreview = designMode && params.get('cast') === 'chiikawa'
   const hanbokCast = !designMode || castPreview
   const preview = mode === 'preview'
-  const [card, setFortune] = useState<(ReturnType<typeof dailyFortune> & { characterIndex: number; motionIndex: number; birthLabel?: string }) | null>(null)
+  const [card, setFortune] = useState<(ReturnType<typeof dailyFortune> & { characterIndex: number; motionIndex: number; birthLabel?: string; hourNote?: string }) | null>(null)
   const personalBirth = !designMode && !preview ? birth : undefined
   const fortune = card && personalBirth
     ? { ...card, ...personalFortune(personalBirth, Date.parse(card.date + 'T00:00:00+09:00')) }
@@ -181,6 +181,14 @@ export default function DailyFortune({ birth, request, onPersonal }: {
           <button key={id} type="button" className="tb-btn" aria-pressed={castIndex === index} onClick={() => setCastIndex(index)}>{name}</button>
         ))}
       </div>}
+      {!designMode && !personalBirth && <button className="fortune-personal-action" type="button" onClick={() => {
+        close()
+        onPersonal()
+      }}>
+        <span aria-hidden="true">✦</span>
+        <span>나만의 재물운 보기</span>
+        <span aria-hidden="true">→</span>
+      </button>}
       <div className="fortune-card" style={{ '--fortune-tone': fortune.color } as CSSProperties}>
         {personalBirth && <dl className="fortune-birth-details">
           <div><dt>이름</dt><dd>{maskBirthName(personalBirth.birth_name)}</dd></div>
@@ -208,16 +216,13 @@ export default function DailyFortune({ birth, request, onPersonal }: {
         <blockquote className="fortune-dialogue" aria-label={`${name}의 운세`} aria-live="polite">
           <h3>{fortune.line}</h3>
           <p>{fortune.note}</p>
+          {fortune.hourNote && <p>{fortune.hourNote}</p>}
           {cast?.advice[fortune.element] && <p className="fortune-cast-advice">{cast.advice[fortune.element]}</p>}
           <p className="fortune-charm">{character.charm} · <b>{fortune.charm}</b></p>
         </blockquote>
         <p className="fortune-market-note"><strong>투자 관점</strong> {fortune.marketNote}</p>
       </div>
       <div className="fortune-footer">
-        {!designMode && <button className="tb-btn fortune-personal-action" type="button" onClick={() => {
-          close()
-          onPersonal()
-        }}>나만의 재물운 보기</button>}
         <button className="tb-btn on" type="button" onClick={close}>차트 보기</button>
       </div>
     </AnalysisDialog>
