@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useDialogBackdrop } from '../hooks/useDialogBackdrop'
 import { supabase } from '../lib/supabase'
+import type { TalkProfile } from '../lib/talk'
+import TalkAvatar from './TalkAvatar'
 
 export interface AccountGate {
   title: string
@@ -9,11 +11,12 @@ export interface AccountGate {
 
 export type AccountDialogMode = 'login' | 'account' | AccountGate
 
-export default function AccountDialog({ mode, onClose, onLogin, userLabel, status, error, onImport, onRetry, onSignOut, onBirthDetails, hasBirthDetails, onEditProfile }: {
+export default function AccountDialog({ mode, onClose, onLogin, userLabel, talkProfile, status, error, onImport, onRetry, onSignOut, onBirthDetails, hasBirthDetails, onEditProfile }: {
   mode: AccountDialogMode
   onClose: () => void
   onLogin: () => void
   userLabel?: string
+  talkProfile?: TalkProfile
   status: string
   error?: string
   onImport?: () => boolean
@@ -89,10 +92,17 @@ export default function AccountDialog({ mode, onClose, onLogin, userLabel, statu
             onClick={() => void signIn('kakao')}>{provider === 'kakao' ? '카카오 연결 중…' : '카카오로 계속하기'}</button>
         </div>
       </> : <>
-        <div className="account-identity">
-          <span className="account-avatar" aria-hidden="true">{userLabel?.slice(0, 1).toUpperCase()}</span>
-          <div><strong>{userLabel}</strong><p role="status">{status}</p></div>
-        </div>
+        <section className="account-profile" aria-label="프로필 정보">
+          <h3>프로필 정보</h3>
+          <div className="account-identity">
+            <TalkAvatar path={talkProfile?.avatar_path} fallback={userLabel?.slice(0, 1).toUpperCase() || '나'} />
+            <div>
+              <strong>{userLabel}</strong>
+              <dl><dt>프로필 ID</dt><dd>{talkProfile ? '@' + talkProfile.handle : '미등록'}</dd></dl>
+              <p role="status">{status}</p>
+            </div>
+          </div>
+        </section>
         {onBirthDetails && <button type="button" className="tb-btn on account-main-action" onClick={onBirthDetails}>
           {hasBirthDetails ? '사주 정보 수정하기' : '사주 정보 입력하기'}
         </button>}

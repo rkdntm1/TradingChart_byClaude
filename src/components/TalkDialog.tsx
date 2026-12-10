@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { addTalkComment, addTalkPost, COMMENT_LIMIT, downloadTalkPhoto, formatTalkAge, loadTalkComments, loadTalkPosts,
-  loadTalkProfile, POST_LIMIT, TALK_PAGE_SIZE, TALK_PHOTO_TYPES, talkLength, validateTalkPhoto, type TalkProfile } from '../lib/talk'
+  POST_LIMIT, TALK_PAGE_SIZE, TALK_PHOTO_TYPES, talkLength, validateTalkPhoto, type TalkProfile } from '../lib/talk'
 import AnalysisDialog from './AnalysisDialog'
 import TalkAvatar from './TalkAvatar'
 
@@ -140,9 +140,9 @@ function TalkComments({ postId, userId, now, ownProfile }: { postId: number; use
   </section>
 }
 
-export default function TalkDialog({ userId, savedProfile, onEditProfile, onClose }: {
+export default function TalkDialog({ userId, ownProfile, onEditProfile, onClose }: {
   userId: string
-  savedProfile?: TalkProfile
+  ownProfile?: TalkProfile
   onEditProfile: () => void
   onClose: () => void
 }) {
@@ -153,17 +153,10 @@ export default function TalkDialog({ userId, savedProfile, onEditProfile, onClos
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [now, setNow] = useState(() => Date.now())
-  const [initialProfile, setInitialProfile] = useState<TalkProfile>()
-  const ownProfile = savedProfile ?? initialProfile
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [])
-  useEffect(() => {
-    let active = true
-    void loadTalkProfile(userId).then(profile => { if (active) setInitialProfile(profile) }).catch(() => {})
-    return () => { active = false }
-  }, [userId])
   const photoInput = useRef<HTMLInputElement>(null)
   const length = talkLength(body)
   const canPost = Boolean(length || photo) && length <= POST_LIMIT && !sending && !loading && !failed

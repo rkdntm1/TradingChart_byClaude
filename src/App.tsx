@@ -21,7 +21,8 @@ import AccountDialog, { type AccountDialogMode, type AccountGate } from './compo
 import BirthDetailsDialog from './components/BirthDetailsDialog'
 import TalkDialog from './components/TalkDialog'
 import TalkProfileDialog from './components/TalkProfileDialog'
-import type { TalkProfile } from './lib/talk'
+import TalkAvatar from './components/TalkAvatar'
+import { loadTalkProfile, type TalkProfile } from './lib/talk'
 import type { BirthDetails } from './lib/cloudPreferences'
 import { useAccount } from './hooks/useAccount'
 import { browserPreferences, guestPreferences, importGuestPreferences, type Preferences } from './lib/accountPreferences'
@@ -93,6 +94,16 @@ export default function App() {
   const [talkUserId, setTalkUserId] = useState<string | null>(null)
   const [profileEditorUserId, setProfileEditorUserId] = useState<string | null>(null)
   const [savedTalkProfile, setSavedTalkProfile] = useState<TalkProfile>()
+  const userId = account.user?.id
+  const talkProfile = savedTalkProfile?.user_id === userId ? savedTalkProfile : undefined
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    void loadTalkProfile(userId).then(profile => {
+      if (active) setSavedTalkProfile(current => current?.user_id === userId ? current : profile)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [userId])
   const openTalkProfile = () => {
     if (account.user) setProfileEditorUserId(account.user.id)
   }
@@ -133,9 +144,11 @@ export default function App() {
       }}
       showFortune={account.user !== undefined && (!account.user || Boolean(account.profile) || account.loadFailed)}
       accountLabel={account.user ? '내 계정' : '로그인'}
+      accountAvatar={talkProfile?.avatar_path}
       onAccount={() => setMode(account.user ? 'account' : 'login')} onLocked={askLogin} />
     {dialogMode && !birthMode && <AccountDialog mode={dialogMode} onClose={close} onLogin={() => setMode('login')}
       userLabel={userLabel ?? account.profile?.account_name ?? 'ChartView 회원'}
+      talkProfile={talkProfile}
       onBirthDetails={account.profile ? () => setBirthMode('account') : undefined}
       onEditProfile={account.user ? openTalkProfile : undefined}
       hasBirthDetails={Boolean(birth)}
@@ -159,7 +172,7 @@ export default function App() {
         close()
       }} />}
     {account.user && talkUserId === account.user.id && <TalkDialog key={`talk:${talkUserId}`}
-      userId={talkUserId} savedProfile={savedTalkProfile?.user_id === talkUserId ? savedTalkProfile : undefined}
+      userId={talkUserId} ownProfile={talkProfile}
       onEditProfile={openTalkProfile} onClose={() => setTalkUserId(null)} />}
     {birthMode && account.profile && <BirthDetailsDialog key={`birth:${account.user?.id}`} birth={birth}
       onClose={() => setBirthMode(null)} onSave={async details => {
@@ -175,7 +188,7 @@ export default function App() {
   </>
 }
 
-function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked, birth, fortuneRequest, onFortune, onTalk, onPersonal, showFortune }: {
+function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccount, onLocked, birth, fortuneRequest, onFortune, onTalk, onPersonal, showFortune }: {
   birth?: BirthDetails
   fortuneRequest: number
   onFortune?: () => void
@@ -185,6 +198,7 @@ function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked, b
   preferences: Preferences
   signedIn: boolean
   accountLabel: string
+  accountAvatar?: string | null
   onAccount: () => void
   onLocked: (gate: AccountGate) => void
 }) {
@@ -417,9 +431,9 @@ function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked, b
             {active.length > 0 && <span className="badge">{active.length}</span>}
           </button>
           <button type="button" className="tb-btn account-trigger" aria-haspopup="dialog" onClick={onAccount}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            {accountAvatar ? <TalkAvatar path={accountAvatar} fallback="나" /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <circle cx="12" cy="8" r="3.5" /><path d="M5 20v-2a7 7 0 0 1 14 0v2" />
-            </svg>
+            </svg>}
             {accountLabel}
           </button>
         </div>
