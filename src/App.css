@@ -117,7 +117,7 @@
   gap: 2px;
   line-height: 1.2;
 }
-.market-badge-caption { color: var(--text-dim); }
+.market-badge-caption:not(.up, .down) { color: var(--text-dim); }
 .sentiment-source { position: relative; }
 .sentiment-source > summary { list-style: none; cursor: pointer; }
 .sentiment-source > summary::-webkit-details-marker { display: none; }
@@ -133,9 +133,9 @@
   color: var(--text);
 }
 .market-badge strong { font: 700 14px var(--chart-axis-font); }
-.market-sentiment[data-tone="fear"] .market-sentiment-value { color: var(--down); }
-.market-sentiment[data-tone="neutral"] .market-sentiment-value { color: var(--accent); }
-.market-sentiment[data-tone="greed"] .market-sentiment-value { color: var(--up); }
+.market-sentiment[data-tone="fear"] :is(.market-sentiment-value, summary) { color: var(--down); }
+.market-sentiment[data-tone="neutral"] :is(.market-sentiment-value, summary) { color: var(--accent); }
+.market-sentiment[data-tone="greed"] :is(.market-sentiment-value, summary) { color: var(--up); }
 .bitcoin-fortune-trigger {
   display: inline-flex;
   align-items: center;
@@ -1991,6 +1991,38 @@ html:has(.app.chart-only) { overflow: hidden; }
 }
 .account-dialog .account-identity p { margin: 3px 0 0; font-size: 12px; color: var(--text-dim); }
 .account-dialog .account-actions { margin-top: 14px; }
+.notice-dialog:is(.account-dialog, .analysis-dialog) {
+  width: min(350px, calc(100vw - 28px));
+  padding: 16px;
+  border-radius: 14px;
+  box-shadow: 0 16px 48px #0006;
+}
+.notice-dialog::backdrop { background: #0009; }
+.notice-dialog :is(.analysis-heading, .ap-head) { font-size: 16px; gap: 8px; }
+.notice-dialog .analysis-heading h2 { font-size: inherit; }
+.notice-dialog :is(.analysis-heading, .ap-head) > button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  font-size: 20px;
+}
+.notice-dialog .notice-copy {
+  margin: 8px 0 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.notice-dialog .notice-copy strong { color: var(--text); }
+.notice-dialog .notice-action {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #211909;
+  font-weight: 700;
+}
+.notice-dialog .notice-action:hover { background: color-mix(in srgb, var(--accent) 85%, white); }
 .birth-form, .birth-form label { display: grid; gap: 6px; }
 .account-dialog.birth-dialog {
   width: min(340px, calc(100vw - 28px));
@@ -2006,17 +2038,6 @@ html:has(.app.chart-only) { overflow: hidden; }
   gap: 8px;
   min-height: 32px;
 }
-.fortune-birth-details {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 0 0 12px;
-  font-size: 12px;
-}
-.fortune-birth-details > div { display: flex; gap: 6px; min-width: 0; }
-.fortune-birth-details dt { color: var(--text-dim); white-space: nowrap; }
-.fortune-birth-details dd { margin: 0; overflow-wrap: anywhere; }
-.fortune-arriving .fortune-birth-details { visibility: hidden; }
 .birth-dialog .birth-form :is(input:not([type="checkbox"]), select) {
   max-width: 100%;
   box-sizing: border-box;

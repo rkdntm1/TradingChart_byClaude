@@ -23,7 +23,7 @@ export default function KimchiPremium({ base, tickers }: { base: string; tickers
   return (
     <div className="market-badge market-badge-content" role="group" aria-label="김치 프리미엄"
       title={rate === null ? `${basis} · 비교 시세 없음` : basis}>
-      <span className="market-badge-caption">김프</span>
+      <span className={tone ? `market-badge-caption ${tone}` : 'market-badge-caption'}>김프</span>
       <strong className={tone} aria-label={rate === null ? '비교 시세 없음' : undefined}>{value}</strong>
     </div>
   )

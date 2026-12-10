@@ -141,6 +141,36 @@
   .fortune-design.fortune-design-element .fortune-speaker { grid-template-columns: minmax(0, 1fr) 48%; }
 }
 
+.fortune-personal .fortune-card { min-width: 0; }
+.fortune-birth-details {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.fortune-birth-details > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.fortune-birth-details :is(dt, small) { color: var(--text-dim); }
+.fortune-birth-details dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fortune-arriving .fortune-birth-details { visibility: hidden; }
+.fortune-design.fortune-personal .fortune-speaker { grid-template-columns: minmax(0, 1fr) 64px; }
+.fortune-personal .fortune-dialogue { padding: 14px; }
+.fortune-personal .fortune-dialogue::before { display: none; }
+.fortune-personal .fortune-dialogue .fortune-element { display: inline-block; margin-bottom: 8px; font-size: 12px; }
+.fortune-dialog.fortune-personal .fortune-dialogue p { margin-top: 10px; font-size: 15px; line-height: 1.7; }
+.fortune-personal .fortune-charm { padding-top: 8px; border-top: 1px solid var(--border); }
+.fortune-personal .fortune-charm b { color: inherit; }
+.fortune-personal .fortune-footer button { width: 100%; min-height: 44px; }
+
 .fortune-dialog.fortune-design.fortune-arriving,
 .fortune-design.fortune-arriving .fortune-card {
   background: transparent;

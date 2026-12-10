@@ -169,7 +169,7 @@ export default function DailyFortune({ birth, request, onPersonal }: {
   )
   return (
     <AnalysisDialog title={personalBirth ? "나만의 재물운" : "오늘의 재물운"} onClose={close}
-      className={`fortune-dialog ${entered ? 'fortune-entered' : 'fortune-arriving'} fortune-design fortune-design-${design}`} closeText="×">
+      className={`fortune-dialog ${entered ? 'fortune-entered' : 'fortune-arriving'} fortune-design fortune-design-${design}${personalBirth ? ' fortune-personal' : ''}`} closeText="×">
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&display=swap" />
       {designMode && <div className="fortune-design-picker" role="group" aria-label="재물운 디자인 시안">
         {designs.map(({ id, label }) => (
@@ -190,15 +190,14 @@ export default function DailyFortune({ birth, request, onPersonal }: {
         <span aria-hidden="true">→</span>
       </button>}
       <div className="fortune-card" style={{ '--fortune-tone': fortune.color } as CSSProperties}>
-        {personalBirth && <dl className="fortune-birth-details">
+        {personalBirth ? <dl className="fortune-birth-details" aria-label="사주 정보">
           <div><dt>이름</dt><dd>{maskBirthName(personalBirth.birth_name)}</dd></div>
           <div><dt>성별</dt><dd>{personalBirth.gender === 'female' ? '여성' : '남성'}</dd></div>
-          <div><dt>태어난 일시</dt><dd>{personalBirth.birth_date} {personalBirth.birth_time?.slice(0, 5) ?? '시간 미상'}</dd></div>
-        </dl>}
-        <div className="fortune-meta">
-          {fortune.birthLabel && <small>내 사주 · {fortune.birthLabel} (한국 시간 기준)</small>}
+          <div><dt>태어난 일시</dt><dd>{personalBirth.birth_date} {personalBirth.birth_time?.slice(0, 5) ?? '시간 미상'} <small>(한국 시간)</small></dd></div>
+          {fortune.birthLabel && <div><dt>내 사주</dt><dd>{fortune.birthLabel}</dd></div>}
+        </dl> : <div className="fortune-meta">
           <span className="fortune-element" style={design === 'original' ? { color: fortune.color } : undefined}>✦ {fortune.element}의 기운</span>
-        </div>
+        </div>}
         <div className="fortune-speaker">
           <div ref={avatarRef} className={`fortune-avatar ${spriteReady ? 'is-ready' : ''}`} role="img"
             aria-label={'alt' in character ? character.alt : `${character.name} · ${character.title}`}>
@@ -214,6 +213,7 @@ export default function DailyFortune({ birth, request, onPersonal }: {
           </div>
         </div>
         <blockquote className="fortune-dialogue" aria-label={`${name}의 운세`} aria-live="polite">
+          {personalBirth && <span className="fortune-element">✦ {fortune.element}의 기운</span>}
           <h3>{fortune.line}</h3>
           <p>{fortune.note}</p>
           {fortune.hourNote && <p>{fortune.hourNote}</p>}

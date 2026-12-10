@@ -102,7 +102,7 @@ export default function App() {
     setMode(null)
     setLoginError(false)
   }, [])
-  const dialogMode = mode === 'account' && !account.user ? 'login' : mode === 'login' && account.user ? 'account' : mode
+  const dialogMode = mode === 'account' && !account.user ? null : mode === 'login' && account.user ? 'account' : mode
   const askLogin = (gate: AccountGate) => setMode(account.user ? 'account' : gate)
   const profile = account.user?.user_metadata
   const userLabel = [account.user?.email, profile?.full_name, profile?.name, profile?.preferred_username]
@@ -134,6 +134,7 @@ export default function App() {
         return skipped
       } : undefined}
       onSignOut={async () => {
+        setMode('account')
         await account.store?.flush()
         const result = await supabase?.auth.signOut({ scope: 'local' })
         if (result?.error) return '로그아웃하지 못했습니다. 다시 시도해 주세요.'
@@ -416,8 +417,10 @@ function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked, b
       <Toasts toasts={toasts} onDismiss={dismissToast} onOpen={setMarket} />
       <Tooltips />
       {!chartPreview && showFortune && <DailyFortune birth={birth} request={fortuneRequest} onPersonal={onPersonal} />}
-      {drawingLimitOpen && <AnalysisDialog title="드로잉 저장 한도" onClose={() => setDrawingLimitOpen(false)}>
-        <p>계정당 드로잉은 모든 종목을 합쳐 20개까지 저장할 수 있습니다. 추가하려면 기존 드로잉을 삭제해 주세요.</p>
+      {drawingLimitOpen && <AnalysisDialog title="드로잉 저장 한도" className="notice-dialog" closeText="×"
+        onClose={() => setDrawingLimitOpen(false)}>
+        <p className="notice-copy">계정당 드로잉은 모든 종목을 합쳐 <strong>20개</strong>까지 저장할 수 있습니다. 새 드로잉을 추가하려면 기존 드로잉을 삭제해 주세요.</p>
+        <button type="button" className="tb-btn notice-action" onClick={() => setDrawingLimitOpen(false)}>확인</button>
       </AnalysisDialog>}
       {compareOpen && <CompareChart key={market} market={market} markets={markets} onClose={() => setCompareOpen(false)} />}
 

@@ -69,15 +69,15 @@ export default function AccountDialog({ mode, onClose, onLogin, userLabel, statu
   }
 
   return (
-    <dialog ref={ref} className="account-dialog" aria-labelledby={titleId} {...backdrop}
+    <dialog ref={ref} className={`account-dialog${typeof mode === 'object' ? ' notice-dialog' : ''}`} aria-labelledby={titleId} {...backdrop}
       onCancel={(event) => { event.preventDefault(); onClose() }}>
       <header className="ap-head">
         <b id={titleId}>{typeof mode === 'object' ? mode.title : mode === 'account' ? '내 계정' : 'ChartView 로그인'}</b>
         <button type="button" className="tb-btn" aria-label="닫기" onClick={onClose}>×</button>
       </header>
       {typeof mode === 'object' ? <>
-        <p>{mode.description}</p>
-        <button type="button" className="tb-btn on account-main-action" onClick={onLogin}>로그인</button>
+        <p className="notice-copy">{mode.description}</p>
+        <button type="button" className="tb-btn notice-action" onClick={onLogin}>로그인</button>
       </> : mode === 'login' ? <>
         {supabase ? <p>로그인하면 관심종목과 차트 설정을 기기 간에 저장할 수 있습니다.</p>
           : <p role="status">로그인 서비스 설정이 완료되면 Google과 카카오로 로그인할 수 있습니다.</p>}
