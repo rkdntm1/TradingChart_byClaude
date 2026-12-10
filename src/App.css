@@ -101,6 +101,17 @@
   background: linear-gradient(165deg, var(--panel-2), var(--panel));
   white-space: nowrap;
 }
+.market-social-actions { display: inline-flex; align-items: center; gap: 4px; }
+.market-social-actions .talk-trigger {
+  min-height: 34px;
+  padding-inline: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+}
+.market-social-actions .talk-trigger:hover { background: var(--hover); }
 .market-badge {
   display: flex;
   align-items: center;
@@ -974,6 +985,66 @@ html:has(.app.chart-only) { overflow: hidden; }
 .analysis-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .analysis-heading h2 { margin: 0; font-size: 18px; }
 .analysis-dialog p { color: var(--text-dim); font-size: 13px; }
+.analysis-dialog.talk-dialog { width: min(520px, calc(100vw - 24px)); border-radius: 14px; }
+.talk-dialog .analysis-heading > button { min-width: 36px; min-height: 36px; font-size: 20px; }
+.talk-compose {
+  min-width: 0;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+.talk-dialog textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  resize: vertical;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.talk-compose-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.talk-photo-picker { padding-inline: 4px; }
+.talk-attached-photo { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); font-size: 12px; }
+.talk-compose-actions small { margin-inline-start: auto; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.talk-compose-actions .talk-over-limit { color: var(--down); }
+.talk-dialog .tb-btn:disabled { opacity: .55; cursor: default; }
+.talk-feed-heading, .talk-byline { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.talk-feed-heading { margin: 14px 0 5px; }
+.talk-feed-heading h3 { margin: 0; font-size: 15px; }
+.talk-feed { border-block-start: 1px solid var(--border); }
+.talk-post {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 2px;
+  border-block-end: 1px solid var(--border);
+}
+.talk-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--active);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 750;
+}
+.talk-byline { font-size: 13px; }
+.talk-byline time { color: var(--text-dim); font-size: 12px; }
+.talk-dialog .talk-body { margin: 8px 0; color: var(--text); font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.talk-photo { min-height: 30px; margin: 8px 0; color: var(--text-dim); font-size: 12px; }
+.talk-photo img { display: block; max-width: 100%; max-height: 330px; border: 1px solid var(--border); border-radius: 10px; object-fit: contain; }
+.talk-comment-toggle { padding-inline: 0; }
+.talk-comments { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+.talk-comment { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.talk-more { display: block; margin: 8px auto 0; }
 .bitcoin-fortune-dialog {
   width: min(620px, calc(100vw - 24px));
   border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
@@ -994,12 +1065,13 @@ html:has(.app.chart-only) { overflow: hidden; }
 .bitcoin-fortune-pillars dt { color: var(--text-dim); font-size: 11px; }
 .bitcoin-fortune-pillars dd { margin: 3px 0 0; font-weight: 700; }
 .bitcoin-fortune-pillars > div:nth-child(3) dd { color: var(--accent); }
-.bitcoin-fortune-readings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bitcoin-fortune-readings { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.bitcoin-fortune-readings > section:nth-child(n + 3) { grid-column: 1 / -1; }
 .bitcoin-fortune-readings h3 { margin: 0 0 5px; font-size: 14px; }
 .bitcoin-fortune-period { color: var(--accent); font-size: 12px; }
 .bitcoin-fortune-readings p { margin: 3px 0 0; line-height: 1.55; }
 .bitcoin-fortune-readings ol { margin: 0; padding: 0; list-style: none; }
-.bitcoin-fortune-readings li + li { margin-top: 6px; }
+.bitcoin-fortune-readings li + li { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 .fortune-market-note {
   border-inline-start: 2px solid var(--fortune-tone, var(--accent));
   padding-inline-start: 8px;

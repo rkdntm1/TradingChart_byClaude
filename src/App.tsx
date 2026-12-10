@@ -19,6 +19,7 @@ import Tooltips from './components/Tooltips'
 import Watchlist from './components/Watchlist'
 import AccountDialog, { type AccountDialogMode, type AccountGate } from './components/AccountDialog'
 import BirthDetailsDialog from './components/BirthDetailsDialog'
+import TalkDialog from './components/TalkDialog'
 import type { BirthDetails } from './lib/cloudPreferences'
 import { useAccount } from './hooks/useAccount'
 import { browserPreferences, guestPreferences, importGuestPreferences, type Preferences } from './lib/accountPreferences'
@@ -87,6 +88,7 @@ export default function App() {
   const account = useAccount()
   const [mode, setMode] = useState<AccountDialogMode | null>(authFailed ? 'login' : null)
   const [birthMode, setBirthMode] = useState<'account' | 'fortune' | null>(null)
+  const [talkUserId, setTalkUserId] = useState<string | null>(null)
   const [fortuneRequest, setFortuneRequest] = useState(0)
   const openFortune = () => setFortuneRequest(value => value + 1)
   const birth = account.profile?.gender ? account.profile : undefined
@@ -118,6 +120,10 @@ export default function App() {
       preferences={account.store ?? guestPreferences} signedIn={Boolean(account.store)}
       birth={birth} fortuneRequest={fortuneRequest} onPersonal={openBirthDetails}
       onFortune={account.user ? openFortune : undefined}
+      onTalk={() => {
+        if (account.user) setTalkUserId(account.user.id)
+        else askLogin({ title: 'Talk', description: '로그인하면 게시글과 사진을 올리고 댓글을 달 수 있습니다.' })
+      }}
       showFortune={account.user !== undefined && (!account.user || Boolean(account.profile) || account.loadFailed)}
       accountLabel={account.user ? '내 계정' : '로그인'}
       onAccount={() => setMode(account.user ? 'account' : 'login')} onLocked={askLogin} />
@@ -139,8 +145,11 @@ export default function App() {
         const result = await supabase?.auth.signOut({ scope: 'local' })
         if (result?.error) return '로그아웃하지 못했습니다. 다시 시도해 주세요.'
         setFortuneRequest(0)
+        setTalkUserId(null)
         close()
       }} />}
+    {account.user && talkUserId === account.user.id && <TalkDialog key={talkUserId}
+      userId={talkUserId} onClose={() => setTalkUserId(null)} />}
     {birthMode && account.profile && <BirthDetailsDialog key={account.user?.id} birth={birth}
       onClose={() => setBirthMode(null)} onSave={async details => {
         await account.saveBirthDetails(details)
@@ -150,10 +159,11 @@ export default function App() {
   </>
 }
 
-function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked, birth, fortuneRequest, onFortune, onPersonal, showFortune }: {
+function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked, birth, fortuneRequest, onFortune, onTalk, onPersonal, showFortune }: {
   birth?: BirthDetails
   fortuneRequest: number
   onFortune?: () => void
+  onTalk: () => void
   onPersonal: () => void
   showFortune: boolean
   preferences: Preferences
@@ -348,20 +358,21 @@ function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked, b
             </>
           )}
         </div>
-        {(!isUs || onFortune) && (
-          <div className="topbar-market">
-            {!isUs && <div className="market-badges">
-              <MarketSentiment />
-              <KimchiPremium base={baseOf(market)} tickers={tickers} />
-            </div>}
-            {!isUs && <BitcoinFortune />}
+        <div className="topbar-market">
+          {!isUs && <div className="market-badges">
+            <MarketSentiment />
+            <KimchiPremium base={baseOf(market)} tickers={tickers} />
+          </div>}
+          {!isUs && <BitcoinFortune />}
+          <div className="market-social-actions">
             {onFortune && <button type="button" className="bitcoin-fortune-trigger daily-fortune-trigger"
               aria-haspopup="dialog" onClick={onFortune}>
               <span className="fortune-pouch-icon" aria-hidden="true">福</span>
               재물운
             </button>}
+            <button type="button" className="tb-btn talk-trigger" aria-haspopup="dialog" onClick={onTalk}>Talk</button>
           </div>
-        )}
+        </div>
         <div className="top-right">
           {t && (
             <div className="stats">

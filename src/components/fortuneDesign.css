@@ -162,7 +162,6 @@
 .fortune-birth-details :is(dt, small) { color: var(--text-dim); }
 .fortune-birth-details dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .fortune-arriving .fortune-birth-details { visibility: hidden; }
-.fortune-design.fortune-personal .fortune-speaker { grid-template-columns: minmax(0, 1fr) 64px; }
 .fortune-personal .fortune-dialogue { padding: 14px; }
 .fortune-personal .fortune-dialogue::before { display: none; }
 .fortune-personal .fortune-dialogue .fortune-element { display: inline-block; margin-bottom: 8px; font-size: 12px; }
