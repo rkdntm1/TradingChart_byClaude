@@ -387,8 +387,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
   const [, setStyleVersion] = useState(0)
   const escapeDrawing = useRef<() => void>(() => {})
   escapeDrawing.current = () => {
-    if (toolRef.current !== 'cursor') chooseTool('cursor')
-    else if (primRef.current?.selectedId) deleteSelected()
+    if (primRef.current?.selectedId && !primRef.current.draft) deleteSelected()
+    else if (toolRef.current !== 'cursor') chooseTool('cursor')
     else setSelectedAlert(null)
   }
   useEffect(() => {
@@ -520,6 +520,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
       if (!prim.draft) {
         prim.draft = { id: crypto.randomUUID(), type: current, points: POINTS_NEEDED[current] === 1 ? [pt] : [pt, pt] }
         if (POINTS_NEEDED[current] > 1) {
+          prim.selectedId = null
+          setSelectedId(null)
           setDrafting(true)
           prim.update()
           return
@@ -536,8 +538,6 @@ export default function Chart({ market, interval, indicators, preferences, signe
       setSelectedId(done.id)
       if (done.type === 'text') setEditingTextId(done.id)
       setDrafting(false)
-      toolRef.current = 'cursor' // a trailing dblclick must not start a new drawing
-      setTool('cursor')
       saveAndNotify(preferences, marketRef.current, prim.drawings, instanceId)
       setDrawCount(prim.drawings.length)
       prim.update()
@@ -1227,7 +1227,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
           </svg>
         </button>
       )}
-      {tool !== 'cursor' && (
+      {tool !== 'cursor' && !selectedDrawing && (
         <div className="draw-hint">
           {drafting
             ? '끝 지점을 클릭하세요'
@@ -1249,7 +1249,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
           }}>가격 알림 삭제</button>
         </div>
       )}
-      {tool === 'cursor' && selectedDrawing && (
+      {selectedDrawing && (
         <div className="draw-props" role="toolbar" aria-label="드로잉 스타일">
           {selectedDrawing.type === 'text' && (
             <>
