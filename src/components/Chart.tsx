@@ -91,7 +91,8 @@ interface Props {
   showMascot: boolean
   onToggleMascot: () => void
   /** Active alert prices for this market, drawn as dashed lines. */
-  alertPrices: number[]
+  alertPrices: { id: string; price: number }[]
+  onRemoveAlert: (id: string) => void
   /** False while the market is closed (US stocks off-hours or on a holiday): hides the bar countdown. */
   marketOpen?: boolean
   /** Periods / multipliers for the indicators (from the settings panel). */
@@ -151,9 +152,15 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, showSwings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, showSwings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onRemoveAlert, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
+  const alertsRef = useRef(alertPrices)
+  alertsRef.current = alertPrices
+  const [selectedAlert, setSelectedAlert] = useState<{ id: string; market: string; interval: Interval } | null>(null)
+  const alertSelection = selectedAlert?.market === market && selectedAlert.interval === interval
+    ? alertPrices.find(alert => alert.id === selectedAlert.id) : undefined
+  const highlightedAlert = alertSelection?.id
   const onAlertAtRef = useRef(onAlertAt)
   onAlertAtRef.current = onAlertAt
   const containerRef = useRef<HTMLDivElement>(null)
@@ -208,6 +215,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
       }
     }) : [])
   }
+  const volumeMarkersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const volumeRef = useRef<ISeriesApi<'Histogram'> | null>(null)
   const candlesRef = useRef<Candle[]>([])
   const groupsRef = useRef<IndicatorGroup[]>([])
@@ -241,10 +249,13 @@ export default function Chart({ market, interval, indicators, preferences, signe
   const onDrawingLimitRef = useRef(onDrawingLimit)
   onDrawingLimitRef.current = onDrawingLimit
   const canAddDrawing = () => {
-    if ((primRef.current?.drawings.length ?? 0) < drawingLimit) return true
+    if ((primRef.current?.drawings.length ?? 0) < drawingLimit && preferences.canGrowDrawings?.(1) !== false) return true
     onDrawingLimitRef.current()
     return false
   }
+
+  const canAddDrawingRef = useRef(canAddDrawing)
+  canAddDrawingRef.current = canAddDrawing
 
   const persist = () => {
     const prim = primRef.current!
@@ -267,8 +278,13 @@ export default function Chart({ market, interval, indicators, preferences, signe
   }
   const restore = (from: React.MutableRefObject<Drawing[][]>, to: React.MutableRefObject<Drawing[][]>) => {
     const prim = primRef.current!
-    const prev = from.current.pop()
+    const prev = from.current.at(-1)
     if (!prev) return
+    if (prev.length > drawingLimit || preferences.canGrowDrawings?.(prev.length - prim.drawings.length) === false) {
+      onDrawingLimitRef.current()
+      return
+    }
+    from.current.pop()
     to.current.push(snapshot())
     prim.drawings = prev
     textRecordedRef.current = null // next memo edit starts a new undo step
@@ -368,6 +384,26 @@ export default function Chart({ market, interval, indicators, preferences, signe
   }
 
   const [, setStyleVersion] = useState(0)
+  const escapeDrawing = useRef<() => void>(() => {})
+  escapeDrawing.current = () => {
+    if (toolRef.current !== 'cursor') chooseTool('cursor')
+    else if (primRef.current?.selectedId) deleteSelected()
+    else setSelectedAlert(null)
+  }
+  useEffect(() => {
+    if (!active) return
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || menuOpen ||
+          document.querySelector('dialog[open]') ||
+          (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable]'))) return
+      if (toolRef.current === 'cursor' && !primRef.current?.selectedId && !alertSelection) return
+      event.preventDefault()
+      escapeDrawing.current()
+    }
+    window.addEventListener('keydown', escape, true)
+    return () => window.removeEventListener('keydown', escape, true)
+  }, [active, alertSelection, menuOpen])
+
   const selectedDrawing = selectedId ? primRef.current?.drawings.find((d) => d.id === selectedId) : undefined
   /** Change the selected drawing. `record: false` for keystrokes (history is taken once on focus). */
   const updateStyle = (patch: Partial<Pick<Drawing, 'color' | 'dashed' | 'text' | 'lineWidth' | 'fontSize'>>, record = true) => {
@@ -449,9 +485,14 @@ export default function Chart({ market, interval, indicators, preferences, signe
       const current = toolRef.current
       if (current === 'cursor') {
         const id = prim.findAt(x, y)
+        const alert = id ? undefined : alertsRef.current.find(({ price }) => {
+          const coordinate = candles.priceToCoordinate(price)
+          return coordinate !== null && Math.abs(coordinate - y) <= 7
+        })
+        setSelectedAlert(alert ? { id: alert.id, market: marketRef.current, interval: intervalRef.current } : null)
         prim.selectedId = id
         setSelectedId(id)
-        if (!id) {
+        if (!id && !alert) {
           const hit = zoneOverlayRef.current?.pick(x, y)
           if (hit) setZoneSelection(hit)
         }
@@ -467,7 +508,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
         setTool('cursor')
         return
       }
-      if (!canAddDrawing()) {
+      if (!canAddDrawingRef.current()) {
         prim.draft = null
         setDrafting(false)
         toolRef.current = 'cursor'
@@ -588,6 +629,33 @@ export default function Chart({ market, interval, indicators, preferences, signe
       const pos = local(e)
       if (pos) onPoint(pos.x, pos.y)
     }
+    let logOffset: number | undefined
+    const onWheel = (event: WheelEvent) => {
+      const bounds = el.getBoundingClientRect()
+      const x = event.clientX - bounds.left
+      const y = event.clientY - bounds.top
+      if (x < chart.timeScale().width() || y < 0 || y >= chart.paneSize(0).height || !event.deltaY) return
+      event.preventDefault()
+      event.stopPropagation()
+      const scale = candles.priceScale()
+      const range = scale.getVisibleRange()
+      if (!range) return
+      let { from, to } = range
+      if (scale.options().mode === PriceScaleMode.Logarithmic) {
+        const width = to - from
+        if (!logOffset || scale.options().autoScale) {
+          logOffset = width > 1e-15 && width < 1 ? 4 + Math.ceil(-Math.log10(width)) : 4
+        }
+        // Lightweight Charts reads log ranges in prices but writes in scale coordinates.
+        const offset = logOffset
+        const toLog = (price: number) => Math.sign(price) * (Math.log10(Math.abs(price) + 10 ** -offset) + offset)
+        from = toLog(from)
+        to = toLog(to)
+      }
+      const offset = (to - from) * 0.08 * Math.sign(event.deltaY)
+      if (offset) scale.setVisibleRange({ from: from + offset, to: to + offset })
+    }
+    el.addEventListener('wheel', onWheel, { capture: true, passive: false })
     el.addEventListener('pointerdown', onPointerDown, true)
     el.addEventListener('pointermove', onPointerMove, true)
     el.addEventListener('pointerup', onPointerUp, true)
@@ -628,8 +696,10 @@ export default function Chart({ market, interval, indicators, preferences, signe
     candleRef.current = candles
     swingMarkersRef.current = createSeriesMarkers(candles)
     zoneOverlayRef.current = priceZoneOverlay(chart, candles)
+    volumeMarkersRef.current = createSeriesMarkers(volume, [], { autoScale: false })
     volumeRef.current = volume
     return () => {
+      el.removeEventListener('wheel', onWheel, true)
       el.removeEventListener('pointerdown', onPointerDown, true)
       el.removeEventListener('pointermove', onPointerMove, true)
       el.removeEventListener('pointerup', onPointerUp, true)
@@ -732,7 +802,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
 
   // Price scale: normal / logarithmic / percentage.
   useEffect(() => {
-    candleRef.current?.priceScale().applyOptions({ mode: SCALE_MODE[scaleMode] })
+    candleRef.current?.priceScale().applyOptions({ mode: SCALE_MODE[scaleMode], autoScale: true })
     writePref('chartview:scale', scaleMode)
   }, [scaleMode])
 
@@ -751,18 +821,18 @@ export default function Chart({ market, interval, indicators, preferences, signe
   // Active price alerts for this market as dashed price lines.
   useEffect(() => {
     const series = candleRef.current!
-    const lines = alertPrices.map((price) =>
+    const lines = alertPrices.map(({ id, price }) =>
       series.createPriceLine({
         price,
         color: '#f5b301',
-        lineWidth: 1,
+        lineWidth: id === highlightedAlert ? 2 : 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: true,
         title: '알림',
       }),
     )
     return () => lines.forEach((l) => series.removePriceLine(l))
-  }, [alertPrices])
+  }, [alertPrices, highlightedAlert])
 
   // Another chart (same market, other cell) changed the drawings: reload them here.
   useEffect(() => {
@@ -847,6 +917,17 @@ export default function Chart({ market, interval, indicators, preferences, signe
       value: c.volume,
       color: c.close >= c.open ? riseColor + '66' : fallColor + '66',
     })
+    const volumeMarkers = volumeMarkersRef.current!
+    let spikes: ReturnType<typeof spike>[] = []
+    const spikeAt = (bars: Candle[], index: number) => {
+      if (index < 20) return false
+      const average = bars.slice(index - 20, index).reduce((sum, bar) => sum + bar.volume, 0) / 20
+      return average > 0 && bars[index].volume >= average * 2
+    }
+    const spike = (bar: Candle) => ({
+      time: toTime(bar.time), position: 'aboveBar' as const, shape: 'circle' as const,
+      size: 0, color: '#ffd43b', text: '★',
+    })
     const ohlcBar = (c: Candle) => ({ time: toTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close })
     let higher: Zone[] = []
     let higherBucket: number | undefined
@@ -889,6 +970,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
       candleSeries.setData((kind === 'heikin' ? displayed : bars).map(ohlcBar))
       lineSeries.setData(lineMode ? bars.map((bar) => ({ time: toTime(bar.time), value: bar.close })) : [])
       volumeSeries.setData(bars.map(volBar))
+      spikes = bars.flatMap((bar, index) => spikeAt(bars, index) ? [spike(bar)] : [])
+      volumeMarkers.setMarkers(spikes)
       groupsRef.current.forEach((g) => g.render(bars, false))
       renderSwings()
       renderZones()
@@ -909,6 +992,12 @@ export default function Chart({ market, interval, indicators, preferences, signe
         candleSeries.update(ohlcBar(kind === 'heikin' ? displayed[index] : last))
         if (lineMode) lineSeries.update({ time: toTime(last.time), value: last.close })
         volumeSeries.update(volBar(last))
+        const liveMarked = spikes.at(-1)?.time === toTime(last.time)
+        const liveSpike = spikeAt(bars, index)
+        if (liveMarked !== liveSpike) {
+          spikes = liveSpike ? [...spikes, spike(last)] : spikes.slice(0, -1)
+          volumeMarkers.setMarkers(spikes)
+        }
         groupsRef.current.forEach((g) => g.render(bars, !newBar))
         if (newBar) {
           renderSwings()
@@ -970,6 +1059,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
       .then((bars) => {
         if (cancelled) return
         candlesRef.current = bars
+        candleSeries.priceScale().setAutoScale(true)
         const precision = priceDecimals(market, bars.at(-1)?.close ?? 1)
         const priceFormat = { type: 'price' as const, precision, minMove: 1 / 10 ** precision }
         candleSeries.applyOptions({ priceFormat })
@@ -1123,6 +1213,14 @@ export default function Chart({ market, interval, indicators, preferences, signe
                 ? '가격 위치를 클릭하세요'
                 : '시작 지점을 클릭하세요'}{' '}
           · 선택 도구로 취소
+        </div>
+      )}
+      {tool === 'cursor' && alertSelection && (
+        <div className="alert-line-actions">
+          <button type="button" className="tb-btn" onClick={() => {
+            onRemoveAlert(alertSelection.id)
+            setSelectedAlert(null)
+          }}>가격 알림 삭제</button>
         </div>
       )}
       {tool === 'cursor' && selectedDrawing && (

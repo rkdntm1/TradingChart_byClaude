@@ -138,6 +138,25 @@ export function dailyFortune(now = Date.now()) {
   return readingFor(day, day % readings.length)
 }
 
+export function personalFortune(birth: { gender: 'female' | 'male'; birth_date: string; birth_time: string }, now = Date.now()) {
+  const day = koreanDay(now)
+  const birthDay = Date.parse(birth.birth_date + 'T00:00:00Z') / 86_400_000
+  const hourBranch = Math.floor((Number(birth.birth_time.slice(0, 2)) + 1) / 2) % 12
+  const cycle = (value: number) => ((value % 60) + 60) % 60
+  // 2009-01-04 (KST) is the same 기유 day used in the Bitcoin reading.
+  const birthPillar = cycle(45 + birthDay - Date.UTC(2009, 0, 4) / 86_400_000)
+  const dailyPillar = cycle(birthPillar + day - birthDay)
+  // shortcut: day/hour pillars and birth details select a daily reading; use a calendar engine for a full four-pillar chart.
+  const direction = (birthPillar % 2 === 0) === (birth.gender === 'male') ? 1 : -1
+  const index = (cycle(dailyPillar - birthPillar + direction * (hourBranch + 1)) + birthPillar) % readings.length
+  const stems = '갑을병정무기경신임계'
+  const branches = '자축인묘진사오미신유술해'
+  const hourStem = (birthPillar % 5 * 2 + hourBranch) % 10
+  const birthLabel = stems[birthPillar % 10] + branches[birthPillar % 12] + '일 · ' +
+    stems[hourStem] + branches[hourBranch] + '시'
+  return { ...readingFor(day, index), birthLabel }
+}
+
 export function previewFortune(previous: number, now = Date.now()) {
   const exclude = Number.isInteger(previous) && previous >= 0 && previous < readings.length
   const draw = Math.floor(Math.random() * (readings.length - Number(exclude)))

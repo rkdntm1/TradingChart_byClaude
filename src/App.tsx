@@ -8,6 +8,7 @@ import { INDICATORS, normalizeParams, type IndicatorId, type IndicatorParams } f
 import type { Zone } from './lib/priceZones'
 import IndicatorSettings from './components/IndicatorSettings'
 import CompareChart from './components/CompareChart'
+import AnalysisDialog from './components/AnalysisDialog'
 import DailyFortune from './components/DailyFortune'
 import BitcoinFortune from './components/BitcoinFortune'
 import MarketSentiment from './components/MarketSentiment'
@@ -17,6 +18,8 @@ import mascotFarewellImage from './assets/mascot-farewell.png'
 import Tooltips from './components/Tooltips'
 import Watchlist from './components/Watchlist'
 import AccountDialog, { type AccountDialogMode, type AccountGate } from './components/AccountDialog'
+import BirthDetailsDialog from './components/BirthDetailsDialog'
+import type { BirthDetails } from './lib/cloudPreferences'
 import { useAccount } from './hooks/useAccount'
 import { browserPreferences, guestPreferences, importGuestPreferences, type Preferences } from './lib/accountPreferences'
 import { supabase } from './lib/supabase'
@@ -51,7 +54,7 @@ function usePersisted<T extends string>(key: string, initial: T, fallbackKey?: s
   return [value, setValue] as const
 }
 
-const EMPTY: number[] = []
+const EMPTY: { id: string; price: number }[] = []
 
 /** True while the viewport is phone/tablet sized (matches the CSS breakpoint). */
 function useNarrow(query = '(max-width: 900px)') {
@@ -83,6 +86,16 @@ function LayoutIcon({ id }: { id: LayoutId }) {
 export default function App() {
   const account = useAccount()
   const [mode, setMode] = useState<AccountDialogMode | null>(authFailed ? 'login' : null)
+  const [birthMode, setBirthMode] = useState<'account' | 'fortune' | null>(null)
+  const [fortuneRequest, setFortuneRequest] = useState(0)
+  const openFortune = () => setFortuneRequest(value => value + 1)
+  const birth = account.profile?.gender ? account.profile : undefined
+  const openBirthDetails = () => {
+    if (account.profile) setBirthMode('fortune')
+    else setMode(account.user ? 'account' : {
+      title: '나만의 재물운 보기', description: '로그인하면 사주 정보를 저장하고 나만의 재물운을 볼 수 있습니다.',
+    })
+  }
   const [loginError, setLoginError] = useState(authFailed)
   const [importVersion, setImportVersion] = useState(0)
   const close = useCallback(() => {
@@ -97,32 +110,51 @@ export default function App() {
   const status = account.loadFailed ? '계정 설정을 불러오지 못했습니다.'
     : !account.store ? '계정 설정을 불러오는 중…'
       : account.syncStatus === 'saving' ? '계정에 저장 중…'
-        : account.syncStatus === 'error' ? '저장하지 못했습니다. 연결이 복구되면 다시 시도합니다.' : '계정에 저장됨'
+        : account.syncStatus === 'drawing-limit' ? '계정의 드로잉 한도로 일부 변경이 이 기기에만 보관 중입니다.'
+          : account.syncStatus === 'error' ? '저장하지 못했습니다. 연결이 복구되면 다시 시도합니다.' : '계정에 저장됨'
 
   return <>
     <ChartView key={account.store ? `${account.user?.id}:${importVersion}` : 'guest'}
       preferences={account.store ?? guestPreferences} signedIn={Boolean(account.store)}
+      birth={birth} fortuneRequest={fortuneRequest} onPersonal={openBirthDetails}
+      onFortune={account.user ? openFortune : undefined}
+      showFortune={account.user !== undefined && (!account.user || Boolean(account.profile) || account.loadFailed)}
       accountLabel={account.user ? '내 계정' : '로그인'}
       onAccount={() => setMode(account.user ? 'account' : 'login')} onLocked={askLogin} />
-    {dialogMode && <AccountDialog mode={dialogMode} onClose={close} onLogin={() => setMode('login')}
-      userLabel={userLabel ?? 'ChartView 회원'}
+    {dialogMode && !birthMode && <AccountDialog mode={dialogMode} onClose={close} onLogin={() => setMode('login')}
+      userLabel={userLabel ?? account.profile?.account_name ?? 'ChartView 회원'}
+      onBirthDetails={account.profile ? () => setBirthMode('account') : undefined}
+      hasBirthDetails={Boolean(birth)}
       status={status} error={loginError ? '로그인이 취소됐거나 완료되지 않았습니다.' : undefined}
       onRetry={account.loadFailed ? account.retry : account.syncStatus === 'error' && account.store
         ? () => { void account.store?.flush() } : undefined}
       onImport={account.store ? () => {
-        importGuestPreferences(account.store!)
+        const skipped = importGuestPreferences(account.store!)
         setImportVersion((version) => version + 1)
+        return skipped
       } : undefined}
       onSignOut={async () => {
         await account.store?.flush()
         const result = await supabase?.auth.signOut({ scope: 'local' })
         if (result?.error) return '로그아웃하지 못했습니다. 다시 시도해 주세요.'
+        setFortuneRequest(0)
         close()
+      }} />}
+    {birthMode && account.profile && <BirthDetailsDialog key={account.user?.id} birth={birth}
+      onClose={() => setBirthMode(null)} onSave={async details => {
+        await account.saveBirthDetails(details)
+        setBirthMode(null)
+        if (birthMode === 'fortune') openFortune()
       }} />}
   </>
 }
 
-function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked }: {
+function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked, birth, fortuneRequest, onFortune, onPersonal, showFortune }: {
+  birth?: BirthDetails
+  fortuneRequest: number
+  onFortune?: () => void
+  onPersonal: () => void
+  showFortune: boolean
   preferences: Preferences
   signedIn: boolean
   accountLabel: string
@@ -183,6 +215,7 @@ function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked }:
     nameOf,
     setMarket,
   )
+  const [drawingLimitOpen, setDrawingLimitOpen] = useState(false)
   const [alertsOpen, setAlertsOpen] = useState(false)
 
   // Indicator periods etc., saved as JSON and validated on load.
@@ -230,15 +263,15 @@ function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked }:
   useEffect(() => {
     if (!chartOnly) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') exitChartOnly()
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) exitChartOnly()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [chartOnly, exitChartOnly])
   const closeAlerts = useCallback(() => setAlertsOpen(false), [])
   const alertPricesByMarket = useMemo(() => {
-    const map: Record<string, number[]> = {}
-    for (const a of active) (map[a.market] ??= []).push(a.price)
+    const map: Record<string, typeof EMPTY> = {}
+    for (const a of active) (map[a.market] ??= []).push({ id: a.id, price: a.price })
     return map
   }, [active])
   const addAlertFor = (code: string, price: number) => {
@@ -314,13 +347,15 @@ function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked }:
             </>
           )}
         </div>
-        {!isUs && (
+        {(!isUs || onFortune) && (
           <div className="topbar-market">
-            <div className="market-badges">
+            {!isUs && <div className="market-badges">
               <MarketSentiment />
               <KimchiPremium base={baseOf(market)} tickers={tickers} />
-            </div>
-            <BitcoinFortune />
+            </div>}
+            {!isUs && <BitcoinFortune />}
+            {onFortune && <button type="button" className="bitcoin-fortune-trigger daily-fortune-trigger"
+              aria-haspopup="dialog" onClick={onFortune}>오늘의 재물운</button>}
           </div>
         )}
         <div className="top-right">
@@ -350,7 +385,12 @@ function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked }:
             </svg>
             {active.length > 0 && <span className="badge">{active.length}</span>}
           </button>
-          <button type="button" className="tb-btn account-trigger" aria-haspopup="dialog" onClick={onAccount}>{accountLabel}</button>
+          <button type="button" className="tb-btn account-trigger" aria-haspopup="dialog" onClick={onAccount}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.5" /><path d="M5 20v-2a7 7 0 0 1 14 0v2" />
+            </svg>
+            {accountLabel}
+          </button>
         </div>
       </header>
       {alertsOpen && (
@@ -372,7 +412,10 @@ function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked }:
       )}
       <Toasts toasts={toasts} onDismiss={dismissToast} onOpen={setMarket} />
       <Tooltips />
-      {!chartPreview && <DailyFortune />}
+      {!chartPreview && showFortune && <DailyFortune birth={birth} request={fortuneRequest} onPersonal={onPersonal} />}
+      {drawingLimitOpen && <AnalysisDialog title="드로잉 저장 한도" onClose={() => setDrawingLimitOpen(false)}>
+        <p>계정당 드로잉은 모든 종목을 합쳐 20개까지 저장할 수 있습니다. 추가하려면 기존 드로잉을 삭제해 주세요.</p>
+      </AnalysisDialog>}
       {compareOpen && <CompareChart key={market} market={market} markets={markets} onClose={() => setCompareOpen(false)} />}
 
       <main className="main">
@@ -473,7 +516,7 @@ function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked }:
                   indicators={indicators}
                   preferences={preferences}
                   signedIn={signedIn}
-                  onDrawingLimit={() => onLocked({
+                  onDrawingLimit={() => signedIn ? setDrawingLimitOpen(true) : onLocked({
                     title: '드로잉을 더 추가하려면 로그인',
                     description: '비로그인 드로잉은 종목당 3개까지 현재 화면에서만 쓸 수 있습니다. 저장하거나 더 그리려면 로그인해 주세요.',
                   })}
@@ -492,6 +535,7 @@ function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked }:
                   onToggleMascot={toggleMascot}
                   indicatorParams={indicatorParams}
                   alertPrices={alertPricesByMarket[c.market] ?? EMPTY}
+                  onRemoveAlert={removeAlert}
                   onAlertAt={(price) => addAlertFor(c.market, price)}
                   canAlertAt={tk?.trade_price !== undefined}
                   fullscreen={chartOnly}

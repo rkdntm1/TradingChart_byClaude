@@ -1,9 +1,31 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { browserPreferences, type Preferences } from './accountPreferences'
+import { browserPreferences, drawingArray, drawingPrefix, type Preferences } from './accountPreferences'
+
+export const ACCOUNT_DRAWING_LIMIT = 20
+
+export interface BirthDetails {
+  gender: 'female' | 'male'
+  birth_date: string
+  birth_time: string
+}
+
+export type AccountProfile = { account_name: string; role: 'member' | 'admin' } & (BirthDetails | {
+  gender: null; birth_date: null; birth_time: null
+})
 
 const TABLE = 'chartview_preferences'
 type Row = { setting_key: string; value: string }
-export type SyncStatus = 'saved' | 'saving' | 'error'
+export type SyncStatus = 'saved' | 'saving' | 'error' | 'drawing-limit'
+
+export async function loadAccountProfile(client: SupabaseClient, userId: string) {
+  const { data, error } = await client.from('chartview_profiles')
+    .select('account_name,role,gender,birth_date,birth_time').eq('user_id', userId).single()
+  if (error) throw error
+  return data as AccountProfile
+}
+
+const drawingCount = (key: string, value: string | null) =>
+  key.startsWith(drawingPrefix) ? drawingArray(value).length : 0
 
 export async function loadCloudPreferences(client: SupabaseClient, userId: string) {
   const values = new Map<string, string>()
@@ -18,9 +40,10 @@ export async function loadCloudPreferences(client: SupabaseClient, userId: strin
 }
 
 export function createCloudPreferences(
-  client: SupabaseClient, userId: string, values: Map<string, string>, onStatus: (status: SyncStatus) => void,
+  client: SupabaseClient, userId: string, values: Map<string, string>, role: AccountProfile['role'], onStatus: (status: SyncStatus) => void,
 ): Preferences & { flush: () => Promise<void>; stop: () => void } {
   const outbox = `chartview:outbox:${userId}:`
+  const saved = new Map(values)
   const pending = new Map<string, string>()
   let timer: ReturnType<typeof setTimeout>
   let stopped = false
@@ -46,15 +69,26 @@ export function createCloudPreferences(
     if (inFlight) return inFlight
     if (stopped || !pending.size) return Promise.resolve()
     clearTimeout(timer)
-    const batch = new Map(pending)
+    const growth = ([key, value]: [string, string]) =>
+      drawingCount(key, value) - drawingCount(key, saved.get(key) ?? null)
+    const batch = [...pending].sort((a, b) => growth(a) - growth(b))
     onStatus('saving')
     inFlight = (async () => {
       try {
-        const { error } = await client.from(TABLE).upsert(
-          Array.from(batch, ([setting_key, value]) => ({ user_id: userId, setting_key, value })),
+        const upsert = (entries: [string, string][]) => client.from(TABLE).upsert(
+          entries.map(([setting_key, value]) => ({ user_id: userId, setting_key, value })),
         )
-        if (error) throw error
-        for (const [key, value] of batch) {
+        const { error } = await upsert(batch)
+        const limited = error?.message === 'chartview_drawing_limit'
+        if (error && !limited) throw error
+        // Retain rejected drawing growth in the outbox and sync the other edits.
+        const accepted = limited ? batch.filter(entry => growth(entry) <= 0) : batch
+        if (limited && accepted.length) {
+          const result = await upsert(accepted)
+          if (result.error) throw result.error
+        }
+        for (const [key, value] of accepted) {
+          saved.set(key, value)
           if (pending.get(key) !== value) continue
           pending.delete(key)
           try {
@@ -62,8 +96,8 @@ export function createCloudPreferences(
           } catch { /* storage unavailable */ }
         }
         if (!stopped) {
-          onStatus(pending.size ? 'saving' : 'saved')
-          if (pending.size) schedule(0)
+          onStatus(limited ? 'drawing-limit' : pending.size ? 'saving' : 'saved')
+          if (pending.size) schedule(limited ? 15_000 : 0)
         }
       } catch {
         if (!stopped) {
@@ -79,6 +113,8 @@ export function createCloudPreferences(
 
   if (pending.size) schedule(0)
   return {
+    canGrowDrawings: (count) => role === 'admin' ||
+      count <= 0 || count + [...values].reduce((total, [key, value]) => total + drawingCount(key, value), 0) <= ACCOUNT_DRAWING_LIMIT,
     read: (key) => values.get(key) ?? null,
     write(key, value) {
       if (stopped || values.get(key) === value) return

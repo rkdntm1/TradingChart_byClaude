@@ -9,14 +9,16 @@ export interface AccountGate {
 
 export type AccountDialogMode = 'login' | 'account' | AccountGate
 
-export default function AccountDialog({ mode, onClose, onLogin, userLabel, status, error, onImport, onRetry, onSignOut }: {
+export default function AccountDialog({ mode, onClose, onLogin, userLabel, status, error, onImport, onRetry, onSignOut, onBirthDetails, hasBirthDetails }: {
   mode: AccountDialogMode
   onClose: () => void
   onLogin: () => void
   userLabel?: string
   status: string
   error?: string
-  onImport?: () => void
+  onImport?: () => boolean
+  onBirthDetails?: () => void
+  hasBirthDetails?: boolean
   onRetry?: () => void
   onSignOut: () => Promise<string | undefined>
 }) {
@@ -48,7 +50,9 @@ export default function AccountDialog({ mode, onClose, onLogin, userLabel, statu
       if (result.error || !result.data.url) throw result.error ?? new Error('OAuth URL unavailable')
     } catch {
       setProvider(null)
-      setMessage('로그인을 시작하지 못했습니다. 다시 시도해 주세요.')
+      setMessage(next === 'kakao'
+        ? '카카오 로그인을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.'
+        : 'Google 로그인을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.')
     }
   }
 
@@ -84,13 +88,18 @@ export default function AccountDialog({ mode, onClose, onLogin, userLabel, statu
             onClick={() => void signIn('kakao')}>{provider === 'kakao' ? '카카오 연결 중…' : '카카오로 계속하기'}</button>
         </div>
       </> : <>
-        <p>{userLabel}</p>
-        <p role="status">{status}</p>
+        <div className="account-identity">
+          <span className="account-avatar" aria-hidden="true">{userLabel?.slice(0, 1).toUpperCase()}</span>
+          <div><strong>{userLabel}</strong><p role="status">{status}</p></div>
+        </div>
+        {onBirthDetails && <button type="button" className="tb-btn on account-main-action" onClick={onBirthDetails}>
+          {hasBirthDetails ? '사주 정보 수정하기' : '사주 정보 입력하기'}
+        </button>}
         <div className="account-actions">
           {onRetry && <button type="button" className="tb-btn" onClick={onRetry}>동기화 다시 시도</button>}
           {onImport && <button type="button" className="tb-btn" onClick={() => {
-            onImport()
-            setMessage('계정에 저장된 항목을 유지하고, 비어 있는 항목에만 이 기기의 데이터를 가져왔습니다.')
+            const skipped = onImport()
+            setMessage(skipped ? '계정의 드로잉 한도로 일부 종목의 드로잉을 가져오지 못했습니다.' : '비어 있는 항목에 이 기기의 설정을 가져왔습니다.')
           }}>이 기기의 설정 가져오기</button>}
           <button type="button" className="tb-btn" disabled={busy} onClick={() => void signOut()}>로그아웃</button>
         </div>

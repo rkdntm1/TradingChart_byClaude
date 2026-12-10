@@ -12,6 +12,7 @@ const accountKeys = [
 export interface Preferences {
   read: (key: string) => string | null
   write: (key: string, value: string) => void
+  canGrowDrawings?: (count: number) => boolean
 }
 
 export const browserPreferences: Preferences = {
@@ -34,7 +35,7 @@ export const guestPreferences: Preferences = {
   },
 }
 
-function drawingArray(value: string | null): unknown[] {
+export function drawingArray(value: string | null): unknown[] {
   try {
     const data: unknown = JSON.parse(value ?? '[]')
     return Array.isArray(data) ? data : []
@@ -43,8 +44,14 @@ function drawingArray(value: string | null): unknown[] {
 
 /** Only import into unused account keys, and keep guest edits plus older drawings above the guest limit. */
 export function importGuestPreferences(account: Preferences) {
+  let skippedDrawings = false
   const copy = (key: string, value: string | null) => {
-    if (value !== null && account.read(key) === null) account.write(key, value)
+    if (value === null || account.read(key) !== null) return
+    if (key.startsWith(drawingPrefix) && account.canGrowDrawings?.(drawingArray(value).length) === false) {
+      skippedDrawings = true
+      return
+    }
+    account.write(key, value)
   }
   accountKeys.forEach((key) => copy(key, browserPreferences.read(key)))
   const drawingKeys = new Set<string>()
@@ -54,7 +61,7 @@ export function importGuestPreferences(account: Preferences) {
       const key = stored?.startsWith(legacyGuestPrefix) ? stored.slice(legacyGuestPrefix.length) : stored
       if (key?.startsWith(drawingPrefix)) drawingKeys.add(key)
     }
-  } catch { return }
+  } catch { return skippedDrawings }
   for (const key of drawingKeys) {
     const legacy = browserPreferences.read(key)
     const edited = browserPreferences.read(legacyGuestPrefix + key)
@@ -62,4 +69,5 @@ export function importGuestPreferences(account: Preferences) {
       ...drawingArray(edited), ...drawingArray(legacy).slice(GUEST_DRAWING_LIMIT),
     ]))
   }
+  return skippedDrawings
 }

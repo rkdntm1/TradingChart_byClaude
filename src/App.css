@@ -1923,3 +1923,74 @@ html:has(.app.chart-only) { overflow: hidden; }
   .topbar:has(> .topbar-market) .symbol { grid-template-columns: minmax(0, auto) auto; }
   .topbar:has(> .topbar-market) .symbol-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+.account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 12px;
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+}
+.account-dialog {
+  padding: 22px;
+  border-radius: 18px;
+  box-shadow: 0 20px 64px #0007;
+}
+.account-dialog .ap-head { font-size: 18px; }
+.account-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 16px;
+  padding: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.account-avatar {
+  display: grid;
+  flex: 0 0 40px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 22%, var(--panel));
+  color: var(--text);
+}
+.account-dialog .account-identity p { margin: 3px 0 0; font-size: 12px; color: var(--text-dim); }
+.account-dialog .account-actions { margin-top: 14px; }
+.birth-form, .birth-form label { display: grid; gap: 6px; }
+.birth-form { gap: 14px; }
+.birth-dialog .birth-form :is(input, select) {
+  max-width: 100%;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+.daily-fortune-trigger { white-space: nowrap; }
+.fortune-personal-action { margin-inline-end: 8px; }
+.alert-line-actions {
+  position: absolute;
+  z-index: 5;
+  top: 48px;
+  right: 58px;
+}
+.alert-line-actions .tb-btn {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  min-height: 36px;
+}
+@media (max-width: 700px), (pointer: coarse) {
+  .draw-bar { width: 52px; }
+  .draw-bar .draw-btn { width: 44px; height: 44px; flex: 0 0 44px; }
+  .draw-bar .draw-btn svg { width: 22px; height: 22px; }
+}

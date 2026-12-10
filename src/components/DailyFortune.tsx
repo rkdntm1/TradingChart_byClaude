@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { dailyFortune, previewFortune } from '../lib/dailyFortune'
+import { dailyFortune, personalFortune, previewFortune } from '../lib/dailyFortune'
+import type { BirthDetails } from '../lib/cloudPreferences'
 import AnalysisDialog from './AnalysisDialog'
 import FortuneCastPreview, { fortuneCast } from './FortuneCastPreview'
 import fortuneTiger from '../assets/fortune-tiger.png'
@@ -39,14 +40,19 @@ const characters = [
 ]
 let seenInPage = ''
 
-export default function DailyFortune() {
+export default function DailyFortune({ birth, request, onPersonal }: {
+  birth?: BirthDetails
+  request: number
+  onPersonal: () => void
+}) {
   const params = new URLSearchParams(window.location.search)
   const mode = params.get('fortune')
   const designMode = mode === 'design'
   const castPreview = designMode && params.get('cast') === 'chiikawa'
   const hanbokCast = !designMode || castPreview
   const preview = mode === 'preview'
-  const [fortune, setFortune] = useState<(ReturnType<typeof dailyFortune> & { characterIndex: number; motionIndex: number }) | null>(null)
+  const [card, setFortune] = useState<(ReturnType<typeof dailyFortune> & { characterIndex: number; motionIndex: number; birthLabel?: string }) | null>(null)
+  const fortune = card && birth && !designMode && !preview ? { ...card, ...personalFortune(birth, Date.parse(card.date + "T00:00:00+09:00")) } : card
   const [spriteReady, setSpriteReady] = useState(false)
   const [entered, setEntered] = useState(!hanbokCast)
   const [design, setDesign] = useState<(typeof designs)[number]['id']>(hanbokCast ? 'element' : 'chart')
@@ -54,10 +60,14 @@ export default function DailyFortune() {
   const [designOpen, setDesignOpen] = useState(true)
   const avatarRef = useRef<HTMLDivElement>(null)
   const previewOpened = useRef(false)
+  const openedRequest = useRef(0)
 
   useEffect(() => {
     let today: ReturnType<typeof dailyFortune>
-    if (designMode) {
+    if (request > openedRequest.current && !designMode && !preview) {
+      openedRequest.current = request
+      today = dailyFortune()
+    } else if (designMode) {
       today = previewFortune(-1)
     } else if (preview) {
       if (previewOpened.current) return
@@ -87,11 +97,11 @@ export default function DailyFortune() {
       characterIndex: Math.floor(Math.random() * (hanbokCast ? fortuneCast.length : characters.length)),
       motionIndex: Math.floor(Math.random() * motions.length),
     })
-  }, [designMode, hanbokCast, preview])
+  }, [designMode, hanbokCast, preview, request])
 
   useEffect(() => {
     const avatar = avatarRef.current
-    if (!fortune || !avatar || entered || !designOpen) return
+    if (!card || !avatar || entered || !designOpen) return
 
     let started = false
     let frame: number | undefined
@@ -132,7 +142,7 @@ export default function DailyFortune() {
       avatar.removeEventListener('animationend', finishEntrance)
       delete avatar.dataset.introRunning
     }
-  }, [hanbokCast, designOpen, entered, fortune])
+  }, [hanbokCast, designOpen, entered, card])
 
   if (!fortune) return null
   if (designMode && !designOpen) {
@@ -170,6 +180,7 @@ export default function DailyFortune() {
       </div>}
       <div className="fortune-card" style={{ '--fortune-tone': fortune.color } as CSSProperties}>
         <div className="fortune-meta">
+          {fortune.birthLabel && <small>내 사주 · {fortune.birthLabel} (한국 시간 기준)</small>}
           <span className="fortune-element" style={design === 'original' ? { color: fortune.color } : undefined}>✦ {fortune.element}의 기운</span>
         </div>
         <div className="fortune-speaker">
@@ -195,6 +206,10 @@ export default function DailyFortune() {
         <p className="fortune-market-note"><strong>투자 관점</strong> {fortune.marketNote}</p>
       </div>
       <div className="fortune-footer">
+        {!designMode && <button className="tb-btn fortune-personal-action" type="button" onClick={() => {
+          close()
+          onPersonal()
+        }}>나만의 재물운 보기</button>}
         <button className="tb-btn on" type="button" onClick={close}>차트 보기</button>
       </div>
     </AnalysisDialog>
