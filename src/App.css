@@ -246,6 +246,7 @@
   color: var(--text);
   background: var(--hover);
 }
+.bell:has(> .badge) > svg { color: #f5b301; }
 .badge {
   position: absolute;
   top: -6px;
