@@ -318,7 +318,6 @@ html:has(.app.chart-only) { overflow: hidden; }
 .chart-only .interval-strip { flex: 1 1 auto; min-width: 0; overflow-x: auto; }
 .chart-only .chart-grid { grid-template: minmax(0, 1fr) / minmax(0, 1fr) !important; }
 .chart-only .cell-head,
-.chart-only .draw-bar,
 .chart-only .chart-cell.active::after { display: none; }
 .tb-btn {
   border: 0;
@@ -493,6 +492,18 @@ html:has(.app.chart-only) { overflow: hidden; }
   background: var(--border);
   margin: 4px 0;
 }
+.chart-only .chart-wrap { flex-direction: column; }
+.chart-only .chart-area { min-height: 0; }
+.chart-only .draw-bar {
+  flex-direction: row;
+  width: 100%;
+  overflow: auto hidden;
+  border-right: 0;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: thin;
+}
+.chart-only .draw-btn { flex: none; }
+.chart-only .draw-sep { flex: 0 0 1px; height: 20px; margin: 0 4px; }
 .draw-props {
   position: absolute;
   top: 8px;

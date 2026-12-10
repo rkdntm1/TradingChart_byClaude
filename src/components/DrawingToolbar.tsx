@@ -125,7 +125,7 @@ export default function DrawingToolbar({
   onRedo,
 }: Props) {
   return (
-    <div className="draw-bar">
+    <div className="draw-bar" role="group" aria-label="드로잉 도구">
       <button type="button" className={`draw-btn ${showDrawings ? '' : 'on'}`}
         aria-label="드로잉 가리기" aria-pressed={!showDrawings}
         data-tooltip={showDrawings ? '드로잉 가리기' : '드로잉 다시 표시'} onClick={onToggleDrawings}>
