@@ -29,8 +29,9 @@ import {
 import { buildIndicator, DEFAULT_PARAMS, INDICATORS, type IndicatorGroup, type IndicatorId, type IndicatorParams } from '../lib/chartIndicators'
 import { swingPivots } from '../lib/indicators'
 import { priceZones, priceZoneOverlay, type Zone } from '../lib/priceZones'
-import { downloadChart } from '../lib/chartCapture'
+import { captureChart, downloadChart } from '../lib/chartCapture'
 import SwingValidation from './SwingValidation'
+import AnalysisDialog from './AnalysisDialog'
 import {
   colorOf,
   DRAW_COLORS,
@@ -233,6 +234,10 @@ export default function Chart({ market, interval, indicators, preferences, signe
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [capturing, setCapturing] = useState(false)
   const [captureFailed, setCaptureFailed] = useState(false)
+  const [capturePreview, setCapturePreview] = useState<{ url: string; filename: string } | null>(null)
+  useEffect(() => {
+    if (capturePreview) return () => URL.revokeObjectURL(capturePreview.url)
+  }, [capturePreview])
 
   // Drawing tools
   const primRef = useRef<DrawingsPrimitive | null>(null)
@@ -1401,7 +1406,10 @@ export default function Chart({ market, interval, indicators, preferences, signe
             setCapturing(true)
             setCaptureFailed(false)
             try {
-              await downloadChart(chart, market, interval)
+              const capture = await captureChart(chart, market, interval)
+              if (matchMedia('(max-width: 900px), (pointer: coarse)').matches) {
+                setCapturePreview({ url: URL.createObjectURL(capture.png), filename: capture.filename })
+              } else downloadChart(capture)
             } catch {
               setCaptureFailed(true)
             } finally {
@@ -1409,6 +1417,14 @@ export default function Chart({ market, interval, indicators, preferences, signe
             }
           }}>{capturing ? '저장 중…' : '캡처'}</button>}
         {captureFailed && <span role="status" className="ctrl-btn">캡처를 저장하지 못했습니다.</span>}
+        {capturePreview && <AnalysisDialog title="차트 캡처" className="capture-dialog" closeText="×"
+          onClose={() => setCapturePreview(null)}>
+          <img className="capture-preview" src={capturePreview.url} alt="캡처한 차트" />
+          <div className="capture-actions">
+            <button type="button" className="tb-btn" onClick={() => setCapturePreview(null)}>취소</button>
+            <a className="tb-btn on" href={capturePreview.url} download={capturePreview.filename}>PNG 저장</a>
+          </div>
+        </AnalysisDialog>}
         {active && <button type="button" className="ctrl-btn" disabled={status !== 'ready'} onClick={() => {
           const bars = candlesRef.current
           if (bars.length < 2) return

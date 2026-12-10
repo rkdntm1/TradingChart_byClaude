@@ -9,7 +9,7 @@ export interface AccountGate {
 
 export type AccountDialogMode = 'login' | 'account' | AccountGate
 
-export default function AccountDialog({ mode, onClose, onLogin, userLabel, status, error, onImport, onRetry, onSignOut, onBirthDetails, hasBirthDetails }: {
+export default function AccountDialog({ mode, onClose, onLogin, userLabel, status, error, onImport, onRetry, onSignOut, onBirthDetails, hasBirthDetails, onEditProfile }: {
   mode: AccountDialogMode
   onClose: () => void
   onLogin: () => void
@@ -18,6 +18,7 @@ export default function AccountDialog({ mode, onClose, onLogin, userLabel, statu
   error?: string
   onImport?: () => boolean
   onBirthDetails?: () => void
+  onEditProfile?: () => void
   hasBirthDetails?: boolean
   onRetry?: () => void
   onSignOut: () => Promise<string | undefined>
@@ -96,6 +97,7 @@ export default function AccountDialog({ mode, onClose, onLogin, userLabel, statu
           {hasBirthDetails ? '사주 정보 수정하기' : '사주 정보 입력하기'}
         </button>}
         <div className="account-actions">
+          {onEditProfile && <button type="button" className="tb-btn" onClick={onEditProfile}>프로필 수정</button>}
           {onRetry && <button type="button" className="tb-btn" onClick={onRetry}>동기화 다시 시도</button>}
           {onImport && <button type="button" className="tb-btn" onClick={() => {
             const skipped = onImport()

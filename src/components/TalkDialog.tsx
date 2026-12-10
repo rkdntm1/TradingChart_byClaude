@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { addTalkComment, addTalkPost, COMMENT_LIMIT, downloadTalkPhoto, loadTalkComments, loadTalkPosts,
-  POST_LIMIT, TALK_PAGE_SIZE, TALK_PHOTO_TYPES, talkLength, validateTalkPhoto } from '../lib/talk'
+import { addTalkComment, addTalkPost, COMMENT_LIMIT, downloadTalkPhoto, formatTalkAge, loadTalkComments, loadTalkPosts,
+  loadTalkProfile, POST_LIMIT, TALK_PAGE_SIZE, TALK_PHOTO_TYPES, talkLength, validateTalkPhoto, type TalkProfile } from '../lib/talk'
 import AnalysisDialog from './AnalysisDialog'
+import TalkAvatar from './TalkAvatar'
 
 const talkTime = new Intl.DateTimeFormat('ko-KR', {
-  month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Seoul',
+  dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Seoul',
 })
 
 function useTalkPage<T extends { id: number }>(fetchPage: (before?: number) => Promise<T[]>) {
@@ -38,10 +39,11 @@ function useTalkPage<T extends { id: number }>(fetchPage: (before?: number) => P
   return { entries, setEntries, loading, failed, more, load }
 }
 
-function TalkByline({ author, date, me }: { author: string; date: string; me: string }) {
+function TalkByline({ author, date, me, now, profile }: { author: string; date: string; me: string; now: number; profile?: TalkProfile }) {
   return <div className="talk-byline">
-    <strong>{author === me ? '나' : '회원 ' + author.slice(0, 8)}</strong>
-    <time dateTime={date}>{talkTime.format(new Date(date))}</time>
+    <TalkAvatar path={profile?.avatar_path} fallback={author === me ? '나' : author.slice(0, 2).toUpperCase()} />
+    <strong>{profile ? '@' + profile.handle : author === me ? '나' : '회원 ' + author.slice(0, 8)}</strong>
+    <time dateTime={date} title={talkTime.format(new Date(date))}>{formatTalkAge(date, now)}</time>
   </div>
 }
 
@@ -49,6 +51,7 @@ function TalkPhoto({ path }: { path: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const [url, setUrl] = useState('')
   const [failed, setFailed] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   useEffect(() => {
     const element = ref.current
     if (!element) return
@@ -78,11 +81,17 @@ function TalkPhoto({ path }: { path: string }) {
   }, [path])
 
   return <div ref={ref} className="talk-photo">
-    {url ? <img src={url} alt="게시글 첨부 사진" /> : failed ? '사진을 불러오지 못했습니다.' : '사진을 불러오는 중…'}
+    {url ? <button type="button" className="talk-photo-open" aria-label="첨부 사진 전체화면 보기"
+      aria-haspopup="dialog" onClick={() => setExpanded(true)}>
+      <img src={url} alt="게시글 첨부 사진" />
+    </button> : failed ? '사진을 불러오지 못했습니다.' : '사진을 불러오는 중…'}
+    {expanded && <AnalysisDialog title="첨부 사진" className="talk-photo-viewer" closeText="×" onClose={() => setExpanded(false)}>
+      <img src={url} alt="게시글 첨부 사진" />
+    </AnalysisDialog>}
   </div>
 }
 
-function TalkComments({ postId, userId }: { postId: number; userId: string }) {
+function TalkComments({ postId, userId, now, ownProfile }: { postId: number; userId: string; now: number; ownProfile?: TalkProfile }) {
   const fetchPage = useCallback((before?: number) => loadTalkComments(postId, before), [postId])
   const { entries, setEntries, loading, failed, more, load } = useTalkPage(fetchPage)
   const [body, setBody] = useState('')
@@ -122,7 +131,8 @@ function TalkComments({ postId, userId }: { postId: number; userId: string }) {
     {failed && <button type="button" className="tb-btn" disabled={sending} onClick={() => void load()}>댓글 다시 불러오기</button>}
     {!failed && !loading && entries.length === 0 && <p>아직 댓글이 없어요.</p>}
     {entries.map(comment => <div className="talk-comment" key={comment.id}>
-      <TalkByline author={comment.author_id} date={comment.created_at} me={userId} />
+      <TalkByline author={comment.author_id} date={comment.created_at} me={userId} now={now}
+        profile={comment.author_id === userId ? ownProfile ?? comment.profile : comment.profile} />
       <p className="talk-body">{comment.body}</p>
     </div>)}
     {more && !failed && <button type="button" className="tb-btn" disabled={loading || sending}
@@ -130,13 +140,30 @@ function TalkComments({ postId, userId }: { postId: number; userId: string }) {
   </section>
 }
 
-export default function TalkDialog({ userId, onClose }: { userId: string; onClose: () => void }) {
+export default function TalkDialog({ userId, savedProfile, onEditProfile, onClose }: {
+  userId: string
+  savedProfile?: TalkProfile
+  onEditProfile: () => void
+  onClose: () => void
+}) {
   const { entries, setEntries, loading, failed, more, load } = useTalkPage(loadTalkPosts)
   const [openComments, setOpenComments] = useState<number | null>(null)
   const [body, setBody] = useState('')
   const [photo, setPhoto] = useState<File>()
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [now, setNow] = useState(() => Date.now())
+  const [initialProfile, setInitialProfile] = useState<TalkProfile>()
+  const ownProfile = savedProfile ?? initialProfile
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    let active = true
+    void loadTalkProfile(userId).then(profile => { if (active) setInitialProfile(profile) }).catch(() => {})
+    return () => { active = false }
+  }, [userId])
   const photoInput = useRef<HTMLInputElement>(null)
   const length = talkLength(body)
   const canPost = Boolean(length || photo) && length <= POST_LIMIT && !sending && !loading && !failed
@@ -183,24 +210,25 @@ export default function TalkDialog({ userId, onClose }: { userId: string; onClos
     </form>
     <div className="talk-feed-heading">
       <h3>게시글</h3>
-      <button type="button" className="tb-btn" disabled={loading || sending} onClick={() => void load()}>새로고침</button>
+      <div className="talk-feed-actions">
+        <button type="button" className="tb-btn" disabled={sending} onClick={onEditProfile}>프로필 수정</button>
+        <button type="button" className="tb-btn" disabled={loading || sending} onClick={() => void load()}>새로고침</button>
+      </div>
     </div>
     {loading && <p role="status">게시글을 불러오는 중…</p>}
     {failed && <p role="alert">게시글을 불러오지 못했습니다. 새로고침해 주세요.</p>}
     {!failed && !loading && entries.length === 0 && <p>아직 게시글이 없어요.</p>}
     <div className="talk-feed">
       {entries.map(post => <article className="talk-post" key={post.id}>
-        <span className="talk-avatar" aria-hidden="true">{post.author_id === userId ? '나' : post.author_id.slice(0, 2).toUpperCase()}</span>
-        <div className="talk-post-content">
-          <TalkByline author={post.author_id} date={post.created_at} me={userId} />
-          {post.body && <p className="talk-body">{post.body}</p>}
-          {post.image_path && <TalkPhoto path={post.image_path} />}
-          <button type="button" className="tb-btn talk-comment-toggle" aria-expanded={openComments === post.id}
-            onClick={() => setOpenComments(current => current === post.id ? null : post.id)}>
-            {openComments === post.id ? '댓글 닫기' : '댓글 보기·달기'}
-          </button>
-          {openComments === post.id && <TalkComments postId={post.id} userId={userId} />}
-        </div>
+        <TalkByline author={post.author_id} date={post.created_at} me={userId} now={now}
+          profile={post.author_id === userId ? ownProfile ?? post.profile : post.profile} />
+        {post.body && <p className="talk-body">{post.body}</p>}
+        {post.image_path && <TalkPhoto path={post.image_path} />}
+        <button type="button" className="tb-btn talk-comment-toggle" aria-expanded={openComments === post.id}
+          onClick={() => setOpenComments(current => current === post.id ? null : post.id)}>
+          {openComments === post.id ? '댓글 닫기' : '댓글 보기·달기'}
+        </button>
+        {openComments === post.id && <TalkComments postId={post.id} userId={userId} now={now} ownProfile={ownProfile} />}
       </article>)}
     </div>
     {more && !failed && <button type="button" className="tb-btn talk-more" disabled={loading || sending}

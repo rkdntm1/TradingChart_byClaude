@@ -1,7 +1,7 @@
 import type { IChartApi } from 'lightweight-charts'
 import type { Interval } from './market/types'
 
-export async function downloadChart(chart: IChartApi, market: string, interval: Interval) {
+export async function captureChart(chart: IChartApi, market: string, interval: Interval) {
   const image = chart.takeScreenshot(true, false)
   if (!image.width || !image.height) throw new Error('Empty chart')
 
@@ -31,11 +31,15 @@ export async function downloadChart(chart: IChartApi, market: string, interval: 
   const png = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Cannot encode PNG')), 'image/png')
   })
+  const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '-')
+  return { png, filename: `ChartView-${market}-${interval}-${stamp}Z.png` }
+}
+
+export function downloadChart({ png, filename }: Awaited<ReturnType<typeof captureChart>>) {
   const url = URL.createObjectURL(png)
   const link = document.createElement('a')
-  const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '-')
   link.href = url
-  link.download = `ChartView-${market}-${interval}-${stamp}Z.png`
+  link.download = filename
   document.body.append(link)
   try {
     link.click()

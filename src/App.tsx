@@ -20,6 +20,8 @@ import Watchlist from './components/Watchlist'
 import AccountDialog, { type AccountDialogMode, type AccountGate } from './components/AccountDialog'
 import BirthDetailsDialog from './components/BirthDetailsDialog'
 import TalkDialog from './components/TalkDialog'
+import TalkProfileDialog from './components/TalkProfileDialog'
+import type { TalkProfile } from './lib/talk'
 import type { BirthDetails } from './lib/cloudPreferences'
 import { useAccount } from './hooks/useAccount'
 import { browserPreferences, guestPreferences, importGuestPreferences, type Preferences } from './lib/accountPreferences'
@@ -89,6 +91,11 @@ export default function App() {
   const [mode, setMode] = useState<AccountDialogMode | null>(authFailed ? 'login' : null)
   const [birthMode, setBirthMode] = useState<'account' | 'fortune' | null>(null)
   const [talkUserId, setTalkUserId] = useState<string | null>(null)
+  const [profileEditorUserId, setProfileEditorUserId] = useState<string | null>(null)
+  const [savedTalkProfile, setSavedTalkProfile] = useState<TalkProfile>()
+  const openTalkProfile = () => {
+    if (account.user) setProfileEditorUserId(account.user.id)
+  }
   const [fortuneRequest, setFortuneRequest] = useState(0)
   const openFortune = () => setFortuneRequest(value => value + 1)
   const birth = account.profile?.gender ? account.profile : undefined
@@ -130,6 +137,7 @@ export default function App() {
     {dialogMode && !birthMode && <AccountDialog mode={dialogMode} onClose={close} onLogin={() => setMode('login')}
       userLabel={userLabel ?? account.profile?.account_name ?? 'ChartView 회원'}
       onBirthDetails={account.profile ? () => setBirthMode('account') : undefined}
+      onEditProfile={account.user ? openTalkProfile : undefined}
       hasBirthDetails={Boolean(birth)}
       status={status} error={loginError ? '로그인이 취소됐거나 완료되지 않았습니다.' : undefined}
       onRetry={account.loadFailed ? account.retry : account.syncStatus === 'error' && account.store
@@ -146,15 +154,23 @@ export default function App() {
         if (result?.error) return '로그아웃하지 못했습니다. 다시 시도해 주세요.'
         setFortuneRequest(0)
         setTalkUserId(null)
+        setProfileEditorUserId(null)
+        setSavedTalkProfile(undefined)
         close()
       }} />}
-    {account.user && talkUserId === account.user.id && <TalkDialog key={talkUserId}
-      userId={talkUserId} onClose={() => setTalkUserId(null)} />}
-    {birthMode && account.profile && <BirthDetailsDialog key={account.user?.id} birth={birth}
+    {account.user && talkUserId === account.user.id && <TalkDialog key={`talk:${talkUserId}`}
+      userId={talkUserId} savedProfile={savedTalkProfile?.user_id === talkUserId ? savedTalkProfile : undefined}
+      onEditProfile={openTalkProfile} onClose={() => setTalkUserId(null)} />}
+    {birthMode && account.profile && <BirthDetailsDialog key={`birth:${account.user?.id}`} birth={birth}
       onClose={() => setBirthMode(null)} onSave={async details => {
         await account.saveBirthDetails(details)
         setBirthMode(null)
         if (birthMode === 'fortune') openFortune()
+      }} />}
+    {account.user && profileEditorUserId === account.user.id && <TalkProfileDialog key={`talk-profile:${profileEditorUserId}`}
+      userId={profileEditorUserId} onClose={() => setProfileEditorUserId(null)} onSave={profile => {
+        setSavedTalkProfile(profile)
+        setProfileEditorUserId(null)
       }} />}
   </>
 }
