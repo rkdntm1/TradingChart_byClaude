@@ -355,7 +355,10 @@ function ChartView({ preferences, signedIn, accountLabel, onAccount, onLocked, b
             </div>}
             {!isUs && <BitcoinFortune />}
             {onFortune && <button type="button" className="bitcoin-fortune-trigger daily-fortune-trigger"
-              aria-haspopup="dialog" onClick={onFortune}>재물운</button>}
+              aria-haspopup="dialog" onClick={onFortune}>
+              <span className="fortune-pouch-icon" aria-hidden="true">福</span>
+              재물운
+            </button>}
           </div>
         )}
         <div className="top-right">
