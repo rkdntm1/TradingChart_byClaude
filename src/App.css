@@ -1000,6 +1000,7 @@ html:has(.app.chart-only) { overflow: hidden; }
 .fortune-arriving .fortune-speech-intro,
 .fortune-arriving .fortune-dialogue,
 .fortune-arriving .fortune-market-note,
+.fortune-arriving .fortune-personal-action,
 .fortune-arriving .fortune-footer { visibility: hidden; }
 .fortune-arriving .fortune-avatar { opacity: 0; }
 .fortune-arriving .fortune-avatar[data-intro-running] { animation: fortune-intro 1300ms both; }
