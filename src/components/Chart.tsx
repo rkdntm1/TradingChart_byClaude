@@ -692,8 +692,14 @@ export default function Chart({ market, interval, indicators, preferences, signe
         from = toLog(from)
         to = toLog(to)
       }
-      const offset = (to - from) * 0.08 * Math.sign(event.deltaY)
-      if (offset) scale.setVisibleRange({ from: from + offset, to: to + offset })
+      const width = to - from
+      if (!Number.isFinite(width) || width <= 0) return
+      const center = from + width / 2
+      const halfWidth = width / 2 * (event.deltaY < 0 ? 1 / 1.12 : 1.12)
+      const next = { from: center - halfWidth, to: center + halfWidth }
+      if (Number.isFinite(next.from) && Number.isFinite(next.to) && next.from < next.to) {
+        scale.setVisibleRange(next)
+      }
     }
     el.addEventListener('wheel', onWheel, { capture: true, passive: false })
     el.addEventListener('pointerdown', onPointerDown, true)
