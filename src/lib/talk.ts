@@ -16,7 +16,8 @@ const extensions = new Map([
 export const TALK_PHOTO_TYPES = [...extensions.keys()].join(',')
 
 export type TalkProfile = { user_id: string; handle: string; avatar_path: string | null }
-type TalkEntry = { id: number; author_id: string; body: string; created_at: string; profile?: TalkProfile }
+export type TalkBadge = 'newcomer' | 'beginner' | 'influencer' | 'activist'
+type TalkEntry = { id: number; author_id: string; body: string; created_at: string; profile?: TalkProfile; badges?: TalkBadge[] }
 export type TalkPost = TalkEntry & { image_path: string | null; like_count: number; comment_count: number; liked: boolean }
 export type TalkComment = TalkEntry
 export type TalkMention = {
@@ -82,8 +83,14 @@ export async function loadTalkProfile(id: string) {
 
 async function withProfiles<T extends TalkEntry>(entries: T[]) {
   if (!entries.length) return entries
-  const profiles = await loadTalkProfiles([...new Set(entries.map(entry => entry.author_id))])
-  return entries.map(entry => ({ ...entry, profile: profiles.get(entry.author_id) }))
+  const ids = [...new Set(entries.map(entry => entry.author_id))]
+  const [profiles, ranking] = await Promise.all([
+    loadTalkProfiles(ids),
+    client().rpc('chartview_talk_badges', { p_user_ids: ids }),
+  ])
+  const badges = new Map(((ranking.data ?? []) as { user_id: string; badges: TalkBadge[] }[])
+    .map(member => [member.user_id, member.badges]))
+  return entries.map(entry => ({ ...entry, profile: profiles.get(entry.author_id), badges: badges.get(entry.author_id) }))
 }
 
 export async function saveTalkProfile(userId: string, handle: string, photo?: File | null): Promise<TalkProfile> {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { addTalkComment, addTalkPost, COMMENT_LIMIT, downloadTalkPhoto, formatTalkAge, loadTalkComment, loadTalkCommentCount, loadTalkComments, loadTalkPosts,
   mergeTalkPosts, POST_LIMIT, setTalkLike, splitTalkMentions, TALK_PAGE_SIZE, TALK_PHOTO_TYPES, talkLength,
-  validateTalkPhoto, type TalkComment, type TalkMention, type TalkPost, type TalkProfile } from '../lib/talk'
+  validateTalkPhoto, type TalkBadge, type TalkComment, type TalkMention, type TalkPost, type TalkProfile } from '../lib/talk'
 import AnalysisDialog from './AnalysisDialog'
 import TalkAvatar from './TalkAvatar'
 import TalkImageViewer from './TalkImageViewer'
@@ -125,10 +125,17 @@ function TalkBody({ text }: { text: string }) {
   )}</p>
 }
 
-function TalkByline({ author, date, me, now, profile }: { author: string; date: string; me: string; now: number; profile?: TalkProfile }) {
+const BADGE_LABELS: Record<TalkBadge, string> = {
+  newcomer: '신참', beginner: '초보투자자', influencer: '인플루언서', activist: '활동가',
+}
+
+function TalkByline({ author, date, me, now, profile, badges }: {
+  author: string; date: string; me: string; now: number; profile?: TalkProfile; badges?: TalkBadge[]
+}) {
   return <div className="talk-byline">
     <TalkAvatar expandable path={profile?.avatar_path} fallback={author === me ? '나' : author.slice(0, 2).toUpperCase()} />
     <strong>{profile ? '@' + profile.handle : author === me ? '나' : '회원 ' + author.slice(0, 8)}</strong>
+    {badges?.map(badge => <span className="talk-member-badge" data-badge={badge} key={badge}>{BADGE_LABELS[badge]}</span>)}
     <time dateTime={date} title={talkTime.format(new Date(date))}>{formatTalkAge(date, now)}</time>
   </div>
 }
@@ -246,7 +253,7 @@ function TalkComments({ postId, userId, now, ownProfile, onCountChange, targetCo
     {comments.map(comment => <div className="talk-comment" key={comment.id}
       ref={comment.id === targetCommentId ? targetRef : undefined}
       tabIndex={comment.id === targetCommentId ? -1 : undefined}>
-      <TalkByline author={comment.author_id} date={comment.created_at} me={userId} now={now}
+      <TalkByline author={comment.author_id} date={comment.created_at} me={userId} now={now} badges={comment.badges}
         profile={comment.author_id === userId ? ownProfile ?? comment.profile : comment.profile} />
       <TalkBody text={comment.body} />
       {comment.author_id === userId && <div className="talk-item-controls">
@@ -417,7 +424,7 @@ export default function TalkDialog({ userId, ownProfile, onEditProfile, onClose,
         ref={post.id === mention?.post_id && mention.comment_id === null ? targetRef : undefined}
         tabIndex={post.id === mention?.post_id && mention.comment_id === null ? -1 : undefined}>
         {pinned?.id === post.id && <div className="talk-pinned-label">좋아요 1위</div>}
-        <TalkByline author={post.author_id} date={post.created_at} me={userId} now={now}
+        <TalkByline author={post.author_id} date={post.created_at} me={userId} now={now} badges={post.badges}
           profile={post.author_id === userId ? ownProfile ?? post.profile : post.profile} />
         {post.body && <TalkBody text={post.body} />}
         {post.image_path && <TalkPhoto key={post.image_path} path={post.image_path} />}

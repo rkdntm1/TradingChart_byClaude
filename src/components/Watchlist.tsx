@@ -74,7 +74,6 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
   const favorites = useMemo(() => sections.flatMap(section => section.codes), [sections])
   const [sectionEditor, setSectionEditor] = useState<{ id?: string; name: string }>()
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
-  const [editingOrder, setEditingOrder] = useState(false)
   const sheetRef = useRef<HTMLDialogElement>(null)
   const backdrop = useDialogBackdrop(onCloseSheet)
   useEffect(() => {
@@ -85,11 +84,13 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
   }, [onCloseSheet])
   const [dragged, setDragged] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<{ code: string; after: boolean } | null>(null)
+  const [dropSection, setDropSection] = useState<string>()
   const manualOrder = tab === 'fav' && sort.key === 'value' && sort.dir === -1
 
   const clearDrag = () => {
     setDragged(null)
     setDropTarget(null)
+    setDropSection(undefined)
   }
   const moveFavorite = (code: string, sectionId: string, target?: string, after = false) => {
     setSections(current => {
@@ -190,16 +191,15 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
       onSelect={onSelect}
       onToggleFav={toggleFav}
       onRemove={isUserAddedUs(m.market) ? onRemoveUs : undefined}
-      sectionMove={section && editingOrder && sections.length > 1 ? (
+      sectionMove={section && sections.length > 1 ? (
         <select aria-label={`${m.korean_name} ${pairLabel(m.market)} 섹션 이동`} value={section.id}
           onChange={event => moveFavorite(m.market, event.target.value)}>
           {sections.map(option => <option value={option.id} key={option.id}>{option.name}</option>)}
         </select>
       ) : undefined}
-      reorder={manualOrder && signedIn && section ? {
-        editing: editingOrder,
-        canMoveUp: index > 0,
-        canMoveDown: index + 1 < items.length,
+      reorder={signedIn && section ? {
+        canMoveUp: manualOrder && index > 0,
+        canMoveDown: manualOrder && index + 1 < items.length,
         dragging: dragged === m.market,
         drop: dropTarget?.code === m.market ? (dropTarget.after ? 'after' : 'before') : undefined,
         start: (event) => {
@@ -209,14 +209,15 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
         },
         end: clearDrag,
         over: (event) => {
-          if (!dragged || dragged === m.market) return
+          if (!dragged || dragged === m.market || (!manualOrder && section.codes.includes(dragged))) return
           event.preventDefault()
           event.dataTransfer.dropEffect = 'move'
+          setDropSection(undefined)
           const after = lowerHalf(event)
           setDropTarget(prev => prev?.code === m.market && prev.after === after ? prev : { code: m.market, after })
         },
         finish: (event) => {
-          if (!dragged) return
+          if (!dragged || (!manualOrder && section.codes.includes(dragged))) return
           event.preventDefault()
           moveFavorite(dragged, section.id, m.market, lowerHalf(event))
           clearDrag()
@@ -232,6 +233,29 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
     section, items: rows.filter(row => section.codes.includes(row.market)),
   })) : []
   const firstRow = tab === 'fav' ? favoriteGroups.find(group => group.items.length)?.items[0] : rows[0]
+  const sectionForm = (label: string) => sectionEditor && (
+    <form className="favorite-section-tools" onSubmit={event => {
+      event.preventDefault()
+      const name = sectionEditor.name.trim()
+      if (!name) return
+      const id = sectionEditor.id ?? crypto.randomUUID()
+      setSections(current => sectionEditor.id
+        ? current.map(section => section.id === id ? { ...section, name } : section)
+        : [...current, { id, name, codes: [] }])
+      setSectionEditor(undefined)
+    }}>
+      <input className="search" aria-label="섹션 이름" placeholder="섹션 이름" value={sectionEditor.name}
+        maxLength={32} autoFocus onChange={event => setSectionEditor({ ...sectionEditor, name: event.target.value })}
+        onKeyDown={event => {
+          if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+            event.stopPropagation()
+            setSectionEditor(undefined)
+          }
+        }} />
+      <button type="submit" className="tb-btn" disabled={!sectionEditor.name.trim()}>{label}</button>
+      <button type="button" className="tb-btn" onClick={() => setSectionEditor(undefined)}>취소</button>
+    </form>
+  )
 
   const content = (
     <aside className="side">
@@ -268,28 +292,8 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
       )}
       {tab === 'fav' && signedIn && <div className="favorite-section-tools">
         <button type="button" className="tb-btn" onClick={() => setSectionEditor({ name: '' })}>+ 섹션 추가</button>
-        <button type="button" className="tb-btn" aria-pressed={editingOrder}
-          onClick={() => { setEditingOrder(!editingOrder); setSectionEditor(undefined) }}>
-          {editingOrder ? '편집 완료' : '섹션 편집'}
-        </button>
       </div>}
-      {tab === 'fav' && signedIn && sectionEditor && (
-        <form className="favorite-section-tools" onSubmit={event => {
-          event.preventDefault()
-          const name = sectionEditor.name.trim()
-          if (!name) return
-          const id = sectionEditor.id ?? crypto.randomUUID()
-          setSections(current => sectionEditor.id
-            ? current.map(section => section.id === id ? { ...section, name } : section)
-            : [...current, { id, name, codes: [] }])
-          setSectionEditor(undefined)
-        }}>
-          <input className="search" aria-label="섹션 이름" placeholder="섹션 이름" value={sectionEditor.name}
-            maxLength={32} autoFocus onChange={event => setSectionEditor({ ...sectionEditor, name: event.target.value })} />
-          <button type="submit" className="tb-btn" disabled={!sectionEditor.name.trim()}>저장</button>
-          <button type="button" className="tb-btn" onClick={() => setSectionEditor(undefined)}>취소</button>
-        </form>
-      )}
+      {tab === 'fav' && signedIn && sectionEditor && !sectionEditor.id && sectionForm('추가')}
       <div className="list-head">
         <i />
         <i>종목</i>
@@ -307,10 +311,27 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
       <div className="list">
         {tab === 'fav' && signedIn ? favoriteGroups.map(({ section, items }) => (
           <section key={section.id} aria-label={section.name}>
-            <header className="favorite-section-heading">
-              <strong>{section.name}</strong>
-              {editingOrder && <button type="button" className="tb-btn" aria-label={`${section.name} 이름 수정`}
-                onClick={() => setSectionEditor({ id: section.id, name: section.name })}>이름 수정</button>}
+            <header className={`favorite-section-heading${dropSection === section.id ? ' is-drop-target' : ''}`}
+              onDragOver={event => {
+                if (!dragged) return
+                event.preventDefault()
+                event.dataTransfer.dropEffect = 'move'
+                setDropTarget(null)
+                setDropSection(section.id)
+              }}
+              onDragLeave={event => {
+                if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDropSection(undefined)
+              }}
+              onDrop={event => {
+                if (!dragged) return
+                event.preventDefault()
+                moveFavorite(dragged, section.id)
+                clearDrag()
+              }}>
+              {sectionEditor?.id === section.id ? sectionForm('변경') : (
+                <button type="button" className="favorite-section-name" title="클릭해서 섹션 이름 변경"
+                  onClick={() => setSectionEditor({ id: section.id, name: section.name })}>{section.name}</button>
+              )}
             </header>
             {renderRows(items, section)}
           </section>
@@ -363,7 +384,6 @@ interface RowProps {
   onRemove?: (market: string) => void
   sectionMove?: React.ReactNode
   reorder?: {
-    editing: boolean
     canMoveUp: boolean
     canMoveDown: boolean
     dragging: boolean
@@ -393,7 +413,7 @@ const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, on
 
   const cls = !ticker || ticker.change === 'EVEN' ? '' : ticker.change === 'RISE' ? 'up' : 'down'
   return (
-    <div className={`row ${selected ? 'sel' : ''} ${reorder?.editing ? 'row-order-editing' : ''} ${reorder?.dragging ? 'row-dragging' : ''} ${reorder?.drop ? `row-drop-${reorder.drop}` : ''}`}
+    <div className={`row ${selected ? 'sel' : ''} ${reorder ? 'row-order-editing' : ''} ${reorder?.dragging ? 'row-dragging' : ''} ${reorder?.drop ? `row-drop-${reorder.drop}` : ''}`}
       draggable={Boolean(reorder)} onDragStart={reorder?.start} onDragEnd={reorder?.end}
       onClick={() => onSelect(market.market)} onDragOver={reorder?.over} onDrop={reorder?.finish}>
       <button
@@ -432,7 +452,7 @@ const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, on
       </span>
       <span className="num vol">{ticker ? formatVolume(ticker.acc_trade_price_24h, market.market) : '-'}</span>
       {sectionMove && <div className="favorite-section-move" onClick={event => event.stopPropagation()}>{sectionMove}</div>}
-      {reorder?.editing && <div className="favorite-order-actions" onClick={(event) => event.stopPropagation()}>
+      {reorder && <div className="favorite-order-actions" onClick={(event) => event.stopPropagation()}>
         <button type="button" className="tb-btn" disabled={!reorder.canMoveUp}
           aria-label={`${market.korean_name} ${pairLabel(market.market)} 위로 이동`} onClick={() => reorder.step(-1)}>↑ 위</button>
         <button type="button" className="tb-btn" disabled={!reorder.canMoveDown}
