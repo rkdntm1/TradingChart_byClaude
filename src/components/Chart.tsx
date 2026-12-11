@@ -13,6 +13,7 @@ import {
   type IChartApi,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
+  type SeriesMarker,
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts'
@@ -84,6 +85,8 @@ interface Props {
   interval: Interval
   indicators: IndicatorId[]
   showSwings: boolean
+  showVolumeSpikes: boolean
+  onToggleVolumeSpikes: () => void
   showDrawings: boolean
   onShowDrawings: (visible: boolean) => void
   showBuyZones: boolean
@@ -153,7 +156,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, showSwings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onRemoveAlert, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, showSwings, showVolumeSpikes, onToggleVolumeSpikes, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onRemoveAlert, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const alertsRef = useRef(alertPrices)
@@ -219,6 +222,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
     }) : [])
   }
   const volumeMarkersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
+  const volumeSpikes = useRef<SeriesMarker<Time>[]>([])
+  const volumeSpikesEnabled = useRef(showVolumeSpikes)
   const volumeRef = useRef<ISeriesApi<'Histogram'> | null>(null)
   const candlesRef = useRef<Candle[]>([])
   const groupsRef = useRef<IndicatorGroup[]>([])
@@ -777,6 +782,11 @@ export default function Chart({ market, interval, indicators, preferences, signe
   }, [showSwings])
 
   useEffect(() => {
+    volumeSpikesEnabled.current = showVolumeSpikes
+    volumeMarkersRef.current?.setMarkers(showVolumeSpikes ? volumeSpikes.current : [])
+  }, [showVolumeSpikes])
+
+  useEffect(() => {
     const chart = chartRef.current
     const series = candleRef.current
     if (!sync || !chart || !series) return
@@ -978,7 +988,6 @@ export default function Chart({ market, interval, indicators, preferences, signe
       color: c.close >= c.open ? riseColor + '66' : fallColor + '66',
     })
     const volumeMarkers = volumeMarkersRef.current!
-    let spikes: ReturnType<typeof spike>[] = []
     const spikeAt = (bars: Candle[], index: number) => {
       if (index < 20) return false
       const average = bars.slice(index - 20, index).reduce((sum, bar) => sum + bar.volume, 0) / 20
@@ -1030,8 +1039,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
       candleSeries.setData((kind === 'heikin' ? displayed : bars).map(ohlcBar))
       lineSeries.setData(lineMode ? bars.map((bar) => ({ time: toTime(bar.time), value: bar.close })) : [])
       volumeSeries.setData(bars.map(volBar))
-      spikes = bars.flatMap((bar, index) => spikeAt(bars, index) ? [spike(bar)] : [])
-      volumeMarkers.setMarkers(spikes)
+      volumeSpikes.current = bars.flatMap((bar, index) => spikeAt(bars, index) ? [spike(bar)] : [])
+      volumeMarkers.setMarkers(volumeSpikesEnabled.current ? volumeSpikes.current : [])
       groupsRef.current.forEach((g) => g.render(bars, false))
       renderSwings()
       renderZones()
@@ -1052,11 +1061,12 @@ export default function Chart({ market, interval, indicators, preferences, signe
         candleSeries.update(ohlcBar(kind === 'heikin' ? displayed[index] : last))
         if (lineMode) lineSeries.update({ time: toTime(last.time), value: last.close })
         volumeSeries.update(volBar(last))
+        const spikes = volumeSpikes.current
         const liveMarked = spikes.at(-1)?.time === toTime(last.time)
         const liveSpike = spikeAt(bars, index)
         if (liveMarked !== liveSpike) {
-          spikes = liveSpike ? [...spikes, spike(last)] : spikes.slice(0, -1)
-          volumeMarkers.setMarkers(spikes)
+          volumeSpikes.current = liveSpike ? [...spikes, spike(last)] : spikes.slice(0, -1)
+          if (volumeSpikesEnabled.current) volumeMarkers.setMarkers(volumeSpikes.current)
         }
         groupsRef.current.forEach((g) => g.render(bars, !newBar))
         if (newBar) {
@@ -1417,6 +1427,9 @@ export default function Chart({ market, interval, indicators, preferences, signe
         ))}
       <div className="chart-ctrls">
         {active && <>
+          <button type="button" className={`ctrl-btn ${showVolumeSpikes ? 'on' : ''}`} aria-pressed={showVolumeSpikes}
+            data-tooltip="직전 20봉 평균의 2배 이상인 거래량에 별표 표시"
+            onClick={onToggleVolumeSpikes}>거래량 별표</button>
           <button type="button" className="ctrl-btn zone-toggle buy" aria-pressed={showBuyZones}
             onClick={() => onToggleZones('support')}>매수 후보</button>
           <button type="button" className="ctrl-btn zone-toggle sell" aria-pressed={showSellZones}

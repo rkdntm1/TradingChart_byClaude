@@ -241,6 +241,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   const narrow = useNarrow()
   const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi', undefined, preferences)
   const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on', undefined, preferences)
+  const [showVolumeSpikes, setShowVolumeSpikes] = usePersisted<'on' | 'off'>('chartview:volume-spikes', 'on')
   const [showDrawings, setShowDrawings] = usePersisted<'on' | 'off'>('chartview:show-drawings', 'on', undefined, preferences)
   const [buyZones, setBuyZones] = usePersisted<'on' | 'off'>('chartview:preview-buy-zones', 'on', 'chartview:preview-zones', preferences)
   const [sellZones, setSellZones] = usePersisted<'on' | 'off'>('chartview:preview-sell-zones', 'on', 'chartview:preview-zones', preferences)
@@ -614,6 +615,8 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
                     else onLocked({ title: 'RSI 영역 음영', description: 'RSI 과매수·과매도 영역에 색을 표시하려면 로그인해 주세요.' })
                   }}
                   showSwings={showSwings === 'on'}
+                  showVolumeSpikes={showVolumeSpikes === 'on'}
+                  onToggleVolumeSpikes={() => setShowVolumeSpikes(value => value === 'on' ? 'off' : 'on')}
                   showDrawings={showDrawings === 'on'}
                   onShowDrawings={(visible) => setShowDrawings(visible ? 'on' : 'off')}
                   showBuyZones={signedIn && buyZones === 'on'}
