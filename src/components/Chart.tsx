@@ -13,11 +13,13 @@ import {
   type IChartApi,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
+  type ISeriesPrimitive,
   type SeriesMarker,
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts'
 import {
+  baseOf,
   bucketStart,
   formatPrice,
   KST_OFFSET,
@@ -67,6 +69,9 @@ export const UP = '#e8473f'
 export const DOWN = '#3b74f0'
 
 const toTime = (utcSec: number) => (utcSec + KST_OFFSET) as UTCTimestamp
+const BTC_HALVINGS_MS = [
+  '2012-11-28T15:24:38Z', '2016-07-09T16:46:13Z', '2020-05-11T19:23:43Z', '2024-04-20T00:09:27Z',
+].map(value => Date.parse(value))
 export type ChartKind = 'candles' | 'line' | 'heikin'
 
 function heikinAshi(bar: Candle, previous?: Candle): Candle {
@@ -86,6 +91,8 @@ interface Props {
   indicators: IndicatorId[]
   showSwings: boolean
   showVolumeSpikes: boolean
+  showHalvings: boolean
+  onToggleHalvings: () => void
   onToggleVolumeSpikes: () => void
   showDrawings: boolean
   onShowDrawings: (visible: boolean) => void
@@ -156,7 +163,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, showSwings, showVolumeSpikes, onToggleVolumeSpikes, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onRemoveAlert, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, showSwings, showVolumeSpikes, onToggleVolumeSpikes, showHalvings, onToggleHalvings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onRemoveAlert, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const alertsRef = useRef(alertPrices)
@@ -812,6 +819,38 @@ export default function Chart({ market, interval, indicators, preferences, signe
     volumeMarkersRef.current?.setMarkers(showVolumeSpikes ? volumeSpikes.current : [])
   }, [showVolumeSpikes])
 
+  const isBitcoin = baseOf(market) === 'BTC'
+  useEffect(() => {
+    const chart = chartRef.current
+    const series = candleRef.current
+    if (!isBitcoin || !showHalvings || !chart || !series) return
+    const offset = sourceOf(market).candleTzOffset(interval)
+    const times = BTC_HALVINGS_MS.map(value => toTime(bucketStart(value, interval, offset)))
+    const primitive: ISeriesPrimitive<Time> = {
+      paneViews: () => [{
+        zOrder: () => 'bottom',
+        renderer: () => ({
+          draw: target => target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+            context.save()
+            context.strokeStyle = '#fff'
+            context.lineWidth = 1
+            context.beginPath()
+            for (const time of times) {
+              const x = chart.timeScale().timeToCoordinate(time)
+              if (x === null || x < 0 || x >= mediaSize.width) continue
+              context.moveTo(x, 0)
+              context.lineTo(x, mediaSize.height)
+            }
+            context.stroke()
+            context.restore()
+          }),
+        }),
+      }],
+    }
+    series.attachPrimitive(primitive)
+    return () => { if (chartRef.current === chart) series.detachPrimitive(primitive) }
+  }, [interval, isBitcoin, market, showHalvings])
+
   useEffect(() => {
     const chart = chartRef.current
     const series = candleRef.current
@@ -1453,6 +1492,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
         ))}
       <div className="chart-ctrls">
         {active && <>
+          {isBitcoin && <button type="button" className={`ctrl-btn ${showHalvings ? 'on' : ''}`} aria-pressed={showHalvings}
+            onClick={onToggleHalvings}>반감기</button>}
           <button type="button" className={`ctrl-btn ${showVolumeSpikes ? 'on' : ''}`} aria-pressed={showVolumeSpikes}
             data-tooltip="직전 20봉 평균의 2배 이상인 거래량에 별표 표시"
             onClick={onToggleVolumeSpikes}>거래량 별표</button>

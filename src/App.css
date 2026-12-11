@@ -1167,6 +1167,7 @@ html:has(.app.chart-only) { overflow: hidden; }
 .talk-member-badge[data-badge="beginner"] { background: #223957; color: #bddaff; }
 .talk-member-badge[data-badge="influencer"] { background: #422d61; color: #e5caff; }
 .talk-member-badge[data-badge="activist"] { background: #523611; color: #ffdb94; }
+.talk-member-badge[data-badge="kkeol"] { background: #56283e; color: #ffd0e6; }
 .talk-byline strong { min-width: 0; overflow-wrap: anywhere; }
 .talk-byline time { margin-inline-start: auto; color: var(--text-dim); flex: none; font-size: 12px; }
 .talk-comment .talk-avatar { width: 26px; }

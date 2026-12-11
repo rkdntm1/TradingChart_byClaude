@@ -16,7 +16,7 @@ const extensions = new Map([
 export const TALK_PHOTO_TYPES = [...extensions.keys()].join(',')
 
 export type TalkProfile = { user_id: string; handle: string; avatar_path: string | null }
-export type TalkBadge = 'newcomer' | 'beginner' | 'influencer' | 'activist'
+export type TalkBadge = 'newcomer' | 'beginner' | 'influencer' | 'activist' | 'kkeol'
 type TalkEntry = { id: number; author_id: string; body: string; created_at: string; profile?: TalkProfile; badges?: TalkBadge[] }
 export type TalkPost = TalkEntry & { image_path: string | null; like_count: number; comment_count: number; liked: boolean }
 export type TalkComment = TalkEntry

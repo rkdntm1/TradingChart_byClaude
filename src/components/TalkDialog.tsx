@@ -126,7 +126,7 @@ function TalkBody({ text }: { text: string }) {
 }
 
 const BADGE_LABELS: Record<TalkBadge, string> = {
-  newcomer: '신참', beginner: '초보투자자', influencer: '인플루언서', activist: '활동가',
+  newcomer: '신참', beginner: '초보투자자', influencer: '인플루언서', activist: '활동가', kkeol: '껄쟁이',
 }
 
 function TalkByline({ author, date, me, now, profile, badges }: {

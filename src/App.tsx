@@ -25,7 +25,7 @@ import TalkAvatar from './components/TalkAvatar'
 import { loadTalkMentions, loadTalkProfile, type TalkMention, type TalkProfile } from './lib/talk'
 import type { BirthDetails } from './lib/cloudPreferences'
 import { useAccount } from './hooks/useAccount'
-import { browserPreferences, guestPreferences, importGuestPreferences, type Preferences } from './lib/accountPreferences'
+import { browserPreferences, guestPreferences, type Preferences } from './lib/accountPreferences'
 import { accountIdentifier, supabase } from './lib/supabase'
 import { useMarketData } from './hooks/useMarketData'
 import { LAYOUTS, useChartLayout, type LayoutId } from './hooks/useChartLayout'
@@ -138,7 +138,6 @@ export default function App() {
     })
   }
   const [loginError, setLoginError] = useState(authFailed)
-  const [importVersion, setImportVersion] = useState(0)
   const close = useCallback(() => {
     setMode(null)
     setLoginError(false)
@@ -152,10 +151,10 @@ export default function App() {
     : !account.store ? '계정 설정을 불러오는 중…'
       : account.syncStatus === 'saving' ? '계정에 저장 중…'
         : account.syncStatus === 'drawing-limit' ? '계정의 드로잉 한도로 일부 변경이 이 기기에만 보관 중입니다.'
-          : account.syncStatus === 'error' ? '저장하지 못했습니다. 연결이 복구되면 다시 시도합니다.' : '계정에 저장됨'
+          : account.syncStatus === 'error' ? '저장하지 못했습니다. 연결이 복구되면 다시 시도합니다.' : undefined
 
   return <>
-    <ChartView key={account.store ? `${account.user?.id}:${importVersion}` : 'guest'}
+    <ChartView key={account.store ? account.user?.id : 'guest'}
       preferences={account.store ?? guestPreferences} signedIn={Boolean(account.store)}
       birth={birth} fortuneRequest={fortuneRequest} onPersonal={openBirthDetails}
       onFortune={account.user ? openFortune : undefined}
@@ -179,11 +178,6 @@ export default function App() {
       status={status} error={loginError ? '로그인이 취소됐거나 완료되지 않았습니다.' : undefined}
       onRetry={account.loadFailed ? account.retry : account.syncStatus === 'error' && account.store
         ? () => { void account.store?.flush() } : undefined}
-      onImport={account.store ? () => {
-        const skipped = importGuestPreferences(account.store!)
-        setImportVersion((version) => version + 1)
-        return skipped
-      } : undefined}
       onSignOut={async () => {
         setMode('account')
         await account.store?.flush()
@@ -242,6 +236,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi', undefined, preferences)
   const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on', undefined, preferences)
   const [showVolumeSpikes, setShowVolumeSpikes] = usePersisted<'on' | 'off'>('chartview:volume-spikes', 'on')
+  const [showHalvings, setShowHalvings] = usePersisted<'on' | 'off'>('chartview:btc-halvings', 'on')
   const [showDrawings, setShowDrawings] = usePersisted<'on' | 'off'>('chartview:show-drawings', 'on', undefined, preferences)
   const [buyZones, setBuyZones] = usePersisted<'on' | 'off'>('chartview:preview-buy-zones', 'on', 'chartview:preview-zones', preferences)
   const [sellZones, setSellZones] = usePersisted<'on' | 'off'>('chartview:preview-sell-zones', 'on', 'chartview:preview-zones', preferences)
@@ -616,6 +611,8 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
                   }}
                   showSwings={showSwings === 'on'}
                   showVolumeSpikes={showVolumeSpikes === 'on'}
+                  showHalvings={showHalvings === 'on'}
+                  onToggleHalvings={() => setShowHalvings(value => value === 'on' ? 'off' : 'on')}
                   onToggleVolumeSpikes={() => setShowVolumeSpikes(value => value === 'on' ? 'off' : 'on')}
                   showDrawings={showDrawings === 'on'}
                   onShowDrawings={(visible) => setShowDrawings(visible ? 'on' : 'off')}

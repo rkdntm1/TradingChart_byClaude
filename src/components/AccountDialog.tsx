@@ -11,15 +11,14 @@ export interface AccountGate {
 
 export type AccountDialogMode = 'login' | 'account' | AccountGate
 
-export default function AccountDialog({ mode, onClose, onLogin, userLabel, talkProfile, status, error, onImport, onRetry, onSignOut, onBirthDetails, hasBirthDetails, onEditProfile }: {
+export default function AccountDialog({ mode, onClose, onLogin, userLabel, talkProfile, status, error, onRetry, onSignOut, onBirthDetails, hasBirthDetails, onEditProfile }: {
   mode: AccountDialogMode
   onClose: () => void
   onLogin: () => void
   userLabel?: string
   talkProfile?: TalkProfile
-  status: string
+  status?: string
   error?: string
-  onImport?: () => boolean
   onBirthDetails?: () => void
   onEditProfile?: () => void
   hasBirthDetails?: boolean
@@ -174,7 +173,7 @@ export default function AccountDialog({ mode, onClose, onLogin, userLabel, talkP
             <div>
               <strong>{userLabel}</strong>
               <dl><dt>프로필 ID</dt><dd>{talkProfile ? '@' + talkProfile.handle : '미등록'}</dd></dl>
-              <p role="status">{status}</p>
+              {status && <p role="status">{status}</p>}
             </div>
           </div>
         </section>
@@ -184,10 +183,6 @@ export default function AccountDialog({ mode, onClose, onLogin, userLabel, talkP
         <div className="account-actions">
           {onEditProfile && <button type="button" className="tb-btn" onClick={onEditProfile}>프로필 수정</button>}
           {onRetry && <button type="button" className="tb-btn" onClick={onRetry}>동기화 다시 시도</button>}
-          {onImport && <button type="button" className="tb-btn" onClick={() => {
-            const skipped = onImport()
-            setMessage(skipped ? '계정의 드로잉 한도로 일부 종목의 드로잉을 가져오지 못했습니다.' : '비어 있는 항목에 이 기기의 설정을 가져왔습니다.')
-          }}>이 기기의 설정 가져오기</button>}
           <button type="button" className="tb-btn" disabled={busy} onClick={() => void signOut()}>로그아웃</button>
         </div>
       </>}
