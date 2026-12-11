@@ -5,11 +5,11 @@ export type Series = (number | null)[]
 
 type PriceBar = { high: number; low: number; close: number; volume: number }
 
-export const RSI_DIVERGENCE_CONFIRM_BARS = 3
+const RSI_DIVERGENCE_CONFIRM_BARS = 5
 
 export function rsiDivergences(
   bars: readonly Pick<PriceBar, 'high' | 'low'>[], momentum: Series,
-  closedCount: number, oversold: number, overbought: number,
+  closedCount: number,
 ) {
   const signals: { from: number; to: number; direction: 'bullish' | 'bearish' }[] = []
   const window = RSI_DIVERGENCE_CONFIRM_BARS
@@ -25,8 +25,8 @@ export function rsiDivergences(
         j === window || (bullish ? bar.low > price : bar.high < price))
       if (!pivot) continue
       if (previous && (bullish
-        ? previous.rsi <= oversold && price < previous.price && value > previous.rsi
-        : previous.rsi >= overbought && price > previous.price && value < previous.rsi)) {
+        ? previous.rsi <= 40 && price < previous.price && value > previous.rsi
+        : previous.rsi >= 60 && price > previous.price && value < previous.rsi)) {
         signals.push({ from: previous.index, to: i, direction: bullish ? 'bullish' : 'bearish' })
       }
       previous = { index: i, price, rsi: value }

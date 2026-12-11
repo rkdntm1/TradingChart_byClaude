@@ -312,7 +312,7 @@ export function buildIndicator(
             const latest = bars.at(-1)
             const closedCount = latest && !isDivergenceBarClosed(latest) ? bars.length - 1 : bars.length
             if (!lastOnly || closedCount !== previousClosedCount) {
-              divergences = rsiDivergences(bars, last, closedCount, oversold, overbought)
+              divergences = rsiDivergences(bars, last, closedCount)
               previousClosedCount = closedCount
             }
           }
