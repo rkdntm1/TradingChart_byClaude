@@ -254,7 +254,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
   const [tool, setTool] = useState<ToolId>('cursor')
   const toolRef = useRef(tool)
   toolRef.current = tool
-  const [drafting, setDrafting] = useState(false)
+  const [draftStage, setDraftStage] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [drawCount, setDrawCount] = useState(0)
   const drawingLimit = signedIn ? Infinity : GUEST_DRAWING_LIMIT
@@ -301,7 +301,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
     prim.drawings = prev
     textRecordedRef.current = null // next memo edit starts a new undo step
     prim.draft = null
-    setDrafting(false)
+    setDraftStage(0)
     if (!prev.some((d) => d.id === prim.selectedId)) {
       prim.selectedId = null
       setSelectedId(null)
@@ -331,7 +331,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
     if (next !== 'cursor' && next !== 'alert' && !canAddDrawing()) return
     const prim = primRef.current!
     prim.draft = null
-    setDrafting(false)
+    setDraftStage(0)
     if (next !== 'cursor') {
       select(null)
       if (next !== 'alert' && !showDrawings) onShowDrawings(true)
@@ -536,7 +536,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
       }
       if (!canAddDrawingRef.current()) {
         prim.draft = null
-        setDrafting(false)
+        setDraftStage(0)
         toolRef.current = 'cursor'
         setTool('cursor')
         prim.update()
@@ -547,12 +547,20 @@ export default function Chart({ market, interval, indicators, preferences, signe
         if (POINTS_NEEDED[current] > 1) {
           prim.selectedId = null
           setSelectedId(null)
-          setDrafting(true)
+          setDraftStage(1)
           prim.update()
           return
         }
       } else {
-        prim.draft.points[1] = pt
+        const points = prim.draft.points
+        if (current === 'fib-channel' && points.length === 2 && points[0].time === pt.time) return
+        points[points.length - 1] = pt
+        if (points.length < POINTS_NEEDED[current]) {
+          points.push(pt)
+          setDraftStage(points.length - 1)
+          prim.update()
+          return
+        }
       }
       const done = prim.draft
       if (done.type === 'text') done.text = ''
@@ -562,7 +570,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
       prim.selectedId = done.id
       setSelectedId(done.id)
       if (done.type === 'text') setEditingTextId(done.id)
-      setDrafting(false)
+      setDraftStage(0)
       saveAndNotify(preferences, marketRef.current, prim.drawings, instanceId)
       setDrawCount(prim.drawings.length)
       prim.update()
@@ -723,7 +731,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
       if (prim.draft && param.point && (param.paneIndex ?? 0) === 0) {
         const pt = prim.fromXY(param.point.x, param.point.y)
         if (pt) {
-          prim.draft.points[1] = pt
+          prim.draft.points[prim.draft.points.length - 1] = pt
           prim.update()
         }
       }
@@ -778,7 +786,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
     if (!showDrawings) {
       drawings.draft = null
       drawings.selectedId = null
-      setDrafting(false)
+      setDraftStage(0)
       setSelectedId(null)
       setEditingTextId(null)
       if (toolRef.current !== 'alert') {
@@ -956,7 +964,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
     prim.draft = null
     prim.selectedId = null
     setSelectedId(null)
-    setDrafting(false)
+    setDraftStage(0)
     setDrawCount(prim.drawings.length)
     prim.update()
   }, [drawingLimit, market, preferences])
@@ -1291,8 +1299,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
       )}
       {tool !== 'cursor' && !selectedDrawing && (
         <div className="draw-hint">
-          {drafting
-            ? '끝 지점을 클릭하세요'
+          {draftStage
+            ? draftStage === 2 ? '채널 폭을 정할 지점을 클릭하세요' : '끝 지점을 클릭하세요'
             : tool === 'alert'
               ? '알림을 받을 가격을 클릭하세요'
               : tool === 'text'

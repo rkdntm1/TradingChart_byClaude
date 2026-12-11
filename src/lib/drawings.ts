@@ -19,7 +19,7 @@ import type {
 } from 'lightweight-charts'
 import { INTERVAL_SEC, shiftBucket, type Candle, type Interval } from './market/types'
 
-export type DrawingType = 'trend' | 'ray' | 'hline' | 'fib' | 'rect' | 'measure' | 'text'
+export type DrawingType = 'trend' | 'ray' | 'hline' | 'fib' | 'fib-channel' | 'rect' | 'measure' | 'text'
 /** 'alert' is not a drawing: clicking the chart creates a price alert at that price. */
 export type ToolId = 'cursor' | DrawingType | 'alert'
 
@@ -55,6 +55,7 @@ const DEFAULT_COLOR: Record<DrawingType, string> = {
   ray: '#4f8cff',
   hline: '#4f8cff',
   fib: '#8a8f98',
+  'fib-channel': '#a78bfa',
   rect: '#a78bfa',
   measure: '#4f8cff',
   text: '#f5b301',
@@ -62,11 +63,14 @@ const DEFAULT_COLOR: Record<DrawingType, string> = {
 
 export const colorOf = (d: Drawing) => d.color ?? DEFAULT_COLOR[d.type]
 
-export const POINTS_NEEDED: Record<DrawingType, number> = { trend: 2, ray: 2, hline: 1, fib: 2, rect: 2, measure: 2, text: 1 }
+export const POINTS_NEEDED: Record<DrawingType, number> = {
+  trend: 2, ray: 2, hline: 1, fib: 2, 'fib-channel': 3, rect: 2, measure: 2, text: 1,
+}
 
 export { INTERVAL_SEC } from './market/types'
 
 export const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1]
+const FIB_CHANNEL_LEVELS = [...FIB_LEVELS, 1.618, 2.618, 3.618, 4.236]
 const FIB_COLORS = ['#8a8f98', '#e8473f', '#ff9800', '#4caf50', '#26a69a', '#3b74f0', '#8a8f98']
 const HIT_PX = 6
 const HANDLE_PX = 8
@@ -90,6 +94,21 @@ function extendRay(a: XY, b: XY, width: number): XY {
   const targetX = b.x > a.x ? width : 0
   const slope = (b.y - a.y) / (b.x - a.x)
   return { x: targetX, y: a.y + slope * (targetX - a.x) }
+}
+
+function fibChannelLines([a, b, c]: XY[], width: number) {
+  if (a.x === b.x || !c) return [{ level: 0, start: a, end: b }]
+  const slope = (b.y - a.y) / (b.x - a.x)
+  const yAt = (x: number) => a.y + (x - a.x) * slope
+  const startX = Math.max(0, Math.min(a.x, b.x))
+  if (startX >= width) return []
+  const offset = c.y - yAt(c.x)
+  const levels = Math.abs(offset) < 1 ? [0] : FIB_CHANNEL_LEVELS
+  return levels.map(level => ({
+    level,
+    start: { x: startX, y: yAt(startX) + offset * level },
+    end: { x: width, y: yAt(width) + offset * level },
+  }))
 }
 
 export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
@@ -298,6 +317,9 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
           }
           break
         }
+        case 'fib-channel':
+          if (fibChannelLines(pts as XY[], this.width).some(({ start, end }) => distToSegment(p, start, end) <= HIT_PX)) return d.id
+          break
       }
     }
     return null
@@ -444,6 +466,34 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
         ctx.moveTo(a.x, a.y)
         ctx.lineTo(b.x, b.y)
         ctx.stroke()
+        break
+      }
+      case 'fib-channel': {
+        const lines = fibChannelLines(pts, width)
+        const base = lines[0]
+        const edge = lines.find(line => line.level === 1)
+        if (base && edge) {
+          ctx.fillStyle = color + '19'
+          ctx.beginPath()
+          ctx.moveTo(base.start.x, base.start.y)
+          ctx.lineTo(base.end.x, base.end.y)
+          ctx.lineTo(edge.end.x, edge.end.y)
+          ctx.lineTo(edge.start.x, edge.start.y)
+          ctx.closePath()
+          ctx.fill()
+        }
+        ctx.strokeStyle = color
+        ctx.fillStyle = color
+        ctx.textAlign = 'left'
+        ctx.textBaseline = 'bottom'
+        for (const { level, start, end } of lines) {
+          ctx.globalAlpha = level === 0 || level === 1 ? 1 : .75
+          ctx.beginPath()
+          ctx.moveTo(start.x, start.y)
+          ctx.lineTo(end.x, end.y)
+          ctx.stroke()
+          if (edge) ctx.fillText(`${level}`, start.x + 5, start.y - 2)
+        }
         break
       }
     }

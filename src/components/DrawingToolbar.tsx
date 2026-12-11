@@ -56,6 +56,11 @@ const TOOLS: { id: ToolId; label: string; icon: ReactNode }[] = [
     ),
   },
   {
+    id: 'fib-channel',
+    label: '피보나치 채널',
+    icon: icon(<path d="M2 15l14-6M2 11.5l14-6M2 8l14-6M2 4.5l6-2.6" />),
+  },
+  {
     id: 'rect',
     label: '사각형',
     icon: icon(<rect x="3" y="4.5" width="12" height="9" rx="1" />),
