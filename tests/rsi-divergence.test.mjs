@@ -30,6 +30,16 @@ test('ignores a wick crossing but rejects a close beyond the ATR tolerance', () 
   assert.deepEqual(rsiDivergences(bars, momentum, 33), [])
 })
 
+test('checks the price line at the actual candle positions of the paired extremes', () => {
+  const { bars, momentum } = fixture()
+  bars[15].low = 90
+  bars[17].low = 80
+  bars[19].low = bars[19].close = 76
+  assert.deepEqual(rsiDivergences(bars, momentum, 33), expected)
+  bars[19].low = bars[19].close = 75
+  assert.deepEqual(rsiDivergences(bars, momentum, 33), [])
+})
+
 test('waits for the third closed bar and ignores the forming candle', () => {
   const { bars, momentum } = fixture()
   assert.deepEqual(rsiDivergences(bars, momentum, 32), [])

@@ -267,8 +267,10 @@ export function buildIndicator(
           draw: target => target.useMediaCoordinateSpace(({ context, mediaSize }) => {
             context.save()
             context.font = '600 11px system-ui, sans-serif'
+            context.textBaseline = 'middle'
             context.lineWidth = 1.7
             let hasVisibleSignal = false
+            const labels: { x: number; y: number; width: number; text: string; color: string; signalX: number }[] = []
             for (const { from, to, confirmedAt, direction } of divergences) {
               const x1 = scale.timeToCoordinate(t(bars[from]))
               const x2 = scale.timeToCoordinate(t(bars[to]))
@@ -284,28 +286,55 @@ export function buildIndicator(
               if (y1 === null || y2 === null) continue
               hasVisibleSignal = true
               const bullish = direction === 'bullish'
-              context.strokeStyle = context.fillStyle = bullish ? '#53db9a' : '#ff7779'
+              const color = bullish ? '#53db9a' : '#ff7779'
+              context.strokeStyle = context.fillStyle = color
               context.beginPath()
               context.moveTo(x1, y1)
               context.lineTo(x2, y2)
               context.stroke()
+              for (const [x, y] of [[x1, y1], [x2, y2]]) {
+                context.beginPath()
+                context.arc(x, y, 2.8, 0, Math.PI * 2)
+                context.fillStyle = '#151b23'
+                context.fill()
+                context.stroke()
+              }
               const confirmedRsi = last[confirmedAt]
               const signalY = confirmedRsi === null ? null : line.priceToCoordinate(confirmedRsi)
               if (markerVisible && signalY !== null) {
                 context.beginPath()
-                context.arc(signalX, signalY, 2.5, 0, Math.PI * 2)
+                context.moveTo(signalX, signalY - 4)
+                context.lineTo(signalX + 4, signalY)
+                context.lineTo(signalX, signalY + 4)
+                context.lineTo(signalX - 4, signalY)
+                context.closePath()
+                context.fillStyle = color
                 context.fill()
-                const label = bullish ? '상승 다이버전스' : '하락 다이버전스'
-                const x = Math.max(3, Math.min(signalX + 4, mediaSize.width - context.measureText(label).width - 3))
-                const y = Math.max(12, Math.min(signalY + (bullish ? 13 : -6), mediaSize.height - 3))
-                context.fillText(label, x, y)
+                const text = bullish ? '상승 확정' : '하락 확정'
+                const width = Math.ceil(context.measureText(text).width) + 12
+                const x = Math.max(4, Math.min(signalX + 7, mediaSize.width - width - 4))
+                const y = Math.max(4, Math.min(signalY + (bullish ? 7 : -25), mediaSize.height - 22))
+                labels.push({ x, y, width, text, color, signalX })
               }
+            }
+            const shown: typeof labels = []
+            for (const label of labels.sort((a, b) => b.signalX - a.signalX)) {
+              const { x, y, width, text, color } = label
+              if (shown.some(box => x < box.x + box.width + 4 && x + width + 4 > box.x &&
+                  y < box.y + 21 && y + 21 > box.y)) continue
+              shown.push(label)
+              context.beginPath()
+              context.roundRect(x, y, width, 18, 4)
+              context.fillStyle = '#151b23'
+              context.fill()
+              context.fillStyle = color
+              context.fillText(text, x + 6, y + 9)
             }
             if (!hasVisibleSignal && last.some(value => value !== null)) {
               context.font = '11px system-ui, sans-serif'
               context.textAlign = 'right'
               context.fillStyle = '#a9b5c6'
-              context.fillText('조건 충족 다이버전스 없음', mediaSize.width - 8, mediaSize.height - 8)
+              context.fillText('조건 충족 다이버전스 없음', mediaSize.width - 8, mediaSize.height - 10)
             }
             context.restore()
           }),

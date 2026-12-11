@@ -26,7 +26,7 @@ export function rsiDivergences(
   for (const side of ['low', 'high'] as const) {
     const bullish = side === 'low'
     const orientation = bullish ? 1 : -1
-    const previous: { index: number; price: number; rsi: number }[] = []
+    const previous: { index: number; priceIndex: number; price: number; rsi: number }[] = []
     for (let i = RSI_DIVERGENCE_LOOKBACK; i + RSI_DIVERGENCE_CONFIRM_BARS < end; i++) {
       const value = momentum[i]
       if (value === null) continue
@@ -34,10 +34,12 @@ export function rsiDivergences(
         .every((neighbor, j) => j === RSI_DIVERGENCE_LOOKBACK ||
           (neighbor !== null && (neighbor - value) * orientation > 0))
       if (!pivot) continue
-      const neighbors = bars.slice(Math.max(0, i - 2), Math.min(end, i + 3))
-      const price = bullish
-        ? Math.min(...neighbors.map(bar => bar.low))
-        : Math.max(...neighbors.map(bar => bar.high))
+      let priceIndex = i
+      for (let j = Math.max(0, i - 2); j < Math.min(end, i + 3); j++) {
+        const difference = (bars[j][side] - bars[priceIndex][side]) * orientation
+        if (difference < 0 || (difference === 0 && Math.abs(j - i) < Math.abs(priceIndex - i))) priceIndex = j
+      }
+      const price = bars[priceIndex][side]
       const pivotAtr = atr[i]
       for (const candidate of previous) {
         const distance = i - candidate.index
@@ -45,20 +47,22 @@ export function rsiDivergences(
         if (bullish ? candidate.rsi > 40 : candidate.rsi < 60) continue
         if ((value - candidate.rsi) * orientation < 2 ||
             (candidate.price - price) * orientation < pivotAtr * .3) continue
-        const clear = momentum.slice(candidate.index + 1, i).every((middle, offset) => {
-          const index = candidate.index + offset + 1
-          const ratio = (offset + 1) / distance
-          const rsiLine = candidate.rsi + (value - candidate.rsi) * ratio
-          const priceLine = candidate.price + (price - candidate.price) * ratio
-          return middle !== null && (middle - rsiLine) * orientation >= 0 &&
-            (bars[index].close - priceLine) * orientation >= -pivotAtr * .2
+        const rsiClear = momentum.slice(candidate.index + 1, i).every((middle, offset) => {
+          const rsiLine = candidate.rsi + (value - candidate.rsi) * (offset + 1) / distance
+          return middle !== null && (middle - rsiLine) * orientation >= 0
         })
-        if (!clear) continue
+        if (!rsiClear) continue
+        const priceDistance = priceIndex - candidate.priceIndex
+        const priceClear = bars.slice(candidate.priceIndex + 1, priceIndex).every((bar, offset) => {
+          const priceLine = candidate.price + (price - candidate.price) * (offset + 1) / priceDistance
+          return (bar.close - priceLine) * orientation >= -pivotAtr * .2
+        })
+        if (!priceClear) continue
         signals.push({ from: candidate.index, to: i, confirmedAt: i + RSI_DIVERGENCE_CONFIRM_BARS,
           direction: bullish ? 'bullish' : 'bearish' })
         break
       }
-      previous.unshift({ index: i, price, rsi: value })
+      previous.unshift({ index: i, priceIndex, price, rsi: value })
       if (previous.length > 3) previous.pop()
     }
   }
