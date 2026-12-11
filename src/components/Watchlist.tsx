@@ -26,13 +26,30 @@ interface Sort {
 }
 const DEFAULT_SORT: Sort = { key: 'value', dir: -1 }
 
-function loadFavorites(preferences: Preferences): string[] {
+type FavoriteSection = { id: string; name: string; codes: string[] }
+const DEFAULT_SECTION = 'default'
+
+function loadSections(preferences: Preferences): FavoriteSection[] {
+  const codes = (value: unknown) => Array.isArray(value)
+    ? [...new Set(value.filter(code => typeof code === 'string' && !isLegacyKoreanStock(code)))] : []
+  const defaultSection = { id: DEFAULT_SECTION, name: '관심종목', codes: [] as string[] }
   try {
     const saved: unknown = JSON.parse(preferences.read(favoriteKey) ?? '[]')
-    return Array.isArray(saved) ? saved.filter((code) => typeof code === 'string' && !isLegacyKoreanStock(code)) : []
-  } catch {
-    return []
-  }
+    if (Array.isArray(saved)) return [{ ...defaultSection, codes: codes(saved) }]
+    if (saved && typeof saved === 'object' && 'sections' in saved && Array.isArray(saved.sections)) {
+      const seenIds = new Set<string>()
+      const seenCodes = new Set<string>()
+      const sections = saved.sections.flatMap((item): FavoriteSection[] => {
+        if (!item || typeof item.id !== 'string' || typeof item.name !== 'string' || !item.name.trim() || seenIds.has(item.id)) return []
+        seenIds.add(item.id)
+        const members = codes(item.codes).filter(code => !seenCodes.has(code))
+        members.forEach(code => seenCodes.add(code))
+        return [{ id: item.id, name: item.name, codes: members }]
+      })
+      return seenIds.has(DEFAULT_SECTION) ? sections : [defaultSection, ...sections]
+    }
+  } catch { /* use the default section */ }
+  return [defaultSection]
 }
 
 interface Props {
@@ -52,8 +69,10 @@ interface Props {
 export default function Watchlist({ preferences, signedIn, onFavoriteLocked, markets, tickers, selected, onSelect, onAddUs, onRemoveUs, onCloseSheet }: Props) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<Tab>(() => sourceOf(selected).id)
-  const [initialFavorites] = useState(() => loadFavorites(preferences))
-  const [favorites, setFavorites] = useState(initialFavorites)
+  const [initialSections] = useState(() => loadSections(preferences))
+  const [sections, setSections] = useState(initialSections)
+  const favorites = useMemo(() => sections.flatMap(section => section.codes), [sections])
+  const [sectionEditor, setSectionEditor] = useState<{ id?: string; name: string }>()
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
   const [editingOrder, setEditingOrder] = useState(false)
   const sheetRef = useRef<HTMLDialogElement>(null)
@@ -72,12 +91,20 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
     setDragged(null)
     setDropTarget(null)
   }
-  const moveFavorite = (code: string, target: string, after: boolean) => {
-    setFavorites((current) => {
-      if (code === target || !current.includes(code) || !current.includes(target)) return current
-      const next = current.filter((item) => item !== code)
-      next.splice(next.indexOf(target) + Number(after), 0, code)
-      return next
+  const moveFavorite = (code: string, sectionId: string, target?: string, after = false) => {
+    setSections(current => {
+      const source = current.find(section => section.codes.includes(code))
+      if (!source || code === target || (!target && source.id === sectionId) ||
+          !current.some(section => section.id === sectionId)) return current
+      return current.map(section => {
+        if (section.id !== source.id && section.id !== sectionId) return section
+        const next = section.codes.filter(item => item !== code)
+        if (section.id === sectionId) {
+          const index = target === undefined ? -1 : next.indexOf(target)
+          next.splice(index < 0 ? next.length : index + Number(after), 0, code)
+        }
+        return { ...section, codes: next }
+      })
     })
   }
   const lowerHalf = (event: DragEvent<HTMLDivElement>) => {
@@ -86,8 +113,8 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
   }
 
   useEffect(() => {
-    if (signedIn && favorites !== initialFavorites) preferences.write(favoriteKey, JSON.stringify(favorites))
-  }, [favorites, initialFavorites, preferences, signedIn])
+    if (signedIn && sections !== initialSections) preferences.write(favoriteKey, JSON.stringify({ sections }))
+  }, [sections, initialSections, preferences, signedIn])
 
   // Follow the selected market across exchanges (e.g. opened from an alert), unless on favorites.
   useEffect(() => {
@@ -99,7 +126,13 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
       onFavoriteLocked()
       return
     }
-    setFavorites((f) => (f.includes(code) ? f.filter((c) => c !== code) : [...f, code]))
+    setSections(current => {
+      if (current.some(section => section.codes.includes(code))) {
+        return current.map(section => section.codes.includes(code)
+          ? { ...section, codes: section.codes.filter(item => item !== code) } : section)
+      }
+      return current.map(section => section.id === DEFAULT_SECTION ? { ...section, codes: [...section.codes, code] } : section)
+    })
   }
 
   // Order by 24h trade value; re-sorting every tick would make rows jump, so only
@@ -147,6 +180,59 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
     })
   const arrow = (key: SortKey) => (sort.key === key ? (sort.dir === -1 ? ' ▼' : ' ▲') : '')
 
+  const renderRows = (items: Market[], section?: FavoriteSection) => items.map((m, index) => (
+    <Row
+      key={m.market}
+      market={m}
+      ticker={tickers[m.market]}
+      selected={m.market === selected}
+      favorite={favorites.includes(m.market)}
+      onSelect={onSelect}
+      onToggleFav={toggleFav}
+      onRemove={isUserAddedUs(m.market) ? onRemoveUs : undefined}
+      sectionMove={section && editingOrder && sections.length > 1 ? (
+        <select aria-label={`${m.korean_name} ${pairLabel(m.market)} 섹션 이동`} value={section.id}
+          onChange={event => moveFavorite(m.market, event.target.value)}>
+          {sections.map(option => <option value={option.id} key={option.id}>{option.name}</option>)}
+        </select>
+      ) : undefined}
+      reorder={manualOrder && signedIn && section ? {
+        editing: editingOrder,
+        canMoveUp: index > 0,
+        canMoveDown: index + 1 < items.length,
+        dragging: dragged === m.market,
+        drop: dropTarget?.code === m.market ? (dropTarget.after ? 'after' : 'before') : undefined,
+        start: (event) => {
+          event.dataTransfer.effectAllowed = 'move'
+          event.dataTransfer.setData('text/plain', m.market)
+          setDragged(m.market)
+        },
+        end: clearDrag,
+        over: (event) => {
+          if (!dragged || dragged === m.market) return
+          event.preventDefault()
+          event.dataTransfer.dropEffect = 'move'
+          const after = lowerHalf(event)
+          setDropTarget(prev => prev?.code === m.market && prev.after === after ? prev : { code: m.market, after })
+        },
+        finish: (event) => {
+          if (!dragged) return
+          event.preventDefault()
+          moveFavorite(dragged, section.id, m.market, lowerHalf(event))
+          clearDrag()
+        },
+        step: (delta) => {
+          const target = items[index + delta]
+          if (target) moveFavorite(m.market, section.id, target.market, delta > 0)
+        },
+      } : undefined}
+    />
+  ))
+  const favoriteGroups = tab === 'fav' ? sections.map(section => ({
+    section, items: rows.filter(row => section.codes.includes(row.market)),
+  })) : []
+  const firstRow = tab === 'fav' ? favoriteGroups.find(group => group.items.length)?.items[0] : rows[0]
+
   const content = (
     <aside className="side">
       {onCloseSheet && <div className="ap-head">
@@ -160,9 +246,9 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(event) => {
-            if (event.key !== 'Enter' || event.nativeEvent.isComposing || !rows[0]) return
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing || !firstRow) return
             event.preventDefault()
-            onSelect(rows[0].market)
+            onSelect(firstRow.market)
             setQuery('')
           }}
         />
@@ -180,10 +266,30 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
       {tab === 'fav' && !manualOrder && (
         <button className="tb-btn" onClick={() => setSort(DEFAULT_SORT)}>저장한 순서로 보기</button>
       )}
-      {manualOrder && signedIn && <button type="button" className="tb-btn favorite-order-toggle"
-        aria-pressed={editingOrder} onClick={() => setEditingOrder((editing) => !editing)}>
-        {editingOrder ? '순서 편집 완료' : '순서 편집'}
-      </button>}
+      {tab === 'fav' && signedIn && <div className="favorite-section-tools">
+        <button type="button" className="tb-btn" onClick={() => setSectionEditor({ name: '' })}>+ 섹션 추가</button>
+        <button type="button" className="tb-btn" aria-pressed={editingOrder}
+          onClick={() => { setEditingOrder(!editingOrder); setSectionEditor(undefined) }}>
+          {editingOrder ? '편집 완료' : '섹션 편집'}
+        </button>
+      </div>}
+      {tab === 'fav' && signedIn && sectionEditor && (
+        <form className="favorite-section-tools" onSubmit={event => {
+          event.preventDefault()
+          const name = sectionEditor.name.trim()
+          if (!name) return
+          const id = sectionEditor.id ?? crypto.randomUUID()
+          setSections(current => sectionEditor.id
+            ? current.map(section => section.id === id ? { ...section, name } : section)
+            : [...current, { id, name, codes: [] }])
+          setSectionEditor(undefined)
+        }}>
+          <input className="search" aria-label="섹션 이름" placeholder="섹션 이름" value={sectionEditor.name}
+            maxLength={32} autoFocus onChange={event => setSectionEditor({ ...sectionEditor, name: event.target.value })} />
+          <button type="submit" className="tb-btn" disabled={!sectionEditor.name.trim()}>저장</button>
+          <button type="button" className="tb-btn" onClick={() => setSectionEditor(undefined)}>취소</button>
+        </form>
+      )}
       <div className="list-head">
         <i />
         <i>종목</i>
@@ -199,48 +305,16 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
         </button>
       </div>
       <div className="list">
-        {rows.map((m, index) => (
-          <Row
-            key={m.market}
-            market={m}
-            ticker={tickers[m.market]}
-            selected={m.market === selected}
-            favorite={favorites.includes(m.market)}
-            onSelect={onSelect}
-            onToggleFav={toggleFav}
-            onRemove={isUserAddedUs(m.market) ? onRemoveUs : undefined}
-            reorder={manualOrder && signedIn ? {
-              editing: editingOrder,
-              canMoveUp: index > 0,
-              canMoveDown: index + 1 < rows.length,
-              dragging: dragged === m.market,
-              drop: dropTarget?.code === m.market ? (dropTarget.after ? 'after' : 'before') : undefined,
-              start: (event) => {
-                event.dataTransfer.effectAllowed = 'move'
-                event.dataTransfer.setData('text/plain', m.market)
-                setDragged(m.market)
-              },
-              end: clearDrag,
-              over: (event) => {
-                if (!dragged || dragged === m.market) return
-                event.preventDefault()
-                event.dataTransfer.dropEffect = 'move'
-                const after = lowerHalf(event)
-                setDropTarget((prev) => prev?.code === m.market && prev.after === after ? prev : { code: m.market, after })
-              },
-              finish: (event) => {
-                if (!dragged) return
-                event.preventDefault()
-                moveFavorite(dragged, m.market, lowerHalf(event))
-                clearDrag()
-              },
-              step: (delta) => {
-                const target = rows[index + delta]
-                if (target) moveFavorite(m.market, target.market, delta > 0)
-              },
-            } : undefined}
-          />
-        ))}
+        {tab === 'fav' && signedIn ? favoriteGroups.map(({ section, items }) => (
+          <section key={section.id} aria-label={section.name}>
+            <header className="favorite-section-heading">
+              <strong>{section.name}</strong>
+              {editingOrder && <button type="button" className="tb-btn" aria-label={`${section.name} 이름 수정`}
+                onClick={() => setSectionEditor({ id: section.id, name: section.name })}>이름 수정</button>}
+            </header>
+            {renderRows(items, section)}
+          </section>
+        )) : renderRows(rows)}
         {tab === 'us' && query.trim() ? (
           <UsSearch
             query={query}
@@ -257,6 +331,7 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
         ) : (
           !rows.length && <div className="empty">
             {tab === 'fav' && !signedIn ? '로그인하면 저장한 관심종목을 볼 수 있습니다.'
+              : tab === 'fav' && !query.trim() && !favorites.length ? '종목 옆 별을 눌러 관심종목에 추가하세요.'
               : markets.length ? '검색 결과가 없습니다' : '불러오는 중…'}
           </div>
         )}
@@ -286,6 +361,7 @@ interface RowProps {
   onToggleFav: (market: string) => void
   /** Present for user-added US stocks: removes the row from the list. */
   onRemove?: (market: string) => void
+  sectionMove?: React.ReactNode
   reorder?: {
     editing: boolean
     canMoveUp: boolean
@@ -300,7 +376,7 @@ interface RowProps {
   }
 }
 
-const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, onToggleFav, onRemove, reorder }: RowProps) {
+const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, onToggleFav, onRemove, reorder, sectionMove }: RowProps) {
   const prev = useRef(ticker?.trade_price)
   const [flash, setFlash] = useState('')
 
@@ -355,6 +431,7 @@ const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, on
         {ticker?.signed_change_rate != null ? `${ticker.signed_change_rate > 0 ? '+' : ''}${(ticker.signed_change_rate * 100).toFixed(2)}%` : '-'}
       </span>
       <span className="num vol">{ticker ? formatVolume(ticker.acc_trade_price_24h, market.market) : '-'}</span>
+      {sectionMove && <div className="favorite-section-move" onClick={event => event.stopPropagation()}>{sectionMove}</div>}
       {reorder?.editing && <div className="favorite-order-actions" onClick={(event) => event.stopPropagation()}>
         <button type="button" className="tb-btn" disabled={!reorder.canMoveUp}
           aria-label={`${market.korean_name} ${pairLabel(market.market)} 위로 이동`} onClick={() => reorder.step(-1)}>↑ 위</button>
