@@ -168,6 +168,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
   const containerRef = useRef<HTMLDivElement>(null)
   const [validation, setValidation] = useState<Candle[] | null>(null)
   const priceMenuRef = useRef<HTMLDivElement>(null)
+  const lastChartTouch = useRef(-Infinity)
   const [priceMenu, setPriceMenu] = useState<{ x: number; y: number; point: Point; market: string; interval: Interval } | null>(null)
   const [legendExpanded, setLegendExpanded] = useState(false)
   const menuOpen = priceMenu?.market === market && priceMenu.interval === interval
@@ -351,6 +352,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
     })
     return true
   }
+  const openPriceMenuRef = useRef(openPriceMenu)
+  openPriceMenuRef.current = openPriceMenu
 
   const copyDrawing = () => {
     const prim = primRef.current
@@ -561,6 +564,10 @@ export default function Chart({ market, interval, indicators, preferences, signe
     // Editing: in cursor mode, dragging a selected drawing's handle moves that
     // point; dragging the drawing's body moves the whole drawing.
     let down: { x: number; y: number } | null = null
+    // Match Lightweight Charts' long-tap delay and movement threshold.
+    const holdDelay = 240
+    const holdMovement = 5
+    let touchHold: { pointerId: number; started: number; x: number; y: number } | null = null
     let drag: {
       id: string
       index: number | null // control point index, or null to move the whole drawing
@@ -572,6 +579,15 @@ export default function Chart({ market, interval, indicators, preferences, signe
     const setChartInteractive = (on: boolean) => chart.applyOptions({ handleScroll: on, handleScale: on })
 
     const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        lastChartTouch.current = performance.now()
+        touchHold = e.isPrimary && toolRef.current === 'cursor' && local(e) &&
+          !(e.target instanceof Element && e.target.closest('.chart-mascot'))
+          ? { pointerId: e.pointerId, started: performance.now(), x: e.clientX, y: e.clientY } : null
+        if (!e.isPrimary) return
+      } else {
+        lastChartTouch.current = -Infinity
+      }
       if (e.target instanceof Element && e.target.closest('.chart-mascot')) {
         down = null
         return
@@ -596,6 +612,9 @@ export default function Chart({ market, interval, indicators, preferences, signe
     }
 
     const onPointerMove = (e: PointerEvent) => {
+      if (touchHold?.pointerId === e.pointerId && performance.now() - touchHold.started < holdDelay &&
+          Math.abs(e.clientX - touchHold.x) + Math.abs(e.clientY - touchHold.y) >= holdMovement) touchHold = null
+      if (e.pointerType === 'touch' && !e.isPrimary) return
       if (!drag) return
       const d = prim.drawings.find((dr) => dr.id === drag!.id)
       if (!d) return
@@ -617,6 +636,12 @@ export default function Chart({ market, interval, indicators, preferences, signe
     }
 
     const onPointerUp = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        lastChartTouch.current = performance.now()
+        if (!e.isPrimary) return
+      }
+      const held = touchHold?.pointerId === e.pointerId && performance.now() - touchHold.started >= holdDelay
+      touchHold = null
       if (drag) {
         const { moved, before } = drag
         drag = null
@@ -627,6 +652,10 @@ export default function Chart({ market, interval, indicators, preferences, signe
           saveAndNotify(preferences, marketRef.current, prim.drawings, instanceId)
           return
         }
+      }
+      if (held && e.type === 'pointerup' && openPriceMenuRef.current(e.clientX, e.clientY)) {
+        down = null
+        return
       }
       if (!down || e.button !== 0) return
       const dragged = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4 // panning, not a click
@@ -1452,7 +1481,9 @@ export default function Chart({ market, interval, indicators, preferences, signe
           onClose={() => setZoneSelection(undefined)} />
       )}
       <div ref={containerRef} className="chart" onContextMenu={(event) => {
-        if (openPriceMenu(event.clientX, event.clientY)) event.preventDefault()
+        const touch = (event.nativeEvent as PointerEvent).pointerType === 'touch' ||
+          performance.now() - lastChartTouch.current < 750
+        if (touch || openPriceMenu(event.clientX, event.clientY)) event.preventDefault()
       }}>
         {active && showMascot && status === 'ready' && <ChartMascot key={`${market}:${interval}:${kind}`} chartRef={chartRef} seriesRef={candleRef}
           candlesRef={candlesRef} interactive={tool === 'cursor'} />}

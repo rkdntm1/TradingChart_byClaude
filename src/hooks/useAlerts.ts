@@ -71,7 +71,10 @@ export function useAlerts(
   }, [])
 
   const removeAlert = useCallback((id: string) => setAlerts((prev) => prev.filter((a) => a.id !== id)), [])
-  const clearHistory = useCallback(() => setAlerts((prev) => prev.filter((a) => !a.triggeredAt)), [])
+  const acknowledgeHistory = useCallback((ids: string[]) => {
+    const seen = new Set(ids)
+    setAlerts(prev => prev.filter(alert => !alert.triggeredAt || !seen.has(alert.id)))
+  }, [])
   const dismissToast = useCallback((id: string) => setToasts((prev) => prev.filter((t) => t.id !== id)), [])
 
   const active = useMemo(
@@ -83,5 +86,5 @@ export function useAlerts(
     [alerts],
   )
 
-  return { active, history, addAlert, removeAlert, clearHistory, toasts, dismissToast }
+  return { active, history, addAlert, removeAlert, acknowledgeHistory, toasts, dismissToast }
 }

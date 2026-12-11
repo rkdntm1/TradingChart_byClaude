@@ -12,7 +12,6 @@ interface Props {
   nameOf: (market: string) => string
   tickers: Record<string, Ticker>
   onRemove: (id: string) => void
-  onClearHistory: () => void
   onOpenMarket: (market: string) => void
   onClose: () => void
 }
@@ -25,7 +24,7 @@ export default function AlertPanel(p: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const { onClose } = p
 
-  // Close on outside click / Esc. (The parent remounts this panel per market via `key`.)
+  // Outside click and Escape both acknowledge the visible alerts.
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
       const t = e.target as HTMLElement
@@ -107,15 +106,10 @@ export default function AlertPanel(p: Props) {
 
       {p.history.length > 0 && (
         <section>
-          <h4>
-            발생 기록
-            <button className="ap-clear" onClick={p.onClearHistory}>
-              지우기
-            </button>
-          </h4>
+          <h4>발동한 가격 알림</h4>
           <ul className="ap-list ap-history">
             {p.history.map((a) => (
-              <li key={a.id} onClick={() => p.onOpenMarket(a.market)}>
+              <li key={a.id} onClick={() => { p.onOpenMarket(a.market); p.onClose() }}>
                 <span className={a.direction === 'above' ? 'up' : 'down'}>{a.direction === 'above' ? '▲' : '▼'}</span>
                 <div className="ap-item">
                   <b>{p.nameOf(a.market)}</b> {formatPrice(a.price, a.market)}

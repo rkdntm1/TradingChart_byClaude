@@ -167,6 +167,7 @@ export default function App() {
       accountLabel={account.user ? '내 계정' : '로그인'}
       accountAvatar={talkProfile?.avatar_path}
       mentions={talkInbox?.mentions ?? []} mentionsUnavailable={Boolean(talkInbox?.unavailable)}
+      mentionUserId={userId}
       onTalkMention={mention => { if (userId) setTalk({ userId, mention }) }}
       onAccount={() => setMode(account.user ? 'account' : 'login')} onLocked={askLogin} />
     {dialogMode && !birthMode && <AccountDialog mode={dialogMode} onClose={close} onLogin={() => setMode('login')}
@@ -212,7 +213,7 @@ export default function App() {
   </>
 }
 
-function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccount, onLocked, birth, fortuneRequest, onFortune, onTalk, onPersonal, showFortune, mentions, mentionsUnavailable, onTalkMention }: {
+function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccount, onLocked, birth, fortuneRequest, onFortune, onTalk, onPersonal, showFortune, mentions, mentionsUnavailable, mentionUserId, onTalkMention }: {
   birth?: BirthDetails
   fortuneRequest: number
   onFortune?: () => void
@@ -225,6 +226,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   accountAvatar?: string | null
   mentions: TalkMention[]
   mentionsUnavailable: boolean
+  mentionUserId?: string
   onTalkMention: (mention: TalkMention) => void
   onAccount: () => void
   onLocked: (gate: AccountGate) => void
@@ -278,13 +280,19 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
     (code: string) => markets.find((m) => m.market === code)?.korean_name ?? baseOf(code),
     [markets],
   )
-  const { active, history, addAlert, removeAlert, clearHistory, toasts, dismissToast } = useAlerts(
+  const { active, history, addAlert, removeAlert, acknowledgeHistory, toasts, dismissToast } = useAlerts(
     tickers,
     nameOf,
     setMarket,
   )
   const [drawingLimitOpen, setDrawingLimitOpen] = useState(false)
   const [alertsOpen, setAlertsOpen] = useState(false)
+  const mentionReadKey = `chartview:mentions-seen:${mentionUserId ?? ''}`
+  const [seenMentions, setSeenMentions] = useState<{ key: string; id: number }>()
+  const lastSeenMention = seenMentions?.key === mentionReadKey
+    ? seenMentions.id : Number(browserPreferences.read(mentionReadKey)) || 0
+  const unreadMentions = mentions.filter(mention => mention.id > lastSeenMention)
+  const unreadCount = alertsOpen ? 0 : unreadMentions.length + history.length
 
   // Indicator periods etc., saved as JSON and validated on load.
   const [indicatorParams, setIndicatorParams] = useState<IndicatorParams>(() => {
@@ -336,7 +344,15 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [chartOnly, exitChartOnly])
-  const closeAlerts = useCallback(() => setAlertsOpen(false), [])
+  const closeAlerts = useCallback(() => {
+    setAlertsOpen(false)
+    if (history.length) acknowledgeHistory(history.map(alert => alert.id))
+    if (mentionUserId && unreadMentions.length) {
+      const id = Math.max(...unreadMentions.map(mention => mention.id))
+      setSeenMentions({ key: mentionReadKey, id })
+      browserPreferences.write(mentionReadKey, String(id))
+    }
+  }, [acknowledgeHistory, history, mentionReadKey, mentionUserId, unreadMentions])
   const alertPricesByMarket = useMemo(() => {
     const map: Record<string, typeof EMPTY> = {}
     for (const a of active) (map[a.market] ??= []).push({ id: a.id, price: a.price })
@@ -447,15 +463,16 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
           <button
             className={`bell ${alertsOpen ? 'on' : ''}`}
             data-alert-toggle
-            aria-label={`알림 (가격 대기 ${active.length}개, Talk 멘션 ${mentions.length}개)`}
+            aria-label={`알림 (새 알림 ${unreadCount}개)`}
             title="알림"
-            onClick={() => setAlertsOpen((o) => !o)}
+            aria-expanded={alertsOpen}
+            onClick={() => alertsOpen ? closeAlerts() : setAlertsOpen(true)}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
               <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
             </svg>
-            {active.length + mentions.length > 0 && <span className="badge">{active.length + mentions.length}</span>}
+            {unreadCount > 0 && <span className="badge">{unreadCount}</span>}
           </button>
           <button type="button" className="tb-btn account-trigger" aria-haspopup="dialog" onClick={onAccount}>
             {accountAvatar ? <TalkAvatar path={accountAvatar} fallback="나" /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -467,7 +484,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
       </header>
       {alertsOpen && (
         <AlertPanel
-          mentions={mentions}
+          mentions={unreadMentions}
           mentionsUnavailable={mentionsUnavailable}
           onTalkMention={mention => { closeAlerts(); onTalkMention(mention) }}
           tickers={tickers}
@@ -475,7 +492,6 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
           history={history}
           nameOf={nameOf}
           onRemove={removeAlert}
-          onClearHistory={clearHistory}
           onOpenMarket={setMarket}
           onClose={closeAlerts}
         />
