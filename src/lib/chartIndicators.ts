@@ -10,7 +10,7 @@ import {
   type SeriesType,
   type UTCTimestamp,
 } from 'lightweight-charts'
-import { bollinger, ema, macd, rsi, sma, type Series } from './indicators'
+import { bollinger, ema, macd, rsi, rsiDivergences, sma, type Series } from './indicators'
 import { KST_OFFSET, type Candle } from './market'
 
 export type IndicatorId = 'ma' | 'bb' | 'rsi' | 'macd'
@@ -140,6 +140,7 @@ export function buildIndicator(
   precision: number,
   params: IndicatorParams = DEFAULT_PARAMS,
   rsiShading = true,
+  isDivergenceBarClosed?: (bar: Candle) => boolean,
 ): IndicatorGroup {
   const priceFormat = { type: 'price' as const, precision, minMove: 1 / 10 ** precision }
   switch (id) {
@@ -216,6 +217,8 @@ export function buildIndicator(
       const scale = chart.timeScale()
       let bars: Candle[] = []
       let last: Series = []
+      let divergences: ReturnType<typeof rsiDivergences> = []
+      let previousClosedCount = -1
       const bands = [
         { level: overbought, direction: 1, color: 'rgba(232,71,63,0.10)' },
         { level: oversold, direction: -1, color: 'rgba(59,116,240,0.11)' },
@@ -258,6 +261,42 @@ export function buildIndicator(
         }),
       }
       if (rsiShading) line.attachPrimitive({ paneViews: () => [background] })
+      if (isDivergenceBarClosed) line.attachPrimitive({ paneViews: () => [{
+        zOrder: () => 'top',
+        renderer: () => ({
+          draw: target => target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+            context.save()
+            context.font = '600 11px system-ui, sans-serif'
+            context.lineWidth = 1.7
+            for (const { from, to, direction } of divergences) {
+              const x1 = scale.timeToCoordinate(t(bars[from]))
+              const x2 = scale.timeToCoordinate(t(bars[to]))
+              const fromRsi = last[from]
+              const toRsi = last[to]
+              if (x1 === null || x2 === null || x2 < 0 || x1 > mediaSize.width || fromRsi === null || toRsi === null) continue
+              const y1 = line.priceToCoordinate(fromRsi)
+              const y2 = line.priceToCoordinate(toRsi)
+              if (y1 === null || y2 === null) continue
+              const bullish = direction === 'bullish'
+              context.strokeStyle = context.fillStyle = bullish ? '#53db9a' : '#ff7779'
+              context.beginPath()
+              context.moveTo(x1, y1)
+              context.lineTo(x2, y2)
+              context.stroke()
+              if (x2 <= mediaSize.width) {
+                context.beginPath()
+                context.arc(x2, y2, 2.5, 0, Math.PI * 2)
+                context.fill()
+                const label = bullish ? '상승 다이버전스' : '하락 다이버전스'
+                const x = Math.max(3, Math.min(x2 + 4, mediaSize.width - context.measureText(label).width - 3))
+                const y = Math.max(12, Math.min(y2 + (bullish ? 13 : -6), mediaSize.height - 3))
+                context.fillText(label, x, y)
+              }
+            }
+            context.restore()
+          }),
+        }),
+      }] })
       line.createPriceLine({ price: overbought, color: 'rgba(232,71,63,0.5)', lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false })
       line.createPriceLine({ price: oversold, color: 'rgba(59,116,240,0.5)', lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false })
       return {
@@ -269,6 +308,14 @@ export function buildIndicator(
         render: (nextBars, lastOnly) => {
           bars = nextBars
           last = rsi(bars.map((b) => b.close), length)
+          if (isDivergenceBarClosed) {
+            const latest = bars.at(-1)
+            const closedCount = latest && !isDivergenceBarClosed(latest) ? bars.length - 1 : bars.length
+            if (!lastOnly || closedCount !== previousClosedCount) {
+              divergences = rsiDivergences(bars, last, closedCount, oversold, overbought)
+              previousClosedCount = closedCount
+            }
+          }
           for (const fill of fills) push(fill, bars, last, lastOnly)
           push(line, bars, last, lastOnly)
         },

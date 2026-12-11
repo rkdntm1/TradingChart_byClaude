@@ -5,6 +5,36 @@ export type Series = (number | null)[]
 
 type PriceBar = { high: number; low: number; close: number; volume: number }
 
+export const RSI_DIVERGENCE_CONFIRM_BARS = 3
+
+export function rsiDivergences(
+  bars: readonly Pick<PriceBar, 'high' | 'low'>[], momentum: Series,
+  closedCount: number, oversold: number, overbought: number,
+) {
+  const signals: { from: number; to: number; direction: 'bullish' | 'bearish' }[] = []
+  const window = RSI_DIVERGENCE_CONFIRM_BARS
+  const end = Math.min(closedCount, bars.length, momentum.length)
+  for (const side of ['low', 'high'] as const) {
+    const bullish = side === 'low'
+    let previous: { index: number; price: number; rsi: number } | undefined
+    for (let i = window; i + window < end; i++) {
+      const price = bars[i][side]
+      const value = momentum[i]
+      if (value === null) continue
+      const pivot = bars.slice(i - window, i + window + 1).every((bar, j) =>
+        j === window || (bullish ? bar.low > price : bar.high < price))
+      if (!pivot) continue
+      if (previous && (bullish
+        ? previous.rsi <= oversold && price < previous.price && value > previous.rsi
+        : previous.rsi >= overbought && price > previous.price && value < previous.rsi)) {
+        signals.push({ from: previous.index, to: i, direction: bullish ? 'bullish' : 'bearish' })
+      }
+      previous = { index: i, price, rsi: value }
+    }
+  }
+  return signals
+}
+
 /** Require a clear local extreme, a two-sided move, and a confirming close. */
 export const SWING_CONFIRM_BARS = 5
 

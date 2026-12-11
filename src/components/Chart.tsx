@@ -91,6 +91,8 @@ interface Props {
   signedIn: boolean
   onDrawingLimit: () => void
   rsiShading: boolean
+  rsiDivergence: boolean
+  onToggleRsiDivergence: () => void
   onToggleRsiShading: () => void
   market: string
   interval: Interval
@@ -169,7 +171,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, showSwings, showVolumeSpikes, onToggleVolumeSpikes, showHalvings, onToggleHalvings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onRemoveAlert, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, rsiDivergence, onToggleRsiDivergence, showSwings, showVolumeSpikes, onToggleVolumeSpikes, showHalvings, onToggleHalvings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onRemoveAlert, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const alertsRef = useRef(alertPrices)
@@ -1059,7 +1061,13 @@ export default function Chart({ market, interval, indicators, preferences, signe
     // Keep a stable order regardless of click order.
     const ordered = INDICATORS.filter((d) => indicators.includes(d.id))
     let nextPane = 1
-    const built = ordered.map((d) => buildIndicator(d.id, chart, d.pane === 'overlay' ? 0 : nextPane++, precision, indicatorParams, rsiShading))
+    const isClosed = rsiDivergence ? (bar: Candle) => {
+      const currentInterval = intervalRef.current
+      const offset = sourceOf(marketRef.current).candleTzOffset(currentInterval)
+      return Date.now() >= shiftBucket(bar.time, currentInterval, 1, offset) * 1000
+    } : undefined
+    const built = ordered.map((d) => buildIndicator(d.id, chart, d.pane === 'overlay' ? 0 : nextPane++,
+      precision, indicatorParams, rsiShading, isClosed))
     const panes = chart.panes()
     // Relative sizes (not pixels) so the split survives window resizes:
     // price pane ≈ 4 parts, each indicator pane 1 part.
@@ -1069,7 +1077,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
     groupsRef.current = built
     setGroups(built)
     built.forEach((g) => g.render(candlesRef.current, false))
-  }, [indicators, precision, indicatorParams, rsiShading])
+  }, [indicators, precision, indicatorParams, rsiShading, rsiDivergence])
 
   // Load data and render the selected chart type.
   useEffect(() => {
@@ -1549,6 +1557,11 @@ export default function Chart({ market, interval, indicators, preferences, signe
             onClick={() => onToggleZones('resistance')}>매도 후보</button>
           {indicators.includes('rsi') && <button type="button" className="ctrl-btn"
             aria-pressed={rsiShading} onClick={onToggleRsiShading}>RSI 음영</button>}
+          {indicators.includes('rsi') && (
+            <button type="button" className={`ctrl-btn ${rsiDivergence ? 'on' : ''}`}
+              aria-pressed={rsiDivergence} onClick={onToggleRsiDivergence}
+              data-tooltip="RSI 과매도·과매수에서 시작한 신호를 3봉 마감 뒤 표시">RSI 다이버전스</button>
+          )}
         </>}
         {active && <button type="button" className="ctrl-btn mascot-toggle" aria-pressed={showMascot}
           data-tooltip="차트 위 치이카와 표시" onClick={onToggleMascot}>치이카와</button>}

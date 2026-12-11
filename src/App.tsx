@@ -241,6 +241,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   const [buyZones, setBuyZones] = usePersisted<'on' | 'off'>('chartview:preview-buy-zones', 'on', 'chartview:preview-zones', preferences)
   const [sellZones, setSellZones] = usePersisted<'on' | 'off'>('chartview:preview-sell-zones', 'on', 'chartview:preview-zones', preferences)
   const [rsiShading, setRsiShading] = usePersisted<'on' | 'off'>('chartview:rsi-shading', 'on', undefined, preferences)
+  const [rsiDivergence, setRsiDivergence] = usePersisted<'on' | 'off'>('chartview:rsi-divergence', 'on')
   const toggleZones = (side: Zone['side']) => {
     if (!signedIn) {
       onLocked({ title: '매수·매도 후보 표시', description: '차트에 매수·매도 후보를 표시하려면 로그인해 주세요.' })
@@ -605,6 +606,8 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
                     description: '비로그인 드로잉은 종목당 3개까지 현재 화면에서만 쓸 수 있습니다. 저장하거나 더 그리려면 로그인해 주세요.',
                   })}
                   rsiShading={signedIn && rsiShading === 'on'}
+                  rsiDivergence={rsiDivergence === 'on'}
+                  onToggleRsiDivergence={() => setRsiDivergence(value => value === 'on' ? 'off' : 'on')}
                   onToggleRsiShading={() => {
                     if (signedIn) setRsiShading(value => value === 'on' ? 'off' : 'on')
                     else onLocked({ title: 'RSI 영역 음영', description: 'RSI 과매수·과매도 영역에 색을 표시하려면 로그인해 주세요.' })
