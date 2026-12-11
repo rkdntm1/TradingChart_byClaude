@@ -19,6 +19,13 @@ export type TalkProfile = { user_id: string; handle: string; avatar_path: string
 type TalkEntry = { id: number; author_id: string; body: string; created_at: string; profile?: TalkProfile }
 export type TalkPost = TalkEntry & { image_path: string | null; like_count: number; comment_count: number; liked: boolean }
 export type TalkComment = TalkEntry
+export type TalkMention = {
+  id: number
+  comment_id: number | null
+  sender_handle: string | null
+  body: string
+  created_at: string
+}
 
 function client() {
   if (!supabase) throw new Error('Talk is unavailable')
@@ -57,6 +64,15 @@ async function loadTalkProfiles(ids: string[]) {
   const { data, error } = await client().from(PROFILES).select('user_id,handle,avatar_path').in('user_id', ids)
   if (error) throw error
   return new Map((data as TalkProfile[]).map(profile => [profile.user_id, profile]))
+}
+
+export async function loadTalkMentions(userId: string) {
+  const { data, error } = await client().from('chartview_talk_mentions')
+    .select('id,comment_id,sender_handle,body,created_at').eq('recipient_id', userId)
+    .order('id', { ascending: false }).limit(30)
+  if (error?.code === 'PGRST205') return []
+  if (error) throw error
+  return data as TalkMention[]
 }
 
 export async function loadTalkProfile(id: string) {

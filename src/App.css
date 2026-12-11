@@ -1127,7 +1127,12 @@ html:has(.app.chart-only) { overflow: hidden; }
 .talk-more { display: block; margin: 8px auto 0; }
 .analysis-dialog.talk-profile-dialog { width: min(370px, calc(100vw - 24px)); border-radius: 14px; }
 .talk-profile-form { display: grid; gap: 10px; margin-top: 10px; }
-.talk-profile-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.talk-profile-photo {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 10px; border: 1px dashed var(--text-dim); border-radius: 10px;
+}
+.talk-profile-photo.is-dragging { border-style: solid; background: rgba(255, 255, 255, .08); }
+.talk-profile-drop-hint { flex-basis: 100%; }
 .talk-profile-photo .talk-avatar { width: 64px; font-size: 20px; }
 .talk-profile-form label { display: grid; gap: 5px; font-size: 14px; }
 .talk-profile-form small { color: var(--text-dim); }
@@ -1589,7 +1594,13 @@ html:has(.app.chart-only) { overflow: hidden; }
   padding: 10px 14px;
 }
 .is-actions .ap-add {
+  border: 0;
+  border-radius: 8px;
   padding: 7px 18px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
 }
 .mobile-sheet {
   position: fixed;
@@ -1758,95 +1769,6 @@ html:has(.app.chart-only) { overflow: hidden; }
 .alert-panel section:last-child {
   border-bottom: 0;
 }
-.ap-new {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ap-sym {
-  font-weight: 700;
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.ap-sym small {
-  color: var(--text-dim);
-  font-weight: 400;
-}
-.ap-cur {
-  margin-left: auto;
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-}
-.ap-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--text-dim);
-}
-.ap-field input,
-.ap-note {
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--panel-2);
-  color: var(--text);
-  font: inherit;
-  outline: none;
-  font-variant-numeric: tabular-nums;
-}
-.ap-field input {
-  font-size: 16px;
-  font-weight: 600;
-}
-.ap-field input:focus,
-.ap-note:focus {
-  border-color: var(--accent);
-}
-.ap-quick {
-  display: flex;
-  gap: 4px;
-}
-.ap-quick .tb-btn {
-  flex: 1;
-  padding: 4px 0;
-  border: 1px solid var(--border);
-  font-size: 12px;
-}
-.ap-preview {
-  font-size: 12px;
-  color: var(--text-dim);
-  min-height: 16px;
-}
-.ap-add {
-  border: 0;
-  border-radius: 8px;
-  padding: 9px;
-  background: var(--accent);
-  color: #fff;
-  font-weight: 600;
-  cursor: pointer;
-}
-.ap-add:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.ap-perm {
-  border: 1px dashed var(--border);
-  border-radius: 8px;
-  padding: 7px;
-  background: transparent;
-  color: var(--text-dim);
-  cursor: pointer;
-  font-size: 12px;
-}
-.ap-perm:hover {
-  color: var(--text);
-}
-.ap-hint,
 .ap-empty {
   margin: 0;
   font-size: 12px;
@@ -2266,4 +2188,12 @@ html:has(.app.chart-only) { overflow: hidden; }
   .draw-bar { width: 52px; }
   .draw-bar .draw-btn { width: 44px; height: 44px; flex: 0 0 44px; }
   .draw-bar .draw-btn svg { width: 22px; height: 22px; }
+}
+
+.ap-mentions li { cursor: default; }
+.ap-mentions .ap-item { min-width: 0; }
+.ap-mentions .ap-mention-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

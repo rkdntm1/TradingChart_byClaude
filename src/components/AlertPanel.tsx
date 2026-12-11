@@ -1,38 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  directionFor,
-  notificationPermission,
-  requestNotificationPermission,
-  type NotifyPermission,
-  type PriceAlert,
-} from '../lib/alerts'
-import { formatPrice, pairLabel, priceDecimals, priceUnit, quoteOf, type Ticker } from '../lib/market'
+import { notificationPermission, requestNotificationPermission, type PriceAlert } from '../lib/alerts'
+import { formatPrice, priceUnit, type Ticker } from '../lib/market'
+import type { TalkMention } from '../lib/talk'
 
 interface Props {
-  market: string
-  marketName: string
-  ticker?: Ticker
+  mentions: TalkMention[]
+  mentionsUnavailable: boolean
   active: PriceAlert[]
   history: PriceAlert[]
   nameOf: (market: string) => string
   tickers: Record<string, Ticker>
-  onAdd: (price: number, note: string) => void
   onRemove: (id: string) => void
   onClearHistory: () => void
   onOpenMarket: (market: string) => void
   onClose: () => void
 }
 
-const QUICK = [-5, -2, -1, 1, 2, 5]
-
 const timeText = (ms: number) =>
   new Date(ms).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 export default function AlertPanel(p: Props) {
-  const current = p.ticker?.trade_price
-  const [priceText, setPriceText] = useState(() => (current ? String(current) : ''))
-  const [note, setNote] = useState('')
-  const [perm, setPerm] = useState<NotifyPermission>(notificationPermission)
+  const [permission, setPermission] = useState(notificationPermission)
   const ref = useRef<HTMLDivElement>(null)
   const { onClose } = p
 
@@ -51,89 +39,41 @@ export default function AlertPanel(p: Props) {
     }
   }, [onClose])
 
-  const price = Number(priceText.replace(/,/g, ''))
-  const valid = Number.isFinite(price) && price > 0 && current !== undefined
-  const dir = valid ? directionFor(price, current!) : null
-  const diff = valid ? ((price - current!) / current!) * 100 : 0
-
-  const submit = () => {
-    if (!valid) return
-    p.onAdd(price, note)
-    setNote('')
-  }
-
-  const enableNotifications = async () => setPerm(await requestNotificationPermission())
-
   return (
-    <div className="alert-panel" ref={ref} role="dialog" aria-label="가격 알림">
+    <div className="alert-panel" ref={ref} role="dialog" aria-label="알림">
       <div className="ap-head">
-        <b>가격 알림</b>
+        <b>알림</b>
         <button className="ap-x" aria-label="닫기" onClick={p.onClose}>
           ✕
         </button>
       </div>
 
-      <section className="ap-new">
-        <div className="ap-sym">
-          {p.marketName} <small>{pairLabel(p.market)}</small>
-          <span className="ap-cur">현재가 {current !== undefined ? formatPrice(current, p.market) : '-'}</span>
-        </div>
-        <label className="ap-field">
-          <span>목표가 ({quoteOf(p.market) === 'KRW' ? '원' : quoteOf(p.market)})</span>
-          <input
-            inputMode="decimal"
-            value={priceText}
-            onChange={(e) => setPriceText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && submit()}
-            aria-label="목표가"
-          />
-        </label>
-        <div className="ap-quick">
-          {QUICK.map((q) => (
-            <button
-              key={q}
-              className="tb-btn"
-              disabled={current === undefined}
-              onClick={() => setPriceText(String(+(current! * (1 + q / 100)).toFixed(priceDecimals(p.market, current!))))}
-            >
-              {q > 0 ? '+' : ''}
-              {q}%
-            </button>
-          ))}
-        </div>
-        <input
-          className="ap-note"
-          placeholder="메모 (선택)"
-          value={note}
-          maxLength={60}
-          onChange={(e) => setNote(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && submit()}
-        />
-        <div className="ap-preview">
-          {dir === 'above' && (
-            <span className="up">▲ {formatPrice(price, p.market)}{priceUnit(p.market)} 이상으로 오르면 알림 ({diff >= 0 ? '+' : ''}{diff.toFixed(2)}%)</span>
-          )}
-          {dir === 'below' && (
-            <span className="down">▼ {formatPrice(price, p.market)}{priceUnit(p.market)} 이하로 내리면 알림 ({diff.toFixed(2)}%)</span>
-          )}
-          {!dir && <span>목표가를 입력하세요</span>}
-        </div>
-        <button className="ap-add" disabled={!valid} onClick={submit}>
-          알림 추가
-        </button>
-        {perm === 'default' && (
-          <button className="ap-perm" onClick={enableNotifications}>
-            🔔 브라우저 알림 켜기 (탭이 백그라운드여도 알림)
-          </button>
-        )}
-        {perm === 'denied' && <p className="ap-hint">브라우저 알림이 차단되어 있어 화면 안 알림과 소리로만 알려드립니다.</p>}
-      </section>
+      {p.mentionsUnavailable && <section><p className="ap-empty" role="status">Talk 알림을 불러오지 못했습니다.</p></section>}
+      {!p.mentionsUnavailable && !p.active.length && !p.history.length && !p.mentions.length && (
+        <section><p className="ap-empty">알림이 없습니다.</p></section>
+      )}
+      {p.mentions.length > 0 && (
+        <section>
+          <h4>Talk 멘션</h4>
+          <ul className="ap-list ap-mentions">
+            {p.mentions.map(mention => (
+              <li key={mention.id}>
+                <div className="ap-item">
+                  <b>{mention.sender_handle ? `@${mention.sender_handle}` : 'Talk 회원'}</b>
+                  {' · '}{mention.comment_id ? '댓글' : '게시글'}에서 멘션
+                  <small className="ap-mention-preview" title={mention.body}>{mention.body.replace(/\s+/g, ' ')}</small>
+                  <small>{timeText(Date.parse(mention.created_at))}</small>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-      <section>
+      {p.active.length > 0 && <section>
         <h4>
           대기 중 <span className="ap-count">{p.active.length}</span>
         </h4>
-        {!p.active.length && <p className="ap-empty">설정된 알림이 없습니다</p>}
         <ul className="ap-list">
           {p.active.map((a) => {
             const t = p.tickers[a.market]
@@ -160,7 +100,9 @@ export default function AlertPanel(p: Props) {
             )
           })}
         </ul>
-      </section>
+        {permission === 'default' && <button type="button" className="tb-btn"
+          onClick={async () => setPermission(await requestNotificationPermission())}>브라우저 알림 켜기</button>}
+      </section>}
 
       {p.history.length > 0 && (
         <section>

@@ -22,7 +22,7 @@ import BirthDetailsDialog from './components/BirthDetailsDialog'
 import TalkDialog from './components/TalkDialog'
 import TalkProfileDialog from './components/TalkProfileDialog'
 import TalkAvatar from './components/TalkAvatar'
-import { loadTalkProfile, type TalkProfile } from './lib/talk'
+import { loadTalkMentions, loadTalkProfile, type TalkMention, type TalkProfile } from './lib/talk'
 import type { BirthDetails } from './lib/cloudPreferences'
 import { useAccount } from './hooks/useAccount'
 import { browserPreferences, guestPreferences, importGuestPreferences, type Preferences } from './lib/accountPreferences'
@@ -95,6 +95,27 @@ export default function App() {
   const [profileEditorUserId, setProfileEditorUserId] = useState<string | null>(null)
   const [savedTalkProfile, setSavedTalkProfile] = useState<TalkProfile>()
   const userId = account.user?.id
+  const [inbox, setInbox] = useState<{ userId: string; mentions: TalkMention[]; unavailable?: boolean }>()
+  const talkInbox = inbox?.userId === userId ? inbox : undefined
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    let timer: number
+    const refresh = async () => {
+      try {
+        const mentions = await loadTalkMentions(userId)
+        if (active) setInbox({ userId, mentions })
+      } catch {
+        if (active) setInbox(previous => ({
+          userId, mentions: previous?.userId === userId ? previous.mentions : [], unavailable: true,
+        }))
+      } finally {
+        if (active) timer = window.setTimeout(refresh, 10000)
+      }
+    }
+    void refresh()
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [userId])
   const talkProfile = savedTalkProfile?.user_id === userId ? savedTalkProfile : undefined
   useEffect(() => {
     if (!userId) return
@@ -145,6 +166,7 @@ export default function App() {
       showFortune={account.user !== undefined && (!account.user || Boolean(account.profile) || account.loadFailed)}
       accountLabel={account.user ? '내 계정' : '로그인'}
       accountAvatar={talkProfile?.avatar_path}
+      mentions={talkInbox?.mentions ?? []} mentionsUnavailable={Boolean(talkInbox?.unavailable)}
       onAccount={() => setMode(account.user ? 'account' : 'login')} onLocked={askLogin} />
     {dialogMode && !birthMode && <AccountDialog mode={dialogMode} onClose={close} onLogin={() => setMode('login')}
       userLabel={userLabel ?? account.profile?.account_name ?? 'ChartView 회원'}
@@ -169,6 +191,7 @@ export default function App() {
         setTalkUserId(null)
         setProfileEditorUserId(null)
         setSavedTalkProfile(undefined)
+        setInbox(undefined)
         close()
       }} />}
     {account.user && talkUserId === account.user.id && <TalkDialog key={`talk:${talkUserId}`}
@@ -188,7 +211,7 @@ export default function App() {
   </>
 }
 
-function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccount, onLocked, birth, fortuneRequest, onFortune, onTalk, onPersonal, showFortune }: {
+function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccount, onLocked, birth, fortuneRequest, onFortune, onTalk, onPersonal, showFortune, mentions, mentionsUnavailable }: {
   birth?: BirthDetails
   fortuneRequest: number
   onFortune?: () => void
@@ -199,6 +222,8 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   signedIn: boolean
   accountLabel: string
   accountAvatar?: string | null
+  mentions: TalkMention[]
+  mentionsUnavailable: boolean
   onAccount: () => void
   onLocked: (gate: AccountGate) => void
 }) {
@@ -420,15 +445,15 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
           <button
             className={`bell ${alertsOpen ? 'on' : ''}`}
             data-alert-toggle
-            aria-label={`가격 알림 (대기 ${active.length}개)`}
-            title="가격 알림"
+            aria-label={`알림 (가격 대기 ${active.length}개, Talk 멘션 ${mentions.length}개)`}
+            title="알림"
             onClick={() => setAlertsOpen((o) => !o)}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
               <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
             </svg>
-            {active.length > 0 && <span className="badge">{active.length}</span>}
+            {active.length + mentions.length > 0 && <span className="badge">{active.length + mentions.length}</span>}
           </button>
           <button type="button" className="tb-btn account-trigger" aria-haspopup="dialog" onClick={onAccount}>
             {accountAvatar ? <TalkAvatar path={accountAvatar} fallback="나" /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -440,15 +465,12 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
       </header>
       {alertsOpen && (
         <AlertPanel
-          key={market}
-          market={market}
-          marketName={nameOf(market)}
-          ticker={t}
+          mentions={mentions}
+          mentionsUnavailable={mentionsUnavailable}
           tickers={tickers}
           active={active}
           history={history}
           nameOf={nameOf}
-          onAdd={(price, note) => t && addAlert(market, price, t.trade_price, note)}
           onRemove={removeAlert}
           onClearHistory={clearHistory}
           onOpenMarket={setMarket}

@@ -17,6 +17,7 @@ export default function TalkProfileDialog({ userId, onClose, onSave }: {
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
+  const [draggingPhoto, setDraggingPhoto] = useState(false)
   const [error, setError] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -40,6 +41,13 @@ export default function TalkProfileDialog({ userId, onClose, onSave }: {
     setPreview({ file: photo, url })
     return () => URL.revokeObjectURL(url)
   }, [photo])
+
+  const selectPhoto = (file?: File) => {
+    if (!file || saving) return
+    const issue = validateTalkPhoto(file, true)
+    setError(issue ?? '')
+    if (!issue) setPhoto(file)
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -71,22 +79,34 @@ export default function TalkProfileDialog({ userId, onClose, onSave }: {
         setAttempt(value => value + 1)
       }}>다시 시도</button>
     </> : <form className="talk-profile-form" onSubmit={submit}>
-      <div className="talk-profile-photo">
+      <div className={`talk-profile-photo${draggingPhoto ? ' is-dragging' : ''}`}
+        onDragOver={event => {
+          if (!event.dataTransfer.types.includes('Files')) return
+          event.preventDefault()
+          event.dataTransfer.dropEffect = saving ? 'none' : 'copy'
+          setDraggingPhoto(!saving)
+        }}
+        onDragLeave={event => {
+          const next = event.relatedTarget
+          if (!(next instanceof Node) || !event.currentTarget.contains(next)) setDraggingPhoto(false)
+        }}
+        onDrop={event => {
+          event.preventDefault()
+          setDraggingPhoto(false)
+          selectPhoto(event.dataTransfer.files[0])
+        }}>
         <button type="button" className="talk-avatar-open" aria-label="프로필 아이콘에서 사진 선택"
           disabled={saving} onClick={() => fileInput.current?.click()}>
           <TalkAvatar path={photo === null ? null : profile?.avatar_path} preview={preview?.file === photo ? preview?.url : undefined} fallback="나" />
         </button>
         <input ref={fileInput} type="file" hidden accept={TALK_PHOTO_TYPES} disabled={saving} onChange={event => {
-          const file = event.target.files?.[0]
-          if (!file) return
-          const issue = validateTalkPhoto(file, true)
-          setError(issue ?? '')
-          if (issue) event.target.value = ''
-          else setPhoto(file)
+          selectPhoto(event.currentTarget.files?.[0])
+          event.currentTarget.value = ''
         }} />
         <button type="button" className="tb-btn" disabled={saving} onClick={() => fileInput.current?.click()}>사진 선택</button>
         {(photo || (photo !== null && profile?.avatar_path)) && <button type="button" className="tb-btn" disabled={saving}
           onClick={() => { setPhoto(null); if (fileInput.current) fileInput.current.value = '' }}>사진 삭제</button>}
+        <small className="talk-profile-drop-hint">사진 파일을 이곳에 끌어다 놓을 수 있어요.</small>
       </div>
       <label>프로필 ID
         <span className="talk-handle-input">
