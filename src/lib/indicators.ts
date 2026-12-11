@@ -6,30 +6,57 @@ export type Series = (number | null)[]
 type PriceBar = { high: number; low: number; close: number; volume: number }
 
 const RSI_DIVERGENCE_CONFIRM_BARS = 5
+const RSI_DIVERGENCE_LOOKBACK = 5
 
 export function rsiDivergences(
-  bars: readonly Pick<PriceBar, 'high' | 'low'>[], momentum: Series,
+  bars: readonly Omit<PriceBar, 'volume'>[], momentum: Series,
   closedCount: number,
 ) {
-  const signals: { from: number; to: number; direction: 'bullish' | 'bearish' }[] = []
-  const window = RSI_DIVERGENCE_CONFIRM_BARS
+  const signals: { from: number; to: number; confirmedAt: number; direction: 'bullish' | 'bearish' }[] = []
   const end = Math.min(closedCount, bars.length, momentum.length)
+  const atr: Series = []
+  let averageRange = 0
+  for (let i = 0; i < end; i++) {
+    const bar = bars[i]
+    const previousClose = bars[i - 1]?.close ?? bar.close
+    const range = Math.max(bar.high, previousClose) - Math.min(bar.low, previousClose)
+    averageRange = i < 14 ? averageRange + range / 14 : (averageRange * 13 + range) / 14
+    atr.push(i >= 13 ? averageRange : null)
+  }
   for (const side of ['low', 'high'] as const) {
     const bullish = side === 'low'
-    let previous: { index: number; price: number; rsi: number } | undefined
-    for (let i = window; i + window < end; i++) {
-      const price = bars[i][side]
+    const orientation = bullish ? 1 : -1
+    const previous: { index: number; price: number; rsi: number }[] = []
+    for (let i = RSI_DIVERGENCE_LOOKBACK; i + RSI_DIVERGENCE_CONFIRM_BARS < end; i++) {
       const value = momentum[i]
       if (value === null) continue
-      const pivot = bars.slice(i - window, i + window + 1).every((bar, j) =>
-        j === window || (bullish ? bar.low > price : bar.high < price))
+      const pivot = momentum.slice(i - RSI_DIVERGENCE_LOOKBACK, i + RSI_DIVERGENCE_CONFIRM_BARS + 1)
+        .every((neighbor, j) => j === RSI_DIVERGENCE_LOOKBACK ||
+          (neighbor !== null && (neighbor - value) * orientation > 0))
       if (!pivot) continue
-      if (previous && (bullish
-        ? previous.rsi <= 40 && price < previous.price && value > previous.rsi
-        : previous.rsi >= 60 && price > previous.price && value < previous.rsi)) {
-        signals.push({ from: previous.index, to: i, direction: bullish ? 'bullish' : 'bearish' })
+      const price = bars[i][side]
+      const minimumPriceChange = atr[i]
+      for (const candidate of previous) {
+        const distance = i - candidate.index
+        if (distance < 5 || distance > 60 || minimumPriceChange === null || minimumPriceChange <= 0) continue
+        if (bullish ? candidate.rsi > 40 : candidate.rsi < 60) continue
+        if ((value - candidate.rsi) * orientation < 2 ||
+            (candidate.price - price) * orientation < minimumPriceChange * .3) continue
+        const clear = momentum.slice(candidate.index + 1, i).every((middle, offset) => {
+          const index = candidate.index + offset + 1
+          const ratio = (offset + 1) / distance
+          const rsiLine = candidate.rsi + (value - candidate.rsi) * ratio
+          const priceLine = candidate.price + (price - candidate.price) * ratio
+          return middle !== null && (middle - rsiLine) * orientation >= 0 &&
+            (bars[index][side] - priceLine) * orientation >= 0
+        })
+        if (!clear) continue
+        signals.push({ from: candidate.index, to: i, confirmedAt: i + RSI_DIVERGENCE_CONFIRM_BARS,
+          direction: bullish ? 'bullish' : 'bearish' })
+        break
       }
-      previous = { index: i, price, rsi: value }
+      previous.unshift({ index: i, price, rsi: value })
+      if (previous.length > 3) previous.pop()
     }
   }
   return signals

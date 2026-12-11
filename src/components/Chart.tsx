@@ -1544,10 +1544,14 @@ export default function Chart({ market, interval, indicators, preferences, signe
         {active && <>
           {isBitcoin && <button type="button" className={`ctrl-btn ${showHalvings ? 'on' : ''}`} aria-pressed={showHalvings}
             onClick={onToggleHalvings}>반감기</button>}
-          {isBitcoin && showHalvings && (showHalvingWindow
-            ? <button type="button" className="ctrl-btn" disabled={status !== 'ready'}
-              aria-label={`다음 반감기 ${NEXT_HALVING_LABEL} 구간 보기`} onClick={jumpToHalvingWindow}>{NEXT_HALVING_LABEL}</button>
-            : <span className="ctrl-btn">다음 반감기 · {NEXT_HALVING_LABEL} (주봉·월봉)</span>)}
+          {isBitcoin && showHalvings && showHalvingWindow && (
+            <button type="button" className="ctrl-btn" disabled={status !== 'ready'}
+              aria-label={`다음 반감기 ${NEXT_HALVING_LABEL} 구간 보기`} onClick={jumpToHalvingWindow}>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+                <path d="M2 8h10m-4-4 4 4-4 4m6-9v10" />
+              </svg>
+            </button>
+          )}
           <button type="button" className={`ctrl-btn ${showVolumeSpikes ? 'on' : ''}`} aria-pressed={showVolumeSpikes}
             data-tooltip="직전 20봉 평균의 2배 이상인 거래량에 별표 표시"
             onClick={onToggleVolumeSpikes}>거래량 별표</button>

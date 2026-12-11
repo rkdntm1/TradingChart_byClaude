@@ -268,12 +268,14 @@ export function buildIndicator(
             context.save()
             context.font = '600 11px system-ui, sans-serif'
             context.lineWidth = 1.7
-            for (const { from, to, direction } of divergences) {
+            for (const { from, to, confirmedAt, direction } of divergences) {
               const x1 = scale.timeToCoordinate(t(bars[from]))
               const x2 = scale.timeToCoordinate(t(bars[to]))
+              const signalX = scale.timeToCoordinate(t(bars[confirmedAt]))
               const fromRsi = last[from]
               const toRsi = last[to]
-              if (x1 === null || x2 === null || x2 < 0 || x1 > mediaSize.width || fromRsi === null || toRsi === null) continue
+              if (x1 === null || x2 === null || (signalX ?? x2) < 0 ||
+                  x1 > mediaSize.width || fromRsi === null || toRsi === null) continue
               const y1 = line.priceToCoordinate(fromRsi)
               const y2 = line.priceToCoordinate(toRsi)
               if (y1 === null || y2 === null) continue
@@ -283,13 +285,15 @@ export function buildIndicator(
               context.moveTo(x1, y1)
               context.lineTo(x2, y2)
               context.stroke()
-              if (x2 <= mediaSize.width) {
+              const confirmedRsi = last[confirmedAt]
+              const signalY = confirmedRsi === null ? null : line.priceToCoordinate(confirmedRsi)
+              if (signalX !== null && signalY !== null && signalX >= 0 && signalX <= mediaSize.width) {
                 context.beginPath()
-                context.arc(x2, y2, 2.5, 0, Math.PI * 2)
+                context.arc(signalX, signalY, 2.5, 0, Math.PI * 2)
                 context.fill()
                 const label = bullish ? '상승 다이버전스' : '하락 다이버전스'
-                const x = Math.max(3, Math.min(x2 + 4, mediaSize.width - context.measureText(label).width - 3))
-                const y = Math.max(12, Math.min(y2 + (bullish ? 13 : -6), mediaSize.height - 3))
+                const x = Math.max(3, Math.min(signalX + 4, mediaSize.width - context.measureText(label).width - 3))
+                const y = Math.max(12, Math.min(signalY + (bullish ? 13 : -6), mediaSize.height - 3))
                 context.fillText(label, x, y)
               }
             }
