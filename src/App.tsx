@@ -26,7 +26,7 @@ import { loadTalkProfile, type TalkProfile } from './lib/talk'
 import type { BirthDetails } from './lib/cloudPreferences'
 import { useAccount } from './hooks/useAccount'
 import { browserPreferences, guestPreferences, importGuestPreferences, type Preferences } from './lib/accountPreferences'
-import { supabase } from './lib/supabase'
+import { accountIdentifier, supabase } from './lib/supabase'
 import { useMarketData } from './hooks/useMarketData'
 import { LAYOUTS, useChartLayout, type LayoutId } from './hooks/useChartLayout'
 import {
@@ -125,7 +125,7 @@ export default function App() {
   const dialogMode = mode === 'account' && !account.user ? null : mode === 'login' && account.user ? 'account' : mode
   const askLogin = (gate: AccountGate) => setMode(account.user ? 'account' : gate)
   const profile = account.user?.user_metadata
-  const userLabel = [account.user?.email, profile?.full_name, profile?.name, profile?.preferred_username]
+  const userLabel = [accountIdentifier(account.user?.email), profile?.full_name, profile?.name, profile?.preferred_username]
     .find((value): value is string => typeof value === 'string' && value.length > 0)
   const status = account.loadFailed ? '계정 설정을 불러오지 못했습니다.'
     : !account.store ? '계정 설정을 불러오는 중…'

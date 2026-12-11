@@ -95,6 +95,14 @@ npm run build    # dist/ 에 정적 파일 생성
 
 로컬 개발 시에는 위 공개 변수 두 개를 `.env.local`에 넣고 개발 서버를 다시 시작합니다. 변수가 없으면 로그인 안내창은 열리지만 두 공급자 버튼은 설정 완료까지 비활성화됩니다.
 
+### ID·비밀번호 가입
+
+1. Supabase **SQL Editor → New query**에서 [가입 제한](supabase/migrations/202612110002_chartview_email_signup_limit.sql)과 [ID 가입](supabase/migrations/202612110003_chartview_id_signup.sql)을 순서대로 실행합니다. 이미 성공한 파일은 건너뜁니다.
+2. **Authentication → Hooks → Before User Created**에서 PostgreSQL 함수 `public.chartview_before_password_signup`을 선택하고 활성화합니다. 이전 안내의 `chartview_before_user_created`를 이미 선택했다면 새 함수로 바꿉니다. **Authentication → Sign In / Providers → Email** 공급자는 Supabase 비밀번호 인증에 쓰이므로 켜 둡니다. **Confirm email**은 켜 둔 채 사용합니다. ChartView ID는 예약된 내부 주소로 매핑되고 DB에서 해당 계정만 확인 처리되므로, 회원 가입에 이메일 입력이나 SMTP가 필요 없습니다. [Supabase Auth Hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)
+3. GitHub Pages를 배포합니다.
+
+ID는 영문·숫자·밑줄 3~24자이며 대소문자를 구분하지 않습니다. 가입 제한은 Hook 활성화 후 새 일반 계정에 적용됩니다. 같은 공인 IP 또는 같은 브라우저 저장소로는 계정을 추가할 수 없으므로 공유 네트워크에서도 제한이 적용됩니다. 브라우저 저장소 기반 식별자는 물리 기기를 검증하지 않습니다. Google·카카오 로그인에는 이 가입 제한을 적용하지 않습니다.
+
 **Talk**를 사용하려면 Supabase **SQL Editor → New query**에서 [Talk 마이그레이션](supabase/migrations/202612100003_chartview_talk.sql)과 [Talk 프로필 마이그레이션](supabase/migrations/202612100004_chartview_talk_profiles.sql)을 순서대로 실행합니다. 로그인한 회원끼리 게시글과 댓글을 읽고 쓸 수 있습니다. 게시글은 100자, 댓글은 500자까지이며 사진은 게시글당 1장(JPG·PNG·WebP·GIF, 최대 5MB)을 올릴 수 있습니다. **프로필 수정**에서 고유 ID와 프로필 사진을 등록하면 기존 게시글과 댓글에도 같은 프로필이 표시됩니다. 프로필 사진은 최대 2MB입니다.
 
 게시글 좋아요와 인기 글 정렬을 사용하려면 [Talk 좋아요 마이그레이션](supabase/migrations/202612100005_chartview_talk_likes.sql)도 적용합니다. 좋아요 1위 게시글 하나를 맨 위에 고정하고, 나머지 게시글은 최신순으로 표시합니다. 좋아요 수가 같으면 더 최근 글이 우선입니다.
