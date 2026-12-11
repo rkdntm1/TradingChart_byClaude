@@ -2190,8 +2190,10 @@ html:has(.app.chart-only) { overflow: hidden; }
   .draw-bar .draw-btn svg { width: 22px; height: 22px; }
 }
 
-.ap-mentions li { cursor: default; }
-.ap-mentions .ap-item { min-width: 0; }
+.ap-list.ap-mentions li {
+  grid-template-columns: minmax(0, 1fr);
+  cursor: default;
+}
 .ap-mentions .ap-mention-preview {
   overflow: hidden;
   text-overflow: ellipsis;
