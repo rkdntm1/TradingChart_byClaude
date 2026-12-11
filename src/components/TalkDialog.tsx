@@ -298,6 +298,12 @@ export default function TalkDialog({ userId, ownProfile, onEditProfile, onClose,
     return () => window.clearInterval(timer)
   }, [load, sending, liking, action])
   const photoInput = useRef<HTMLInputElement>(null)
+  const previewPhoto = useCallback((image: HTMLImageElement | null) => {
+    if (!image || !photo) return
+    const url = URL.createObjectURL(photo)
+    image.src = url
+    return () => URL.revokeObjectURL(url)
+  }, [photo])
   const length = talkLength(body)
   const canPost = Boolean(length || photo) && length <= POST_LIMIT && !sending && !loading && !failed
 
@@ -366,6 +372,13 @@ export default function TalkDialog({ userId, ownProfile, onEditProfile, onClose,
     }}>
       <textarea aria-label="게시글 내용" placeholder="게시글을 입력하거나 사진을 붙여넣으세요" rows={3}
         value={body} disabled={sending} onChange={event => setBody(event.target.value)} />
+      {photo && <div className="talk-attachment" title={photo.name}>
+        <img ref={previewPhoto} alt="첨부 사진 미리보기" />
+        <button type="button" aria-label="첨부 사진 제거" disabled={sending} onClick={() => {
+          setPhoto(undefined)
+          setError('')
+        }}>×</button>
+      </div>}
       <div className="talk-compose-actions">
         <input ref={photoInput} type="file" hidden accept={TALK_PHOTO_TYPES}
           disabled={sending} onChange={event => {
@@ -375,7 +388,6 @@ export default function TalkDialog({ userId, ownProfile, onEditProfile, onClose,
         <button type="button" className="tb-btn talk-photo-picker" disabled={sending} onClick={() => photoInput.current?.click()}>
           {photo ? '사진 변경' : '사진 첨부'}
         </button>
-        {photo && <span className="talk-attached-photo" title={photo.name}>{photo.name}</span>}
         <small className={length > POST_LIMIT ? 'talk-over-limit' : undefined}>{length}/{POST_LIMIT}</small>
         <button type="submit" className="tb-btn on" disabled={!canPost}>{sending ? '게시 중…' : '게시하기'}</button>
       </div>
