@@ -1564,7 +1564,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
           {indicators.includes('rsi') && (
             <button type="button" className={`ctrl-btn ${rsiDivergence ? 'on' : ''}`}
               aria-pressed={rsiDivergence} onClick={onToggleRsiDivergence}
-              data-tooltip="첫 저점 RSI 40 이하·첫 고점 RSI 60 이상, 두 번째 지점 뒤 5봉 마감 시 확정">RSI 다이버전스</button>
+              data-tooltip="첫 저점 RSI 40 이하·첫 고점 RSI 60 이상, 두 번째 지점 뒤 3봉 마감 시 확정">RSI 다이버전스</button>
           )}
         </>}
         {active && <button type="button" className="ctrl-btn mascot-toggle" aria-pressed={showMascot}

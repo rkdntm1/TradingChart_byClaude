@@ -5,7 +5,7 @@ export type Series = (number | null)[]
 
 type PriceBar = { high: number; low: number; close: number; volume: number }
 
-const RSI_DIVERGENCE_CONFIRM_BARS = 5
+const RSI_DIVERGENCE_CONFIRM_BARS = 3
 const RSI_DIVERGENCE_LOOKBACK = 5
 
 export function rsiDivergences(
@@ -34,21 +34,24 @@ export function rsiDivergences(
         .every((neighbor, j) => j === RSI_DIVERGENCE_LOOKBACK ||
           (neighbor !== null && (neighbor - value) * orientation > 0))
       if (!pivot) continue
-      const price = bars[i][side]
-      const minimumPriceChange = atr[i]
+      const neighbors = bars.slice(Math.max(0, i - 2), Math.min(end, i + 3))
+      const price = bullish
+        ? Math.min(...neighbors.map(bar => bar.low))
+        : Math.max(...neighbors.map(bar => bar.high))
+      const pivotAtr = atr[i]
       for (const candidate of previous) {
         const distance = i - candidate.index
-        if (distance < 5 || distance > 60 || minimumPriceChange === null || minimumPriceChange <= 0) continue
+        if (distance < 5 || distance > 60 || pivotAtr === null || pivotAtr <= 0) continue
         if (bullish ? candidate.rsi > 40 : candidate.rsi < 60) continue
         if ((value - candidate.rsi) * orientation < 2 ||
-            (candidate.price - price) * orientation < minimumPriceChange * .3) continue
+            (candidate.price - price) * orientation < pivotAtr * .3) continue
         const clear = momentum.slice(candidate.index + 1, i).every((middle, offset) => {
           const index = candidate.index + offset + 1
           const ratio = (offset + 1) / distance
           const rsiLine = candidate.rsi + (value - candidate.rsi) * ratio
           const priceLine = candidate.price + (price - candidate.price) * ratio
           return middle !== null && (middle - rsiLine) * orientation >= 0 &&
-            (bars[index][side] - priceLine) * orientation >= 0
+            (bars[index].close - priceLine) * orientation >= -pivotAtr * .2
         })
         if (!clear) continue
         signals.push({ from: candidate.index, to: i, confirmedAt: i + RSI_DIVERGENCE_CONFIRM_BARS,

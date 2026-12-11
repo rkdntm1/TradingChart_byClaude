@@ -268,17 +268,21 @@ export function buildIndicator(
             context.save()
             context.font = '600 11px system-ui, sans-serif'
             context.lineWidth = 1.7
+            let hasVisibleSignal = false
             for (const { from, to, confirmedAt, direction } of divergences) {
               const x1 = scale.timeToCoordinate(t(bars[from]))
               const x2 = scale.timeToCoordinate(t(bars[to]))
               const signalX = scale.timeToCoordinate(t(bars[confirmedAt]))
               const fromRsi = last[from]
               const toRsi = last[to]
-              if (x1 === null || x2 === null || (signalX ?? x2) < 0 ||
-                  x1 > mediaSize.width || fromRsi === null || toRsi === null) continue
+              if (x1 === null || x2 === null || fromRsi === null || toRsi === null) continue
+              const lineVisible = x2 >= 0 && x1 <= mediaSize.width
+              const markerVisible = signalX !== null && signalX >= 0 && signalX <= mediaSize.width
+              if (!lineVisible && !markerVisible) continue
               const y1 = line.priceToCoordinate(fromRsi)
               const y2 = line.priceToCoordinate(toRsi)
               if (y1 === null || y2 === null) continue
+              hasVisibleSignal = true
               const bullish = direction === 'bullish'
               context.strokeStyle = context.fillStyle = bullish ? '#53db9a' : '#ff7779'
               context.beginPath()
@@ -287,7 +291,7 @@ export function buildIndicator(
               context.stroke()
               const confirmedRsi = last[confirmedAt]
               const signalY = confirmedRsi === null ? null : line.priceToCoordinate(confirmedRsi)
-              if (signalX !== null && signalY !== null && signalX >= 0 && signalX <= mediaSize.width) {
+              if (markerVisible && signalY !== null) {
                 context.beginPath()
                 context.arc(signalX, signalY, 2.5, 0, Math.PI * 2)
                 context.fill()
@@ -296,6 +300,12 @@ export function buildIndicator(
                 const y = Math.max(12, Math.min(signalY + (bullish ? 13 : -6), mediaSize.height - 3))
                 context.fillText(label, x, y)
               }
+            }
+            if (!hasVisibleSignal && last.some(value => value !== null)) {
+              context.font = '11px system-ui, sans-serif'
+              context.textAlign = 'right'
+              context.fillStyle = '#a9b5c6'
+              context.fillText('조건 충족 다이버전스 없음', mediaSize.width - 8, mediaSize.height - 8)
             }
             context.restore()
           }),
