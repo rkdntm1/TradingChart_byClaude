@@ -14,6 +14,7 @@ import {
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
   type ISeriesPrimitive,
+  type Logical,
   type SeriesMarker,
   type Time,
   type UTCTimestamp,
@@ -72,6 +73,11 @@ const toTime = (utcSec: number) => (utcSec + KST_OFFSET) as UTCTimestamp
 const BTC_HALVINGS_MS = [
   '2012-11-28T15:24:38Z', '2016-07-09T16:46:13Z', '2020-05-11T19:23:43Z', '2024-04-20T00:09:27Z',
 ].map(value => Date.parse(value))
+const NEXT_HALVING_WINDOW = [
+  Date.parse('2028-03-01T00:00:00+09:00') / 1000,
+  Date.parse('2028-05-01T00:00:00+09:00') / 1000,
+]
+const NEXT_HALVING_LABEL = '2028년 3~4월 예상'
 export type ChartKind = 'candles' | 'line' | 'heikin'
 
 function heikinAshi(bar: Candle, previous?: Candle): Candle {
@@ -758,7 +764,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
     let away = false
     chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
       const n = candlesRef.current.length
-      const next = !!range && n > 0 && range.to < n - 3
+      const next = !!range && n > 0 && (range.to < n - 3 || range.to > n + 12)
       if (next !== away) {
         away = next
         setAwayFromLatest(next)
@@ -820,6 +826,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
   }, [showVolumeSpikes])
 
   const isBitcoin = baseOf(market) === 'BTC'
+  const showHalvingWindow = interval === '1W' || interval === '1M'
   useEffect(() => {
     const chart = chartRef.current
     const series = candleRef.current
@@ -842,6 +849,34 @@ export default function Chart({ market, interval, indicators, preferences, signe
               context.lineTo(x, mediaSize.height)
             }
             context.stroke()
+            if (showHalvingWindow) {
+              const scale = chart.timeScale()
+              const coordinates = NEXT_HALVING_WINDOW.map(time => {
+                const index = primRef.current?.timeToLogical(time)
+                if (index == null) return null
+                const floor = Math.floor(index)
+                const left = scale.logicalToCoordinate(floor as Logical)
+                const right = scale.logicalToCoordinate((floor + 1) as Logical)
+                return left === null || right === null ? null : left + (right - left) * (index - floor)
+              })
+              const [start, end] = coordinates
+              if (start !== null && end !== null && end > 0 && start < mediaSize.width && end > start) {
+                context.fillStyle = 'rgba(255, 255, 255, .08)'
+                context.fillRect(start, 0, end - start, mediaSize.height)
+                context.setLineDash([5, 4])
+                context.beginPath()
+                for (const x of coordinates) {
+                  if (x === null) continue
+                  context.moveTo(x, 0)
+                  context.lineTo(x, mediaSize.height)
+                }
+                context.stroke()
+                context.font = '12px system-ui, sans-serif'
+                context.fillStyle = '#fff'
+                const labelWidth = context.measureText(NEXT_HALVING_LABEL).width
+                context.fillText(NEXT_HALVING_LABEL, Math.max(4, Math.min(start + 5, mediaSize.width - labelWidth - 4)), 42)
+              }
+            }
             context.restore()
           }),
         }),
@@ -849,7 +884,14 @@ export default function Chart({ market, interval, indicators, preferences, signe
     }
     series.attachPrimitive(primitive)
     return () => { if (chartRef.current === chart) series.detachPrimitive(primitive) }
-  }, [interval, isBitcoin, market, showHalvings])
+  }, [interval, isBitcoin, market, showHalvings, showHalvingWindow])
+
+  const jumpToHalvingWindow = () => {
+    const end = primRef.current?.timeToLogical(NEXT_HALVING_WINDOW[1])
+    const last = candlesRef.current.length - 1
+    if (end == null || last < 0) return
+    chartRef.current?.timeScale().setVisibleLogicalRange({ from: Math.max(0, last - 36), to: Math.max(last + 6, end + 3) })
+  }
 
   useEffect(() => {
     const chart = chartRef.current
@@ -1494,6 +1536,10 @@ export default function Chart({ market, interval, indicators, preferences, signe
         {active && <>
           {isBitcoin && <button type="button" className={`ctrl-btn ${showHalvings ? 'on' : ''}`} aria-pressed={showHalvings}
             onClick={onToggleHalvings}>반감기</button>}
+          {isBitcoin && showHalvings && (showHalvingWindow
+            ? <button type="button" className="ctrl-btn" disabled={status !== 'ready'}
+              aria-label={`다음 반감기 ${NEXT_HALVING_LABEL} 구간 보기`} onClick={jumpToHalvingWindow}>{NEXT_HALVING_LABEL}</button>
+            : <span className="ctrl-btn">다음 반감기 · {NEXT_HALVING_LABEL} (주봉·월봉)</span>)}
           <button type="button" className={`ctrl-btn ${showVolumeSpikes ? 'on' : ''}`} aria-pressed={showVolumeSpikes}
             data-tooltip="직전 20봉 평균의 2배 이상인 거래량에 별표 표시"
             onClick={onToggleVolumeSpikes}>거래량 별표</button>
