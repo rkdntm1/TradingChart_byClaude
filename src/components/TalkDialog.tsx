@@ -301,6 +301,13 @@ export default function TalkDialog({ userId, ownProfile, onEditProfile, onClose,
   const length = talkLength(body)
   const canPost = Boolean(length || photo) && length <= POST_LIMIT && !sending && !loading && !failed
 
+  const attachPhoto = (file?: File) => {
+    if (!file || sending) return
+    const issue = validateTalkPhoto(file)
+    setError(issue ?? '')
+    if (!issue) setPhoto(file)
+  }
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!canPost) return
@@ -349,17 +356,21 @@ export default function TalkDialog({ userId, ownProfile, onEditProfile, onClose,
   const targetRef = useMentionFocus<HTMLElement>(hasTarget && mention?.comment_id === null)
 
   return <AnalysisDialog title="Talk" className="talk-dialog" closeText="×" onClose={() => { if (!sending) onClose() }}>
-    <form className="talk-compose" onSubmit={submit}>
-      <textarea aria-label="게시글 내용" placeholder="오늘의 시장 이야기를 나눠보세요" rows={3}
+    <form className="talk-compose" onSubmit={submit} onPaste={event => {
+      const image = Array.from(event.clipboardData.files).find(file => file.type.startsWith('image/'))
+        ?? Array.from(event.clipboardData.items)
+          .find(item => item.kind === 'file' && item.type.startsWith('image/'))?.getAsFile()
+      if (!image) return
+      event.preventDefault()
+      attachPhoto(image)
+    }}>
+      <textarea aria-label="게시글 내용" placeholder="게시글을 입력하거나 사진을 붙여넣으세요" rows={3}
         value={body} disabled={sending} onChange={event => setBody(event.target.value)} />
       <div className="talk-compose-actions">
         <input ref={photoInput} type="file" hidden accept={TALK_PHOTO_TYPES}
           disabled={sending} onChange={event => {
-            const file = event.target.files?.[0]
-            const issue = file && validateTalkPhoto(file)
-            setError(issue ?? '')
-            setPhoto(issue ? undefined : file)
-            if (issue) event.target.value = ''
+            attachPhoto(event.currentTarget.files?.[0])
+            event.currentTarget.value = ''
           }} />
         <button type="button" className="tb-btn talk-photo-picker" disabled={sending} onClick={() => photoInput.current?.click()}>
           {photo ? '사진 변경' : '사진 첨부'}
