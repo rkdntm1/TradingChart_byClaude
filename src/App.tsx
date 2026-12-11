@@ -91,7 +91,7 @@ export default function App() {
   const account = useAccount()
   const [mode, setMode] = useState<AccountDialogMode | null>(authFailed ? 'login' : null)
   const [birthMode, setBirthMode] = useState<'account' | 'fortune' | null>(null)
-  const [talkUserId, setTalkUserId] = useState<string | null>(null)
+  const [talk, setTalk] = useState<{ userId: string; mention?: TalkMention }>()
   const [profileEditorUserId, setProfileEditorUserId] = useState<string | null>(null)
   const [savedTalkProfile, setSavedTalkProfile] = useState<TalkProfile>()
   const userId = account.user?.id
@@ -160,13 +160,14 @@ export default function App() {
       birth={birth} fortuneRequest={fortuneRequest} onPersonal={openBirthDetails}
       onFortune={account.user ? openFortune : undefined}
       onTalk={() => {
-        if (account.user) setTalkUserId(account.user.id)
+        if (account.user) setTalk({ userId: account.user.id })
         else askLogin({ title: 'Talk', description: '로그인하면 게시글과 사진을 올리고 댓글을 달 수 있습니다.' })
       }}
       showFortune={account.user !== undefined && (!account.user || Boolean(account.profile) || account.loadFailed)}
       accountLabel={account.user ? '내 계정' : '로그인'}
       accountAvatar={talkProfile?.avatar_path}
       mentions={talkInbox?.mentions ?? []} mentionsUnavailable={Boolean(talkInbox?.unavailable)}
+      onTalkMention={mention => { if (userId) setTalk({ userId, mention }) }}
       onAccount={() => setMode(account.user ? 'account' : 'login')} onLocked={askLogin} />
     {dialogMode && !birthMode && <AccountDialog mode={dialogMode} onClose={close} onLogin={() => setMode('login')}
       userLabel={userLabel ?? account.profile?.account_name ?? 'ChartView 회원'}
@@ -188,15 +189,15 @@ export default function App() {
         const result = await supabase?.auth.signOut({ scope: 'local' })
         if (result?.error) return '로그아웃하지 못했습니다. 다시 시도해 주세요.'
         setFortuneRequest(0)
-        setTalkUserId(null)
+        setTalk(undefined)
         setProfileEditorUserId(null)
         setSavedTalkProfile(undefined)
         setInbox(undefined)
         close()
       }} />}
-    {account.user && talkUserId === account.user.id && <TalkDialog key={`talk:${talkUserId}`}
-      userId={talkUserId} ownProfile={talkProfile}
-      onEditProfile={openTalkProfile} onClose={() => setTalkUserId(null)} />}
+    {talk && talk.userId === userId && <TalkDialog key={`talk:${talk.userId}:${talk.mention?.id ?? 'feed'}`}
+      userId={talk.userId} ownProfile={talkProfile} mention={talk.mention}
+      onEditProfile={openTalkProfile} onClose={() => setTalk(undefined)} />}
     {birthMode && account.profile && <BirthDetailsDialog key={`birth:${account.user?.id}`} birth={birth}
       onClose={() => setBirthMode(null)} onSave={async details => {
         await account.saveBirthDetails(details)
@@ -211,7 +212,7 @@ export default function App() {
   </>
 }
 
-function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccount, onLocked, birth, fortuneRequest, onFortune, onTalk, onPersonal, showFortune, mentions, mentionsUnavailable }: {
+function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccount, onLocked, birth, fortuneRequest, onFortune, onTalk, onPersonal, showFortune, mentions, mentionsUnavailable, onTalkMention }: {
   birth?: BirthDetails
   fortuneRequest: number
   onFortune?: () => void
@@ -224,6 +225,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   accountAvatar?: string | null
   mentions: TalkMention[]
   mentionsUnavailable: boolean
+  onTalkMention: (mention: TalkMention) => void
   onAccount: () => void
   onLocked: (gate: AccountGate) => void
 }) {
@@ -467,6 +469,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
         <AlertPanel
           mentions={mentions}
           mentionsUnavailable={mentionsUnavailable}
+          onTalkMention={mention => { closeAlerts(); onTalkMention(mention) }}
           tickers={tickers}
           active={active}
           history={history}

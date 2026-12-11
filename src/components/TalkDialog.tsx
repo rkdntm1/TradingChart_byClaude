@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { addTalkComment, addTalkPost, COMMENT_LIMIT, downloadTalkPhoto, formatTalkAge, loadTalkCommentCount, loadTalkComments, loadTalkPosts,
+import { addTalkComment, addTalkPost, COMMENT_LIMIT, downloadTalkPhoto, formatTalkAge, loadTalkComment, loadTalkCommentCount, loadTalkComments, loadTalkPosts,
   mergeTalkPosts, POST_LIMIT, setTalkLike, splitTalkMentions, TALK_PAGE_SIZE, TALK_PHOTO_TYPES, talkLength,
-  validateTalkPhoto, type TalkComment, type TalkPost, type TalkProfile } from '../lib/talk'
+  validateTalkPhoto, type TalkComment, type TalkMention, type TalkPost, type TalkProfile } from '../lib/talk'
 import AnalysisDialog from './AnalysisDialog'
 import TalkAvatar from './TalkAvatar'
 import TalkImageViewer from './TalkImageViewer'
@@ -11,6 +11,19 @@ const talkTime = new Intl.DateTimeFormat('ko-KR', {
   dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Seoul',
 })
 const TALK_REFRESH_MS = 5000
+
+function useMentionFocus<T extends HTMLElement>(visible: boolean) {
+  const target = useRef<T>(null)
+  useEffect(() => {
+    if (!visible) return
+    const frame = requestAnimationFrame(() => {
+      target.current?.focus({ preventScroll: true })
+      target.current?.scrollIntoView({ block: 'center', inline: 'nearest' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [visible])
+  return target
+}
 
 function useTalkPage<T extends { id: number }>(fetchPage: (before?: number) => Promise<T[]>) {
   const [entries, setEntries] = useState<T[]>([])
@@ -56,13 +69,13 @@ function useTalkPage<T extends { id: number }>(fetchPage: (before?: number) => P
   return { entries, setEntries, loading, failed, more, load, cancelLoad }
 }
 
-function useTalkFeed() {
+function useTalkFeed(targetPostId?: number) {
   const [entries, setEntries] = useState<TalkPost[]>([])
   const [pinned, setPinned] = useState<TalkPost>()
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [more, setMore] = useState(false)
+  const [nextBefore, setNextBefore] = useState<number>()
   const ready = useRef(false)
   const inFlight = useRef<symbol>(undefined)
   const cachedPosts = useRef<TalkPost[]>([])
@@ -75,13 +88,16 @@ function useTalkFeed() {
     if (refresh) setRefreshing(true)
     else setLoading(true)
     try {
-      const visibleIds = before === undefined ? cachedPosts.current.slice(0, 900).map(post => post.id) : []
+      const visibleIds = before === undefined ? [...new Set([
+        ...(targetPostId === undefined ? [] : [targetPostId]),
+        ...cachedPosts.current.slice(0, 899).map(post => post.id),
+      ])] : []
       const checked = new Set(visibleIds)
       const page = await loadTalkPosts(before, visibleIds)
       if (inFlight.current !== request) return
       setEntries(previous => mergeTalkPosts(previous.filter(post => !checked.has(post.id)), page.posts))
       if (before === undefined) setPinned(page.pinned)
-      if (!ready.current || before !== undefined) setMore(page.hasMore)
+      if (!ready.current || before !== undefined) setNextBefore(page.nextBefore)
       ready.current = true
       setFailed(false)
     } catch {
@@ -93,14 +109,14 @@ function useTalkFeed() {
         setRefreshing(false)
       }
     }
-  }, [])
+  }, [targetPostId])
 
   useEffect(() => {
     void load()
     return () => { inFlight.current = undefined }
   }, [load])
 
-  return { entries, setEntries, pinned, setPinned, loading, refreshing, failed, more, load }
+  return { entries, setEntries, pinned, setPinned, loading, refreshing, failed, nextBefore, load }
 }
 
 function TalkBody({ text }: { text: string }) {
@@ -159,8 +175,9 @@ function TalkPhoto({ path }: { path: string }) {
   </div>
 }
 
-function TalkComments({ postId, userId, now, ownProfile, onCountChange }: {
+function TalkComments({ postId, userId, now, ownProfile, onCountChange, targetCommentId }: {
   postId: number; userId: string; now: number; ownProfile?: TalkProfile; onCountChange: (postId: number, delta: number) => void
+  targetCommentId?: number
 }) {
   const fetchPage = useCallback((before?: number) => loadTalkComments(postId, before), [postId])
   const { entries, setEntries, loading, failed, more, load, cancelLoad } = useTalkPage(fetchPage)
@@ -168,6 +185,20 @@ function TalkComments({ postId, userId, now, ownProfile, onCountChange }: {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [action, setAction] = useState<TalkItemAction<TalkComment>>()
+  const [targetComment, setTargetComment] = useState<TalkComment | null>()
+  const [targetFailed, setTargetFailed] = useState(false)
+  useEffect(() => {
+    if (targetCommentId === undefined) return
+    let active = true
+    void loadTalkComment(postId, targetCommentId).then(comment => {
+      if (active) setTargetComment(comment)
+    }).catch(() => { if (active) setTargetFailed(true) })
+    return () => { active = false }
+  }, [postId, targetCommentId])
+  const comments = targetComment && !entries.some(entry => entry.id === targetComment.id)
+    ? [...entries, targetComment].sort((a, b) => b.id - a.id) : entries
+  const hasTarget = comments.some(comment => comment.id === targetCommentId)
+  const targetRef = useMentionFocus<HTMLDivElement>(hasTarget)
   const length = talkLength(body)
   useEffect(() => {
     if (sending || failed || action) return
@@ -208,9 +239,13 @@ function TalkComments({ postId, userId, now, ownProfile, onCountChange }: {
       {error && <p role="alert">{error}</p>}
     </form>
     {loading && <p role="status">댓글을 불러오는 중…</p>}
+    {targetCommentId !== undefined && !hasTarget && (targetFailed || targetComment === null) &&
+      <p role="status">멘션된 댓글을 불러올 수 없습니다.</p>}
     {failed && <button type="button" className="tb-btn" disabled={sending} onClick={() => void load()}>댓글 다시 불러오기</button>}
-    {!failed && !loading && entries.length === 0 && <p>아직 댓글이 없어요.</p>}
-    {entries.map(comment => <div className="talk-comment" key={comment.id}>
+    {!failed && !loading && comments.length === 0 && <p>아직 댓글이 없어요.</p>}
+    {comments.map(comment => <div className="talk-comment" key={comment.id}
+      ref={comment.id === targetCommentId ? targetRef : undefined}
+      tabIndex={comment.id === targetCommentId ? -1 : undefined}>
       <TalkByline author={comment.author_id} date={comment.created_at} me={userId} now={now}
         profile={comment.author_id === userId ? ownProfile ?? comment.profile : comment.profile} />
       <TalkBody text={comment.body} />
@@ -234,14 +269,15 @@ function TalkComments({ postId, userId, now, ownProfile, onCountChange }: {
   </section>
 }
 
-export default function TalkDialog({ userId, ownProfile, onEditProfile, onClose }: {
+export default function TalkDialog({ userId, ownProfile, onEditProfile, onClose, mention }: {
   userId: string
   ownProfile?: TalkProfile
   onEditProfile: () => void
   onClose: () => void
+  mention?: TalkMention
 }) {
-  const { entries, setEntries, pinned, setPinned, loading, refreshing, failed, more, load } = useTalkFeed()
-  const [openComments, setOpenComments] = useState<number | null>(null)
+  const { entries, setEntries, pinned, setPinned, loading, refreshing, failed, nextBefore, load } = useTalkFeed(mention?.post_id)
+  const [openComments, setOpenComments] = useState<number | null>(mention?.comment_id != null ? mention.post_id : null)
   const [body, setBody] = useState('')
   const [photo, setPhoto] = useState<File>()
   const [sending, setSending] = useState(false)
@@ -309,6 +345,8 @@ export default function TalkDialog({ userId, ownProfile, onEditProfile, onClose 
   }
 
   const feed = pinned ? [pinned, ...entries.filter(post => post.id !== pinned.id)] : entries
+  const hasTarget = feed.some(post => post.id === mention?.post_id)
+  const targetRef = useMentionFocus<HTMLElement>(hasTarget && mention?.comment_id === null)
 
   return <AnalysisDialog title="Talk" className="talk-dialog" closeText="×" onClose={() => { if (!sending) onClose() }}>
     <form className="talk-compose" onSubmit={submit}>
@@ -348,10 +386,13 @@ export default function TalkDialog({ userId, ownProfile, onEditProfile, onClose 
     </div>
     {loading && <p role="status">게시글을 불러오는 중…</p>}
     {failed && <p role="alert">게시글을 불러오지 못했습니다. 새로고침해 주세요.</p>}
+    {mention && !loading && !failed && !hasTarget && <p role="status">멘션된 게시글을 불러올 수 없습니다.</p>}
     {likeError && <p role="alert">{likeError}</p>}
     {!failed && !loading && feed.length === 0 && <p>아직 게시글이 없어요.</p>}
     <div className="talk-feed">
-      {feed.map(post => <article className="talk-post" key={post.id}>
+      {feed.map(post => <article className="talk-post" key={post.id}
+        ref={post.id === mention?.post_id && mention.comment_id === null ? targetRef : undefined}
+        tabIndex={post.id === mention?.post_id && mention.comment_id === null ? -1 : undefined}>
         {pinned?.id === post.id && <div className="talk-pinned-label">좋아요 1위</div>}
         <TalkByline author={post.author_id} date={post.created_at} me={userId} now={now}
           profile={post.author_id === userId ? ownProfile ?? post.profile : post.profile} />
@@ -383,11 +424,12 @@ export default function TalkDialog({ userId, ownProfile, onEditProfile, onClose 
           </div>}
         </div>
         {openComments === post.id && <TalkComments postId={post.id} userId={userId} now={now} ownProfile={ownProfile}
+          targetCommentId={post.id === mention?.post_id ? mention.comment_id ?? undefined : undefined}
           onCountChange={changeCommentCount} />}
       </article>)}
     </div>
-    {more && !failed && <button type="button" className="tb-btn talk-more" disabled={loading || refreshing || sending || liking !== null}
-      onClick={() => void load(entries.at(-1)?.id)}>이전 게시글 보기</button>}
+    {nextBefore !== undefined && !failed && <button type="button" className="tb-btn talk-more" disabled={loading || refreshing || sending || liking !== null}
+      onClick={() => void load(nextBefore)}>이전 게시글 보기</button>}
     {action && <TalkItemDialog action={action} userId={userId} onClose={() => setAction(undefined)} onSave={changes => {
       const update = (post: TalkPost) => post.id === action.item.id ? { ...post, ...changes } : post
       setEntries(previous => previous.map(update))

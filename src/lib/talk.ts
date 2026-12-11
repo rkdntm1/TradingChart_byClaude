@@ -21,6 +21,7 @@ export type TalkPost = TalkEntry & { image_path: string | null; like_count: numb
 export type TalkComment = TalkEntry
 export type TalkMention = {
   id: number
+  post_id: number
   comment_id: number | null
   sender_handle: string | null
   body: string
@@ -68,7 +69,7 @@ async function loadTalkProfiles(ids: string[]) {
 
 export async function loadTalkMentions(userId: string) {
   const { data, error } = await client().from('chartview_talk_mentions')
-    .select('id,comment_id,sender_handle,body,created_at').eq('recipient_id', userId)
+    .select('id,post_id,comment_id,sender_handle,body,created_at').eq('recipient_id', userId)
     .order('id', { ascending: false }).limit(30)
   if (error?.code === 'PGRST205') return []
   if (error) throw error
@@ -115,10 +116,11 @@ export async function loadTalkPosts(before?: number, visibleIds?: number[]) {
   })
   if (error) throw error
   const posts = await withProfiles(data as (TalkPost & { pinned: boolean; recent: boolean })[])
+  const recent = posts.filter(post => post.recent)
   return {
     pinned: posts.find(post => post.pinned),
     posts: posts.filter(post => !post.pinned),
-    hasMore: posts.filter(post => post.recent).length === TALK_PAGE_SIZE,
+    nextBefore: recent.length === TALK_PAGE_SIZE ? recent.at(-1)?.id : undefined,
   }
 }
 
@@ -141,6 +143,13 @@ export async function loadTalkComments(postId: number, before?: number) {
   const { data, error } = await query.order('id', { ascending: false }).limit(TALK_PAGE_SIZE)
   if (error) throw error
   return withProfiles(data as TalkComment[])
+}
+
+export async function loadTalkComment(postId: number, commentId: number) {
+  const { data, error } = await client().from(COMMENTS).select('id,author_id,body,created_at')
+    .eq('post_id', postId).eq('id', commentId).maybeSingle<TalkComment>()
+  if (error) throw error
+  return data ? (await withProfiles([data]))[0] : null
 }
 
 export async function loadTalkCommentCount(postId: number) {

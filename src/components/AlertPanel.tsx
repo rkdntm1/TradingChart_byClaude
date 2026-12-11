@@ -6,6 +6,7 @@ import type { TalkMention } from '../lib/talk'
 interface Props {
   mentions: TalkMention[]
   mentionsUnavailable: boolean
+  onTalkMention: (mention: TalkMention) => void
   active: PriceAlert[]
   history: PriceAlert[]
   nameOf: (market: string) => string
@@ -58,12 +59,12 @@ export default function AlertPanel(p: Props) {
           <ul className="ap-list ap-mentions">
             {p.mentions.map(mention => (
               <li key={mention.id}>
-                <div className="ap-item">
+                <button type="button" className="ap-item ap-mention-link" onClick={() => p.onTalkMention(mention)}>
                   <b>{mention.sender_handle ? `@${mention.sender_handle}` : 'Talk 회원'}</b>
                   {' · '}{mention.comment_id ? '댓글' : '게시글'}에서 멘션
                   <small className="ap-mention-preview" title={mention.body}>{mention.body.replace(/\s+/g, ' ')}</small>
                   <small>{timeText(Date.parse(mention.created_at))}</small>
-                </div>
+                </button>
               </li>
             ))}
           </ul>

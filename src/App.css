@@ -2194,6 +2194,21 @@ html:has(.app.chart-only) { overflow: hidden; }
   grid-template-columns: minmax(0, 1fr);
   cursor: default;
 }
+.ap-mention-link {
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.talk-post[tabindex="-1"]:focus,
+.talk-comment[tabindex="-1"]:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 .ap-mentions .ap-mention-preview {
   overflow: hidden;
   text-overflow: ellipsis;
