@@ -161,7 +161,8 @@ export default function DrawingToolbar({
           </>,
         )}
       </button>
-      <button className="draw-btn" data-tooltip="실행취소" aria-label="실행취소" disabled={!canUndo} onClick={onUndo}>
+      <button className="draw-btn" data-tooltip="실행취소 (Ctrl+Z)" aria-label="실행취소" aria-keyshortcuts="Control+Z"
+        disabled={!canUndo} onClick={onUndo}>
         {icon(<path d="M6.5 5.5 3.5 8.5l3 3M3.5 8.5h7a4 4 0 0 1 0 8h-2" />)}
       </button>
       <button className="draw-btn" data-tooltip="다시실행" aria-label="다시실행" disabled={!canRedo} onClick={onRedo}>

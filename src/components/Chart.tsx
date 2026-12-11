@@ -301,6 +301,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
     prim.drawings = prev
     textRecordedRef.current = null // next memo edit starts a new undo step
     prim.draft = null
+    setDrafting(false)
     if (!prev.some((d) => d.id === prim.selectedId)) {
       prim.selectedId = null
       setSelectedId(null)
@@ -316,6 +317,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
   /** Id of the memo whose current editing session is already in the undo history. */
   const textRecordedRef = useRef<string | null>(null)
   const undo = () => restore(undoRef, redoRef)
+  const undoDrawing = useRef(undo)
+  undoDrawing.current = undo
   const redo = () => restore(redoRef, undoRef)
 
   const select = (id: string | null) => {
@@ -406,16 +409,25 @@ export default function Chart({ market, interval, indicators, preferences, signe
   }
   useEffect(() => {
     if (!active) return
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || menuOpen ||
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || menuOpen ||
           document.querySelector('dialog[open]') ||
-          (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable]'))) return
+          (event.target instanceof HTMLElement && (event.target.isContentEditable ||
+            event.target.closest('input,textarea,select')))) return
+      if (event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === 'z') {
+        if (undoRef.current.length && primRef.current) {
+          event.preventDefault()
+          if (!event.repeat) undoDrawing.current()
+        }
+        return
+      }
+      if (event.key !== 'Escape') return
       if (toolRef.current === 'cursor' && !primRef.current?.selectedId && !alertSelection) return
       event.preventDefault()
       escapeDrawing.current()
     }
-    window.addEventListener('keydown', escape, true)
-    return () => window.removeEventListener('keydown', escape, true)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [active, alertSelection, menuOpen])
 
   const selectedDrawing = selectedId ? primRef.current?.drawings.find((d) => d.id === selectedId) : undefined
