@@ -37,6 +37,13 @@
   min-width: 0;
   flex-wrap: wrap;
 }
+.symbol-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
 .symbol-name {
   font-weight: 700;
   font-size: 16px;
@@ -64,7 +71,7 @@
   text-align: center;
   cursor: pointer;
 }
-.symbol-picker > [aria-hidden="true"] {
+.symbol-picker-chevron {
   position: absolute;
   inset-inline-end: 5px;
   top: 50%;
@@ -1574,7 +1581,7 @@ html:has(.app.chart-only) { overflow: hidden; }
   gap: 6px;
   min-width: 0;
 }
-.watchlist-icon {
+.market-icon {
   position: relative;
   display: grid;
   place-items: center;
@@ -1588,7 +1595,7 @@ html:has(.app.chart-only) { overflow: hidden; }
   font-size: 8px;
   font-weight: 700;
 }
-.watchlist-icon img {
+.market-icon img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -2245,7 +2252,7 @@ html:has(.app.chart-only) { overflow: hidden; }
     gap: 2px 12px;
     min-width: min-content;
   }
-  .app .symbol-name { grid-area: 1 / 1; }
+  .app .symbol-title { grid-area: 1 / 1; }
   .app .symbol-code { grid-area: 2 / 1; }
   .app .symbol-price { grid-area: 1 / 2; }
   .app .symbol-change { grid-area: 2 / 2; }

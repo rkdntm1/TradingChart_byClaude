@@ -18,6 +18,7 @@ import mascotArrivalImage from './assets/mascot-arrival.png'
 import mascotFarewellImage from './assets/mascot-farewell.png'
 import Tooltips from './components/Tooltips'
 import Watchlist from './components/Watchlist'
+import MarketIcon from './components/MarketIcon'
 import AccountDialog, { type AccountDialogMode, type AccountGate } from './components/AccountDialog'
 import BirthDetailsDialog from './components/BirthDetailsDialog'
 import TalkDialog from './components/TalkDialog'
@@ -227,9 +228,9 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   onLocked: (gate: AccountGate) => void
 }) {
   // Up to four charts; the active one is what the header, market list and toolbar control.
-  const { layout, setLayout, count, cells, activeIndex, setActive, market, interval, setMarket, setInterval } =
-    useChartLayout()
   const [syncCharts, setSyncCharts] = usePersisted<'on' | 'off'>('chartview:sync', 'off')
+  const { layout, setLayout, count, cells, activeIndex, setActive, market, interval, setMarket, setInterval } =
+    useChartLayout(syncCharts === 'on')
   const [chartKind, setChartKind] = usePersisted<ChartKind>('chartview:kind', 'candles')
   const [chartSync] = useState(() => new EventTarget())
   // Phones: only the active chart is mounted (no hidden charts holding data connections).
@@ -386,6 +387,16 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   const lastTrade = t?.timestamp
     ? new Date(t.timestamp).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
     : null
+  const symbolTitle = <span className="symbol-title">
+    <MarketIcon symbol={info?.base ?? baseOf(market)} stock={isUs} />
+    <span className="symbol-name">{info?.korean_name ?? market}</span>
+  </span>
+
+  const toggleChartSync = () => {
+    const enable = syncCharts !== 'on'
+    if (enable) setInterval(interval, true)
+    setSyncCharts(enable ? 'on' : 'off')
+  }
 
   useEffect(() => {
     document.title = t ? `${formatPrice(t.trade_price, market)} ${pairLabel(market)} · ChartView` : 'ChartView'
@@ -402,12 +413,12 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
           {narrow ? (
             <button type="button" className="symbol-picker" aria-label="종목 검색 및 관심 목록"
               aria-haspopup="dialog" onClick={() => setMarketsOpen(true)}>
-              <span className="symbol-name">{info?.korean_name ?? market}</span>
+              {symbolTitle}
               <span className="symbol-code">{pairLabel(market)}</span>
-              <span aria-hidden="true">▾</span>
+              <span className="symbol-picker-chevron" aria-hidden="true">▾</span>
             </button>
           ) : <>
-            <span className="symbol-name">{info?.korean_name ?? market}</span>
+            {symbolTitle}
             <span className="symbol-code">{pairLabel(market)}</span>
           </>}
           {session && (
@@ -575,7 +586,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
             ))}
           </span>
           {count > 1 && !narrow && (
-            <button className={`tb-btn ${syncCharts === 'on' ? 'on' : ''}`} aria-pressed={syncCharts === 'on'} onClick={() => setSyncCharts(syncCharts === 'on' ? 'off' : 'on')}>
+            <button className={`tb-btn ${syncCharts === 'on' ? 'on' : ''}`} aria-pressed={syncCharts === 'on'} onClick={toggleChartSync}>
               차트 연동
             </button>
           )}

@@ -17,6 +17,7 @@ import {
 } from '../lib/market'
 import { useDialogBackdrop } from '../hooks/useDialogBackdrop'
 import { favoriteKey, type Preferences } from '../lib/accountPreferences'
+import MarketIcon from './MarketIcon'
 
 type Tab = SourceId | 'fav'
 type SortKey = 'value' | 'change' | 'price'
@@ -394,18 +395,6 @@ interface RowProps {
     finish: (event: DragEvent<HTMLDivElement>) => void
     step: (delta: number) => void
   }
-}
-
-function MarketIcon({ symbol, stock }: { symbol: string; stock: boolean }) {
-  const directory = stock ? 'companies' : 'cryptos'
-  const ticker = stock ? symbol : `${symbol}-USD`
-  const src = `https://assetmarketcap.com/static/icons/${directory}/${encodeURIComponent(ticker)}.png`
-
-  return <span className="watchlist-icon" aria-hidden="true">
-    {symbol.slice(0, 3)}
-    <img key={src} src={src} alt="" loading="lazy" decoding="async" draggable={false} referrerPolicy="no-referrer"
-      onError={(event) => { event.currentTarget.hidden = true }} />
-  </span>
 }
 
 const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, onToggleFav, onRemove, reorder, sectionMove }: RowProps) {

@@ -66,12 +66,16 @@ function loadCells(initialActive: number): Cell[] {
   })
 }
 
+function applyInterval(cells: Cell[], interval: Interval, start: number, end: number) {
+  return cells.map((cell, index) => index >= start && index < end && cell.interval !== interval
+    ? { ...cell, interval } : cell)
+}
+
 /**
- * Multi-chart layout state. Each of the four cells keeps its own market and
- * interval; the "active" cell is the one the header, market list, toolbar and
- * chart controls act on. Everything is saved in localStorage.
+ * Multi-chart layout state. Each cell keeps its own market. Linked charts share
+ * the active cell's timeframe across the visible layout.
  */
-export function useChartLayout() {
+export function useChartLayout(syncIntervals: boolean) {
   const [layout, setLayoutState] = useState<LayoutId>(() => {
     const v = read(KEY.layout)
     return LAYOUTS.some((l) => l.id === v) ? (v as LayoutId) : '1'
@@ -80,7 +84,10 @@ export function useChartLayout() {
 
   const count = LAYOUTS.find((l) => l.id === layout)!.count
   const activeIndex = Math.min(activeRaw, count - 1)
-  const [cells, setCells] = useState(() => loadCells(activeIndex))
+  const [cells, setCells] = useState(() => {
+    const saved = loadCells(activeIndex)
+    return syncIntervals && count > 1 ? applyInterval(saved, saved[activeIndex].interval, 0, count) : saved
+  })
   const { market, interval } = cells[activeIndex]
 
   useEffect(() => write(KEY.layout, layout), [layout])
@@ -97,9 +104,18 @@ export function useChartLayout() {
     [activeIndex],
   )
   const setMarket = useCallback((m: string) => updateActive({ market: m }), [updateActive])
-  const setInterval = useCallback((iv: Interval) => updateActive({ interval: iv }), [updateActive])
+  const setInterval = useCallback((iv: Interval, linked = syncIntervals) => {
+    if (linked) setCells((cs) => applyInterval(cs, iv, 0, count))
+    else updateActive({ interval: iv })
+  }, [count, syncIntervals, updateActive])
   const setActive = useCallback((i: number) => setActiveRaw(i), [])
-  const setLayout = useCallback((id: LayoutId) => setLayoutState(id), [])
+  const setLayout = useCallback((id: LayoutId) => {
+    const nextCount = LAYOUTS.find((l) => l.id === id)!.count
+    if (syncIntervals && nextCount > count) {
+      setCells((cs) => applyInterval(cs, cs[activeIndex].interval, count, nextCount))
+    }
+    setLayoutState(id)
+  }, [activeIndex, count, syncIntervals])
 
   return { layout, setLayout, count, cells, activeIndex, setActive, market, interval, setMarket, setInterval }
 }
