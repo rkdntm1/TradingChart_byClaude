@@ -1101,6 +1101,18 @@ html:has(.app.chart-only) { overflow: hidden; }
 .asset-featured-card[data-featured="ethereum"] { --coin-border: #554985; --coin-bg: #28243f; --coin-text: #d2c7ff; }
 .asset-featured-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: 13px; }
 .asset-featured-heading small { opacity: .85; }
+.asset-featured-rank {
+  margin-inline-start: auto;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--coin-text);
+  color: var(--coin-bg);
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.asset-featured-table-rank { display: block; margin-top: 3px; color: var(--coin-text); font-size: 11px; }
 .asset-featured-mark { width: 23px; height: 23px; display: grid; place-items: center; border-radius: 50%; background: var(--coin-text); color: var(--coin-bg); font-size: 15px; font-weight: 750; }
 .asset-featured-value { display: block; margin-block: 5px 2px; color: var(--text); font-size: clamp(13px, 3vw, 20px); font-variant-numeric: tabular-nums; }
 .asset-featured-card :is(time, a) { display: block; font-size: 10px; color: var(--text-dim); }
