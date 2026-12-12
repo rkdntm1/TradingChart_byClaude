@@ -109,7 +109,7 @@
   white-space: nowrap;
 }
 .market-social-actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-.market-social-actions .asset-rankings-trigger {
+.market-social-actions :is(.asset-rankings-trigger, .market-index-trigger) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -124,6 +124,12 @@
   white-space: nowrap;
 }
 .market-social-actions .asset-rankings-trigger:hover { background: #304d72; color: #fff; }
+.market-social-actions .market-index-trigger {
+  border-color: #527482;
+  background: linear-gradient(160deg, #243d48, #1b2b35);
+  color: #c4e9f0;
+}
+.market-social-actions .market-index-trigger:hover { background: #305261; color: #fff; }
 .market-social-actions .talk-trigger {
   display: inline-flex;
   align-items: center;
@@ -1081,6 +1087,56 @@ html:has(.app.chart-only) { overflow: hidden; }
 .analysis-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .analysis-heading h2 { margin: 0; font-size: 18px; }
 .analysis-dialog p { color: var(--text-dim); font-size: 13px; }
+.analysis-dialog.market-index-dialog { width: min(980px, calc(100vw - 20px)); }
+.market-index-dialog .analysis-heading button { min-width: 34px; min-height: 34px; font-size: 20px; }
+.market-index-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-block-start: 12px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel-2);
+}
+.market-index-tabs button {
+  min-height: 36px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.market-index-tabs button:hover { background: var(--hover); color: var(--text); }
+.market-index-tabs button[aria-selected="true"] { background: #284c5a; border-color: #527482; color: #def4f8; }
+.market-index-tabs button:focus-visible { outline: 2px solid var(--accent); }
+.market-index-name { margin: 8px 0; }
+.market-index-chart {
+  position: relative;
+  height: clamp(250px, 65dvh, 640px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #131722;
+}
+.market-index-widget,
+.market-index-widget .tradingview-widget-container,
+.market-index-widget .tradingview-widget-container__widget { width: 100%; height: 100%; }
+.market-index-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+.market-index-source { margin-block-start: 8px; text-align: end; font-size: 12px; }
+.market-index-source a { color: #9ad9f0; }
 .analysis-dialog.asset-rankings-dialog { width: min(620px, calc(100vw - 24px)); }
 .asset-ranking-summary { display: flex; flex-wrap: wrap; gap: 5px 12px; justify-content: space-between; font-size: 12px; margin: 12px 0; color: var(--text-dim); }
 .asset-ranking-scroll { max-height: min(57dvh, 480px); overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
@@ -2168,6 +2224,8 @@ html:has(.app.chart-only) { overflow: hidden; }
 
 /* Phones: keep the legend from covering the chart. */
 @media (max-width: 600px) {
+  .analysis-dialog.market-index-dialog { padding: 10px; }
+  .market-index-tabs button { font-size: 12px; }
   .topbar { gap: 8px; padding-inline: 10px; }
   .topbar .top-right { gap: 4px; }
   .topbar .account-trigger { font-size: 12px; padding-inline: 6px; }

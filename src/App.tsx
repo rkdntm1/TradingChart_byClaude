@@ -10,6 +10,7 @@ import IndicatorSettings from './components/IndicatorSettings'
 import CompareChart from './components/CompareChart'
 import AnalysisDialog from './components/AnalysisDialog'
 import AssetRankings from './components/AssetRankings'
+import MarketIndexes from './components/MarketIndexes'
 import DailyFortune from './components/DailyFortune'
 import BitcoinFortune from './components/BitcoinFortune'
 import MarketSentiment from './components/MarketSentiment'
@@ -311,6 +312,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   const closeMarkets = useCallback(() => setMarketsOpen(false), [])
   const [compareOpen, setCompareOpen] = useState(false)
   const [assetRankingsOpen, setAssetRankingsOpen] = useState(false)
+  const [marketIndexesOpen, setMarketIndexesOpen] = useState(false)
   const [chartOnly, setChartOnly] = useState(false)
   const singleChart = narrow || chartOnly
 
@@ -462,6 +464,14 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
               </svg>
               자산 시총
             </button>
+            <button type="button" className="tb-btn market-index-trigger" aria-haspopup="dialog"
+              onClick={() => setMarketIndexesOpen(true)}>
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M2 2v11h12m-9-3 3-3 2 1 4-4" />
+              </svg>
+              시장 지표
+            </button>
           </div>
         </div>
         <div className="top-right">
@@ -524,6 +534,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
       </AnalysisDialog>}
       {compareOpen && <CompareChart key={market} market={market} markets={markets} onClose={() => setCompareOpen(false)} />}
       {assetRankingsOpen && <AssetRankings onClose={() => setAssetRankingsOpen(false)} />}
+      {marketIndexesOpen && <MarketIndexes onClose={() => setMarketIndexesOpen(false)} />}
 
       <main className="main">
         <div className="toolbar">
