@@ -5,6 +5,12 @@ import AnalysisDialog from './AnalysisDialog'
 const TYPES = { stock: '주식', crypto: '코인', gold: '금', silver: '은' } as const
 type Asset = { rank: number; ticker: string; name: string; kind: keyof typeof TYPES; market_cap_usd: number }
 type Snapshot = { source_as_of: string; fetched_at: string; assets: Asset[] }
+const FEATURED = [
+  { id: 'bitcoin', name: '비트코인', ticker: 'BTC', mark: '₿' },
+  { id: 'ethereum', name: '이더리움', ticker: 'ETH', mark: 'Ξ' },
+] as const
+type CoinMarketCap = { id: typeof FEATURED[number]['id']; market_cap: number; last_updated: string }
+const featuredUrl = 'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum'
 
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2,
@@ -32,6 +38,18 @@ function featuredAsset(asset: Asset) {
 export default function AssetRankings({ onClose }: { onClose: () => void }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null | undefined>()
   const [failed, setFailed] = useState(false)
+  const [featured, setFeatured] = useState<CoinMarketCap[]>()
+  useEffect(() => {
+    const controller = new AbortController()
+    void fetch(featuredUrl, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]) })
+      .then(async response => {
+        if (!response.ok) throw new Error('CoinGecko request failed')
+        const data: CoinMarketCap[] = await response.json()
+        if (!controller.signal.aborted) setFeatured(data.filter(coin =>
+          Number.isFinite(coin.market_cap) && coin.market_cap > 0 && Number.isFinite(Date.parse(coin.last_updated))))
+      }).catch(() => { if (!controller.signal.aborted) setFeatured([]) })
+    return () => controller.abort()
+  }, [])
   useEffect(() => {
     const db = supabase
     if (!db) { setFailed(true); return }
@@ -54,6 +72,26 @@ export default function AssetRankings({ onClose }: { onClose: () => void }) {
   }, [])
 
   return <AnalysisDialog title="자산 시총 순위" className="asset-rankings-dialog" closeText="×" onClose={onClose}>
+    <div className="asset-featured-grid" aria-label="비트코인과 이더리움 시가총액">
+      {FEATURED.map(coin => {
+        const quote = featured?.find(item => item.id === coin.id)
+        const ranked = snapshot?.assets.find(asset => featuredAsset(asset) === coin.id)
+        const value = quote?.market_cap ?? ranked?.market_cap_usd
+        const asOf = quote?.last_updated ?? (ranked ? snapshot?.source_as_of : undefined)
+        return <section key={coin.id} className="asset-featured-card" data-featured={coin.id} aria-label={coin.name}>
+          <div className="asset-featured-heading">
+            <span className="asset-featured-mark" aria-hidden="true">{coin.mark}</span>
+            <strong>{coin.name}</strong><small>{coin.ticker}</small>
+          </div>
+          <strong className="asset-featured-value" title={value === undefined ? undefined : fullUsd.format(value)}>
+            {value !== undefined ? usd.format(value) : featured === undefined ? '조회 중…' : '시총 조회 불가'}
+          </strong>
+          {asOf && <time dateTime={asOf}>{date.format(new Date(asOf))} KST</time>}
+          {quote ? <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko</a>
+            : ranked ? <a href="https://assetmarketcap.com/api-info" target="_blank" rel="noreferrer">AssetMarketCap</a> : null}
+        </section>
+      })}
+    </div>
     {failed && <p role="status">{snapshot ? '새 데이터를 확인하지 못해 마지막 집계 결과를 표시합니다.' : '자산 순위를 불러오지 못했습니다.'}</p>}
     {!failed && snapshot === undefined && <p role="status">자산 순위를 불러오는 중…</p>}
     {!failed && snapshot === null && <p role="status">아직 집계된 자산 순위가 없습니다.</p>}

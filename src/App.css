@@ -1092,6 +1092,18 @@ html:has(.app.chart-only) { overflow: hidden; }
 .asset-ranking-kind[data-kind="gold"] { color: #f4cc71; }
 .asset-ranking-source { margin-bottom: 0; }
 .asset-ranking-source a { color: var(--accent); }
+.asset-featured-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.asset-featured-card {
+  min-width: 0; padding: 10px; border: 1px solid var(--coin-border); border-radius: 10px;
+  background: var(--coin-bg); color: var(--coin-text);
+}
+.asset-featured-card[data-featured="bitcoin"] { --coin-border: #754d23; --coin-bg: #33281d; --coin-text: #ffca86; }
+.asset-featured-card[data-featured="ethereum"] { --coin-border: #554985; --coin-bg: #28243f; --coin-text: #d2c7ff; }
+.asset-featured-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: 13px; }
+.asset-featured-heading small { opacity: .85; }
+.asset-featured-mark { width: 23px; height: 23px; display: grid; place-items: center; border-radius: 50%; background: var(--coin-text); color: var(--coin-bg); font-size: 15px; font-weight: 750; }
+.asset-featured-value { display: block; margin-block: 5px 2px; color: var(--text); font-size: clamp(13px, 3vw, 20px); font-variant-numeric: tabular-nums; }
+.asset-featured-card :is(time, a) { display: block; font-size: 10px; color: var(--text-dim); }
 .analysis-dialog.talk-dialog {
   width: min(540px, calc(100vw - 24px));
   border-radius: 16px;
@@ -2169,20 +2181,34 @@ html:has(.app.chart-only) { overflow: hidden; }
 .app .toolbar .tb-btn.on { color: var(--accent); }
 .app .toolbar { background: var(--panel); }
 @media (min-width: 901px) {
-  .app .topbar { padding-block: 8px; }
+  .app .topbar { padding-block: 8px; flex-wrap: wrap; column-gap: 12px; }
   .app .symbol {
     display: grid;
-    grid-template-columns: auto auto;
+    grid-template-columns: minmax(80px, 1fr) max-content;
     align-items: center;
-    gap: 2px 18px;
+    gap: 2px 12px;
+    min-width: min-content;
   }
   .app .symbol-name { grid-area: 1 / 1; }
   .app .symbol-code { grid-area: 2 / 1; }
   .app .symbol-price { grid-area: 1 / 2; }
   .app .symbol-change { grid-area: 2 / 2; }
   .app .symbol > .mkt-status { grid-area: 1 / 3 / span 2; }
-  .topbar:has(> .topbar-market) .symbol { grid-template-columns: minmax(0, auto) auto; }
-  .topbar:has(> .topbar-market) .symbol-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app .symbol :is(.symbol-name, .symbol-code) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app .symbol :is(.symbol-price, .symbol-change) { white-space: nowrap; }
+  .app .top-right { margin-inline-start: auto; }
+}
+@media (min-width: 901px) and (max-width: 1400px) {
+  .app .topbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "brand symbol actions" "market market market";
+    row-gap: 6px;
+  }
+  .app .topbar > .brand { grid-area: brand; }
+  .app .topbar > .symbol { grid-area: symbol; min-width: 0; width: fit-content; max-width: 100%; }
+  .app .topbar > .top-right { grid-area: actions; }
+  .app .topbar > .topbar-market { grid-area: market; }
 }
 
 .account-trigger {
