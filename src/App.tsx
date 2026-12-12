@@ -435,8 +435,8 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
             <MarketSentiment />
             <KimchiPremium base={baseOf(market)} tickers={tickers} />
           </div>}
-          {!isUs && <BitcoinFortune />}
           <div className="market-social-actions">
+            {!isUs && <BitcoinFortune />}
             {onFortune && <button type="button" className="bitcoin-fortune-trigger daily-fortune-trigger"
               aria-haspopup="dialog" onClick={onFortune}>
               <span className="fortune-pouch-icon" aria-hidden="true">福</span>
@@ -444,7 +444,13 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
             </button>}
             <button type="button" className="tb-btn talk-trigger" aria-haspopup="dialog" onClick={onTalk}>Talk</button>
             <button type="button" className="tb-btn asset-rankings-trigger" aria-haspopup="dialog"
-              onClick={() => setAssetRankingsOpen(true)}>자산 시총</button>
+              onClick={() => setAssetRankingsOpen(true)}>
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                <path d="M2 13.5h12M4 10.5V8m4 2.5V5m4 5.5V2.5" />
+              </svg>
+              자산 시총
+            </button>
           </div>
         </div>
         <div className="top-right">

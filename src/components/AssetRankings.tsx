@@ -16,6 +16,19 @@ const date = new Intl.DateTimeFormat('ko-KR', {
   year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul',
 })
 
+function assetIcon(asset: Asset) {
+  const ticker = asset.kind === 'gold' ? 'gc=f' : asset.kind === 'silver' ? 'si=f' : asset.ticker
+  const directory = asset.kind === 'stock' ? 'companies' : asset.kind === 'crypto' ? 'cryptos' : 'commodities'
+  return `https://assetmarketcap.com/static/icons/${directory}/${encodeURIComponent(ticker)}.png`
+}
+
+function featuredAsset(asset: Asset) {
+  if (asset.kind !== 'crypto') return
+  const symbol = asset.ticker.toUpperCase()
+  if (symbol === 'BTC' || symbol === 'BTC-USD') return 'bitcoin'
+  if (symbol === 'ETH' || symbol === 'ETH-USD') return 'ethereum'
+}
+
 export default function AssetRankings({ onClose }: { onClose: () => void }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null | undefined>()
   const [failed, setFailed] = useState(false)
@@ -55,9 +68,18 @@ export default function AssetRankings({ onClose }: { onClose: () => void }) {
         <table className="asset-ranking-table">
           <thead><tr><th scope="col">순위</th><th scope="col">자산</th><th scope="col">유형</th><th scope="col">시총 USD</th></tr></thead>
           <tbody>{snapshot.assets.map(asset => (
-            <tr key={asset.rank}>
+            <tr key={`${asset.kind}:${asset.ticker}`} data-featured={featuredAsset(asset)}>
               <td>{asset.rank}</td>
-              <th scope="row"><strong>{asset.name}</strong><small>{asset.ticker}</small></th>
+              <th scope="row">
+                <span className="asset-ranking-name">
+                  <span className="asset-ranking-icon" data-kind={asset.kind} aria-hidden="true">
+                    {asset.kind === 'gold' ? 'Au' : asset.kind === 'silver' ? 'Ag' : asset.ticker.slice(0, 2).toUpperCase()}
+                    <img key={assetIcon(asset)} src={assetIcon(asset)} alt="" loading="lazy" decoding="async"
+                      referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true }} />
+                  </span>
+                  <span><strong>{asset.name}</strong><small>{asset.ticker}</small></span>
+                </span>
+              </th>
               <td><span className="asset-ranking-kind" data-kind={asset.kind}>{TYPES[asset.kind]}</span></td>
               <td title={fullUsd.format(asset.market_cap_usd)}>{usd.format(asset.market_cap_usd)}</td>
             </tr>

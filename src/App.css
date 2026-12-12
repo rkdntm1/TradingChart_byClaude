@@ -103,15 +103,20 @@
 }
 .market-social-actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .market-social-actions .asset-rankings-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   min-height: 34px;
-  padding-inline: 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--panel-2);
-  color: var(--text);
+  padding-inline: 9px;
+  border: 1px solid color-mix(in srgb, #72aeff 45%, var(--border));
+  border-radius: 8px;
+  background: linear-gradient(160deg, #263f62, #192a42);
+  color: #c4deff;
   font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
 }
+.market-social-actions .asset-rankings-trigger:hover { background: #304d72; color: #fff; }
 .market-social-actions .talk-trigger {
   display: inline-flex;
   align-items: center;
@@ -1069,6 +1074,19 @@ html:has(.app.chart-only) { overflow: hidden; }
 .asset-ranking-table th, .asset-ranking-table td { padding: 8px; border-bottom: 1px solid var(--border); }
 .asset-ranking-table th:last-child, .asset-ranking-table td:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .asset-ranking-table tbody th small { display: block; color: var(--text-dim); overflow-wrap: anywhere; font-weight: normal; }
+.asset-ranking-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.asset-ranking-icon {
+  display: grid; place-items: center; position: relative; flex: 0 0 28px; height: 28px;
+  overflow: hidden; border-radius: 7px; background: #283a51; color: #d6e6fa;
+  font-size: 9px; font-weight: 750;
+}
+.asset-ranking-icon[data-kind="gold"] { background: #46391d; color: #f4cc71; }
+.asset-ranking-icon[data-kind="silver"] { background: #34404c; color: #e1e9f2; }
+.asset-ranking-icon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: inherit; }
+.asset-ranking-table tr[data-featured="bitcoin"] { background: #a75e141f; --asset-highlight: #f2ae55; }
+.asset-ranking-table tr[data-featured="ethereum"] { background: #7564d12a; --asset-highlight: #bdb5ff; }
+.asset-ranking-table tr[data-featured] > :first-child { box-shadow: inset 3px 0 var(--asset-highlight); }
+.asset-ranking-table tr[data-featured] .asset-ranking-name strong { color: var(--asset-highlight); }
 .asset-ranking-kind { display: inline-block; padding: 2px 5px; border-radius: 4px; background: var(--panel-2); color: var(--text-dim); white-space: nowrap; }
 .asset-ranking-kind[data-kind="crypto"] { color: var(--accent); }
 .asset-ranking-kind[data-kind="gold"] { color: #f4cc71; }
@@ -2083,12 +2101,11 @@ html:has(.app.chart-only) { overflow: hidden; }
     row-gap: 4px;
   }
   .topbar:has(> .topbar-market) > .top-right { grid-area: 1 / 3; }
-  .topbar > .topbar-market { grid-area: 2 / 1 / 3 / -1; justify-self: start; column-gap: 6px; }
+  .topbar > .topbar-market { grid-area: 2 / 1 / 3 / -1; display: grid; justify-items: start; min-width: 0; }
   .market-badge { gap: 6px; padding: 3px 7px; font-size: 10px; }
   .market-badge strong { font-size: 12px; }
   .bitcoin-fortune-trigger { gap: 3px; min-height: 34px; padding-inline: 3px; font-size: 11px; }
   .bitcoin-fortune-icon { width: 18px; height: 18px; font-size: 13px; }
-  .bitcoin-fortune-name { display: none; }
   .symbol { gap: 4px 8px; }
   .chart-legend {
     font-size: 10px;
