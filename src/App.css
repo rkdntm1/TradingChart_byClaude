@@ -1085,6 +1085,8 @@ html:has(.app.chart-only) { overflow: hidden; }
 .asset-ranking-icon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: inherit; }
 .asset-ranking-table tr[data-featured="bitcoin"] { background: #a75e141f; --asset-highlight: #f2ae55; }
 .asset-ranking-table tr[data-featured="ethereum"] { background: #7564d12a; --asset-highlight: #bdb5ff; }
+.asset-ranking-table tr[data-featured="gold"] { background: #c7a34e29; --asset-highlight: #f4cc71; }
+.asset-ranking-table tr[data-featured="silver"] { background: #a0b4ca29; --asset-highlight: #e1e9f2; }
 .asset-ranking-table tr[data-featured] > :first-child { box-shadow: inset 3px 0 var(--asset-highlight); }
 .asset-ranking-table tr[data-featured] .asset-ranking-name strong { color: var(--asset-highlight); }
 .asset-ranking-kind { display: inline-block; padding: 2px 5px; border-radius: 4px; background: var(--panel-2); color: var(--text-dim); white-space: nowrap; }
@@ -1099,6 +1101,8 @@ html:has(.app.chart-only) { overflow: hidden; }
 }
 .asset-featured-card[data-featured="bitcoin"] { --coin-border: #754d23; --coin-bg: #33281d; --coin-text: #ffca86; }
 .asset-featured-card[data-featured="ethereum"] { --coin-border: #554985; --coin-bg: #28243f; --coin-text: #d2c7ff; }
+.asset-featured-card[data-featured="gold"] { --coin-border: #8d7139; --coin-bg: #382e19; --coin-text: #f4cc71; }
+.asset-featured-card[data-featured="silver"] { --coin-border: #657488; --coin-bg: #2c3642; --coin-text: #e1e9f2; }
 .asset-featured-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: 13px; }
 .asset-featured-heading small { opacity: .85; }
 .asset-featured-rank {
@@ -1112,7 +1116,6 @@ html:has(.app.chart-only) { overflow: hidden; }
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.asset-featured-table-rank { display: block; margin-top: 3px; color: var(--coin-text); font-size: 11px; }
 .asset-featured-mark { width: 23px; height: 23px; display: grid; place-items: center; border-radius: 50%; background: var(--coin-text); color: var(--coin-bg); font-size: 15px; font-weight: 750; }
 .asset-featured-value { display: block; margin-block: 5px 2px; color: var(--text); font-size: clamp(13px, 3vw, 20px); font-variant-numeric: tabular-nums; }
 .asset-featured-card :is(time, a) { display: block; font-size: 10px; color: var(--text-dim); }

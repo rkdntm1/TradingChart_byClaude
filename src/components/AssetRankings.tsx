@@ -8,11 +8,12 @@ type Snapshot = { source_as_of: string; fetched_at: string; assets: Asset[] }
 const FEATURED = [
   { id: 'bitcoin', name: '비트코인', ticker: 'BTC', mark: '₿' },
   { id: 'ethereum', name: '이더리움', ticker: 'ETH', mark: 'Ξ' },
+  { id: 'gold', name: '금', ticker: 'XAU', mark: 'Au' },
+  { id: 'silver', name: '은', ticker: 'XAG', mark: 'Ag' },
 ] as const
 type CoinMarketCap = {
-  id: typeof FEATURED[number]['id']
+  id: 'bitcoin' | 'ethereum'
   market_cap: number
-  market_cap_rank: number | null
   last_updated: string
 }
 const featuredUrl = 'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum'
@@ -34,6 +35,7 @@ function assetIcon(asset: Asset) {
 }
 
 function featuredAsset(asset: Asset) {
+  if (asset.kind === 'gold' || asset.kind === 'silver') return asset.kind
   if (asset.kind !== 'crypto') return
   const symbol = asset.ticker.toUpperCase()
   if (symbol === 'BTC' || symbol === 'BTC-USD') return 'bitcoin'
@@ -81,27 +83,25 @@ export default function AssetRankings({ onClose }: { onClose: () => void }) {
   const loading = featured === undefined || (snapshot === undefined && !failed)
   return <AnalysisDialog title="자산 시총 순위" className="asset-rankings-dialog" closeText="×" onClose={onClose}>
     {loading ? <p role="status">자산 시총과 순위를 불러오는 중…</p> : <>
-      <div className="asset-featured-grid" aria-label="비트코인과 이더리움 시가총액">
-        {FEATURED.map(coin => {
-          const quote = featured?.find(item => item.id === coin.id)
-          const ranked = snapshot?.assets.find(asset => featuredAsset(asset) === coin.id)
-          const coinRank = quote?.market_cap_rank
+      <div className="asset-featured-grid" aria-label="비트코인·이더리움·금·은 시가총액">
+        {FEATURED.map(card => {
+          const quote = featured?.find(item => item.id === card.id)
+          const ranked = snapshot?.assets.find(asset => featuredAsset(asset) === card.id)
           const value = quote?.market_cap ?? ranked?.market_cap_usd
           const asOf = quote?.last_updated ?? (ranked ? snapshot?.source_as_of : undefined)
-          return <section key={coin.id} className="asset-featured-card" data-featured={coin.id} aria-label={coin.name}>
+          return <section key={card.id} className="asset-featured-card" data-featured={card.id} aria-label={card.name}>
             <div className="asset-featured-heading">
-              <span className="asset-featured-mark" aria-hidden="true">{coin.mark}</span>
-              <strong>{coin.name}</strong><small>{coin.ticker}</small>
-              {typeof coinRank === 'number' && Number.isInteger(coinRank) && coinRank > 0 &&
-                <span className="asset-featured-rank" title="CoinGecko 암호화폐 시가총액 순위">코인 {coinRank}위</span>}
+              <span className="asset-featured-mark" aria-hidden="true">{card.mark}</span>
+              <strong>{card.name}</strong><small>{card.ticker}</small>
+              {snapshot && <span className="asset-featured-rank"
+                title={ranked ? 'ChartView 주식·코인·금·은 통합 시총 순위' : 'AssetMarketCap 상위 100위 집계 범위'}>
+                {ranked ? `시총 ${ranked.rank}위` : '상위 100위 밖'}
+              </span>}
             </div>
             <strong className="asset-featured-value" title={value === undefined ? undefined : fullUsd.format(value)}>
               {value !== undefined ? usd.format(value) : '시총 조회 불가'}
             </strong>
             {asOf && <time dateTime={asOf}>{date.format(new Date(asOf))} KST</time>}
-            {snapshot && <small className="asset-featured-table-rank">
-              {ranked ? `통합 표 ${ranked.rank}위` : '통합 표 집계 범위 밖'}
-            </small>}
             {quote ? <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko</a>
               : ranked ? <a href="https://assetmarketcap.com/api-info" target="_blank" rel="noreferrer">AssetMarketCap</a> : null}
           </section>
