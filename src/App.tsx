@@ -9,6 +9,7 @@ import type { Zone } from './lib/priceZones'
 import IndicatorSettings from './components/IndicatorSettings'
 import CompareChart from './components/CompareChart'
 import AnalysisDialog from './components/AnalysisDialog'
+import AssetRankings from './components/AssetRankings'
 import DailyFortune from './components/DailyFortune'
 import BitcoinFortune from './components/BitcoinFortune'
 import MarketSentiment from './components/MarketSentiment'
@@ -308,6 +309,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   const [marketsOpen, setMarketsOpen] = useState(false)
   const closeMarkets = useCallback(() => setMarketsOpen(false), [])
   const [compareOpen, setCompareOpen] = useState(false)
+  const [assetRankingsOpen, setAssetRankingsOpen] = useState(false)
   const [chartOnly, setChartOnly] = useState(false)
   const singleChart = narrow || chartOnly
 
@@ -441,6 +443,8 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
               재물운
             </button>}
             <button type="button" className="tb-btn talk-trigger" aria-haspopup="dialog" onClick={onTalk}>Talk</button>
+            <button type="button" className="tb-btn asset-rankings-trigger" aria-haspopup="dialog"
+              onClick={() => setAssetRankingsOpen(true)}>자산 시총</button>
           </div>
         </div>
         <div className="top-right">
@@ -502,6 +506,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
         <button type="button" className="tb-btn notice-action" onClick={() => setDrawingLimitOpen(false)}>확인</button>
       </AnalysisDialog>}
       {compareOpen && <CompareChart key={market} market={market} markets={markets} onClose={() => setCompareOpen(false)} />}
+      {assetRankingsOpen && <AssetRankings onClose={() => setAssetRankingsOpen(false)} />}
 
       <main className="main">
         <div className="toolbar">

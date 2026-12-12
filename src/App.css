@@ -101,7 +101,17 @@
   background: linear-gradient(165deg, var(--panel-2), var(--panel));
   white-space: nowrap;
 }
-.market-social-actions { display: inline-flex; align-items: center; gap: 4px; }
+.market-social-actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.market-social-actions .asset-rankings-trigger {
+  min-height: 34px;
+  padding-inline: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+}
 .market-social-actions .talk-trigger {
   display: inline-flex;
   align-items: center;
@@ -1051,6 +1061,19 @@ html:has(.app.chart-only) { overflow: hidden; }
 .analysis-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .analysis-heading h2 { margin: 0; font-size: 18px; }
 .analysis-dialog p { color: var(--text-dim); font-size: 13px; }
+.analysis-dialog.asset-rankings-dialog { width: min(620px, calc(100vw - 24px)); }
+.asset-ranking-summary { display: flex; flex-wrap: wrap; gap: 5px 12px; justify-content: space-between; font-size: 12px; margin: 12px 0; color: var(--text-dim); }
+.asset-ranking-scroll { max-height: min(57dvh, 480px); overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+.asset-ranking-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; font-size: 13px; }
+.asset-ranking-table thead th { position: sticky; top: 0; z-index: 1; background: var(--panel-2); white-space: nowrap; }
+.asset-ranking-table th, .asset-ranking-table td { padding: 8px; border-bottom: 1px solid var(--border); }
+.asset-ranking-table th:last-child, .asset-ranking-table td:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.asset-ranking-table tbody th small { display: block; color: var(--text-dim); overflow-wrap: anywhere; font-weight: normal; }
+.asset-ranking-kind { display: inline-block; padding: 2px 5px; border-radius: 4px; background: var(--panel-2); color: var(--text-dim); white-space: nowrap; }
+.asset-ranking-kind[data-kind="crypto"] { color: var(--accent); }
+.asset-ranking-kind[data-kind="gold"] { color: #f4cc71; }
+.asset-ranking-source { margin-bottom: 0; }
+.asset-ranking-source a { color: var(--accent); }
 .analysis-dialog.talk-dialog {
   width: min(540px, calc(100vw - 24px));
   border-radius: 16px;

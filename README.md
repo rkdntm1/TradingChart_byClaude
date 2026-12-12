@@ -181,3 +181,10 @@ src/
 - 미국 주식 한글 이름 검색
 
 > 시세 데이터의 상업적 재배포에는 데이터 제공처의 약관을 확인하세요.
+### 자산 시총 순위
+
+1. [AssetMarketCap](https://assetmarketcap.com/api-info)에서 무료 API 키를 발급받고, ChartView에서 데이터 공개 표시가 허용되는지 확인합니다.
+2. Supabase **Vault**에 `chartview_assetmarketcap_api_key`라는 이름으로 키를 저장합니다. 프런트엔드 환경 변수나 Git 파일에는 넣지 않습니다.
+3. SQL Editor에서 [자산 순위 마이그레이션](supabase/migrations/202612120002_chartview_asset_rankings.sql)을 적용합니다. 초기 수집은 `select chartview_private.refresh_asset_rankings();`로 실행할 수 있습니다.
+
+무료 API는 전체 자산 상위 100개를 제공합니다. 팝업은 그중 주식·코인·금·은만 USD 시총 순으로 표시합니다. Cron은 매시간 정각과 UTC 평일 13시부터 20시까지 매시 30분에 수집합니다. 31일 기준 최대 928회이며, 수동 호출도 무료 월 1,000회 한도에 포함됩니다. 수집에 실패하면 마지막 성공 데이터가 유지됩니다.
