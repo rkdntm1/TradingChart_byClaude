@@ -21,7 +21,8 @@ export default function AnalysisDialog({ title, onClose, children, className = '
       onKeyDown={(event) => event.stopPropagation()}>
       <div className="analysis-heading">
         <h2>{title}</h2>
-        <button className="tb-btn" type="button" aria-label="닫기" onClick={onClose}>{closeText}</button>
+        <button className={closeText === '×' ? 'tb-btn popup-close' : 'tb-btn'}
+          type="button" aria-label="닫기" onClick={onClose}>{closeText}</button>
       </div>
       {children}
     </dialog>

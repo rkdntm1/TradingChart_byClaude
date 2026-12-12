@@ -130,7 +130,7 @@ export default function AccountDialog({ mode, onClose, onLogin, userLabel, talkP
       onCancel={(event) => { event.preventDefault(); onClose() }}>
       <header className="ap-head">
         <b id={titleId}>{typeof mode === 'object' ? mode.title : mode === 'account' ? '내 계정' : signup ? '일반 회원가입' : 'ChartView 로그인'}</b>
-        <button type="button" className="tb-btn" aria-label="닫기" onClick={onClose}>×</button>
+        <button type="button" className="tb-btn popup-close" aria-label="닫기" onClick={onClose}>×</button>
       </header>
       {typeof mode === 'object' ? <>
         <p className="notice-copy">{mode.description}</p>
