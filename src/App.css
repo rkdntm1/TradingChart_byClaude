@@ -1156,12 +1156,39 @@ html:has(.app.chart-only) { overflow: hidden; }
 .talk-profile-photo .talk-avatar-open { background: transparent; cursor: pointer; }
 .talk-byline { font-size: 13px; justify-content: flex-start; align-items: center; flex-wrap: wrap; }
 .talk-member-badge {
-  flex: none;
+  border: 0;
   border-radius: 999px;
   padding: 2px 6px;
   font-size: 10px;
   line-height: 1.25;
   font-weight: 700;
+  cursor: pointer;
+}
+.talk-badge-anchor { flex: none; }
+.talk-badge-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: min(244px, calc(100vw - 16px));
+  box-sizing: border-box;
+  padding: 7px 10px;
+  overflow: visible;
+  background: #222c38;
+  border: 1px solid #46576b;
+  border-radius: 8px;
+  color: #f4f7fb;
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 4px 14px #0006;
+}
+.talk-badge-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: clamp(8px, var(--badge-arrow, 50%), calc(100% - 8px));
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: #46576b;
 }
 .talk-member-badge[data-badge="newcomer"] { background: #163a33; color: #91ebc2; }
 .talk-member-badge[data-badge="beginner"] { background: #223957; color: #bddaff; }

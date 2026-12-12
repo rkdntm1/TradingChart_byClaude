@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { addTalkComment, addTalkPost, COMMENT_LIMIT, downloadTalkPhoto, formatTalkAge, loadTalkComment, loadTalkCommentCount, loadTalkComments, loadTalkPosts,
   mergeTalkPosts, POST_LIMIT, setTalkLike, splitTalkMentions, TALK_PAGE_SIZE, TALK_PHOTO_TYPES, talkLength,
   validateTalkPhoto, type TalkBadge, type TalkComment, type TalkMention, type TalkPost, type TalkProfile } from '../lib/talk'
@@ -125,8 +125,71 @@ function TalkBody({ text }: { text: string }) {
   )}</p>
 }
 
-const BADGE_LABELS: Record<TalkBadge, string> = {
-  newcomer: '신참', beginner: '초보투자자', influencer: '인플루언서', activist: '활동가', kkeol: '껄쟁이',
+const BADGES: Record<TalkBadge, { name: string; description: string }> = {
+  newcomer: { name: '신참', description: '가입한 지 7일이 지나지 않은 회원' },
+  beginner: { name: '초보투자자', description: '가입 7일이 지나면 받는 기본 배지' },
+  influencer: { name: '인플루언서', description: 'Talk 게시글에서 받은 좋아요 합계 1위' },
+  activist: { name: '활동가', description: 'Talk 게시글을 가장 많이 올린 회원' },
+  kkeol: { name: '껄쟁이', description: 'Talk 게시글에 ‘껄’을 가장 많이 쓴 회원' },
+}
+
+function MemberBadge({ badge }: { badge: TalkBadge }) {
+  const id = useId()
+  const button = useRef<HTMLButtonElement>(null)
+  const bubble = useRef<HTMLSpanElement>(null)
+  const pinned = useRef(false)
+  const [open, setOpen] = useState(false)
+  const close = () => { pinned.current = false; setOpen(false) }
+  const { name, description } = BADGES[badge]
+
+  useLayoutEffect(() => {
+    const trigger = button.current
+    const tooltip = bubble.current
+    if (!open || !trigger || !tooltip) return
+    tooltip.showPopover?.()
+    const anchor = trigger.getBoundingClientRect()
+    const { width, height } = tooltip.getBoundingClientRect()
+    const center = anchor.left + anchor.width / 2
+    const left = Math.max(8, Math.min(center - width / 2, document.documentElement.clientWidth - width - 8))
+    tooltip.style.left = `${left}px`
+    tooltip.style.top = `${Math.max(4, anchor.top - height - 7)}px`
+    tooltip.style.setProperty('--badge-arrow', `${center - left}px`)
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !trigger.contains(event.target) && !tooltip.contains(event.target)) close()
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      close()
+    }
+    document.addEventListener('pointerdown', outside, true)
+    document.addEventListener('keydown', escape, true)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      tooltip.hidePopover?.()
+      document.removeEventListener('pointerdown', outside, true)
+      document.removeEventListener('keydown', escape, true)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [open])
+
+  return <span className="talk-badge-anchor"
+    onPointerLeave={event => { if (event.pointerType !== 'touch' && !pinned.current) setOpen(false) }}>
+    <button ref={button} type="button" className="talk-member-badge" data-badge={badge}
+      aria-describedby={id} aria-expanded={open}
+      onPointerEnter={event => { if (event.pointerType !== 'touch') setOpen(true) }}
+      onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setOpen(true) }}
+      onBlur={close}
+      onClick={() => {
+        if (pinned.current) close()
+        else { pinned.current = true; setOpen(true) }
+      }}>{name}</button>
+    <span ref={bubble} id={id} className="talk-badge-tooltip" role="tooltip" popover="manual" hidden={!open}>
+      {description}
+    </span>
+  </span>
 }
 
 function TalkByline({ author, date, me, now, profile, badges }: {
@@ -135,7 +198,7 @@ function TalkByline({ author, date, me, now, profile, badges }: {
   return <div className="talk-byline">
     <TalkAvatar expandable path={profile?.avatar_path} fallback={author === me ? '나' : author.slice(0, 2).toUpperCase()} />
     <strong>{profile ? '@' + profile.handle : author === me ? '나' : '회원 ' + author.slice(0, 8)}</strong>
-    {badges?.map(badge => <span className="talk-member-badge" data-badge={badge} key={badge}>{BADGE_LABELS[badge]}</span>)}
+    {badges?.map(badge => <MemberBadge badge={badge} key={badge} />)}
     <time dateTime={date} title={talkTime.format(new Date(date))}>{formatTalkAge(date, now)}</time>
   </div>
 }
