@@ -310,6 +310,12 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const [marketsOpen, setMarketsOpen] = useState(false)
   const closeMarkets = useCallback(() => setMarketsOpen(false), [])
+  const selectMarket = (code: string) => {
+    setMarket(code)
+    closeMarkets()
+    // Let the modal close and restore focus before moving the page.
+    if (narrow) requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  }
   const [compareOpen, setCompareOpen] = useState(false)
   const [assetRankingsOpen, setAssetRankingsOpen] = useState(false)
   const [marketIndexesOpen, setMarketIndexesOpen] = useState(false)
@@ -688,7 +694,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
         markets={markets}
         tickers={tickers}
         selected={market}
-        onSelect={(code) => { setMarket(code); closeMarkets() }}
+        onSelect={selectMarket}
         onCloseSheet={narrow && marketsOpen ? closeMarkets : undefined}
         onAddUs={(symbol, name) => addUsMarket(symbol, name)?.market ?? null}
         onRemoveUs={(code) => {
