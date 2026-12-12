@@ -384,6 +384,7 @@
 .interval-strip { display: flex; align-items: center; gap: 4px; scrollbar-width: none; }
 .interval-strip::-webkit-scrollbar { display: none; }
 .interval-strip > button { white-space: nowrap; }
+.chart-analysis-tools { display: contents; }
 .mobile-chart-tool,
 .favorite-order-actions { display: none; }
 .favorite-section-tools,
@@ -512,6 +513,7 @@ html:has(.app.chart-only) { overflow: hidden; }
   position: relative;
   flex: 1;
   min-width: 0;
+  container: chart-area / inline-size;
 }
 .chart-area.drawing .chart {
   cursor: crosshair;
@@ -533,7 +535,7 @@ html:has(.app.chart-only) { overflow: hidden; }
 }
 .chart-expand:hover,
 .chart-expand:focus-visible { color: var(--accent); }
-.chart-area:has(> .chart-expand) > .chart-legend-panel { right: 52px; }
+.chart-area:has(> .chart-expand) > .chart-legend-panel { right: max(52px, calc(var(--chart-price-gutter, 72px) + 8px)); }
 .chart-latest {
   position: absolute;
   z-index: 6;
@@ -791,7 +793,7 @@ html:has(.app.chart-only) { overflow: hidden; }
   position: absolute;
   top: 8px;
   left: 12px;
-  right: 8px;
+  right: calc(var(--chart-price-gutter, 72px) + 8px);
   z-index: 3;
   pointer-events: none;
 }
@@ -804,6 +806,7 @@ html:has(.app.chart-only) { overflow: hidden; }
   font-variant-numeric: tabular-nums;
 }
 .chart-legend-panel[data-expanded="false"] > .chart-legend { display: none; }
+.chart-legend span { white-space: nowrap; }
 .chart-legend-toggle {
   min-width: 28px;
   min-height: 24px;
@@ -816,6 +819,7 @@ html:has(.app.chart-only) { overflow: hidden; }
 }
 .chart-legend .ind {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   width: 100%;
 }
@@ -847,13 +851,55 @@ html:has(.app.chart-only) { overflow: hidden; }
 .chart-ctrls {
   position: absolute;
   left: 8px;
+  right: 8px;
   bottom: 32px;
   z-index: 4;
   display: flex;
   gap: 4px;
+  pointer-events: none;
+}
+.chart-ctrls button { white-space: nowrap; pointer-events: auto; }
+.chart-options {
+  display: none;
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  width: min(100%, 340px);
+  max-height: min(175px, 40dvh);
+  overflow-y: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 4px 16px #0005;
+  pointer-events: auto;
+}
+.chart-ctrls[data-options-open="true"] > .chart-options { display: flex; }
+.chart-options .ctrl-btn { min-height: 28px; }
+@media (min-width: 901px) {
+  @container chart-area (min-width: 761px) {
+    .chart-ctrls > .chart-options-trigger { display: none; }
+    .chart-ctrls > .chart-options {
+      display: flex;
+      position: static;
+      width: auto;
+      max-height: none;
+      overflow: visible;
+      gap: 4px;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      pointer-events: none;
+    }
+    .chart-options .ctrl-btn { min-height: 0; }
+  }
 }
 .ctrl-btn,
-.toolbar > .tb-btn,
+.chart-analysis-tools > .tb-btn,
 .toolbar :where(.interval-strip, .layout-btns) > .tb-btn {
   border: 1px solid var(--border);
   background: var(--panel-2);
@@ -863,7 +909,7 @@ html:has(.app.chart-only) { overflow: hidden; }
   font-size: 12px;
   cursor: pointer;
 }
-.toolbar > .tb-btn,
+.chart-analysis-tools > .tb-btn,
 .toolbar :where(.interval-strip, .layout-btns) > .tb-btn {
   min-height: 30px;
   padding: 4px 8px;
@@ -1045,8 +1091,11 @@ html:has(.app.chart-only) { overflow: hidden; }
 }
 .list {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overflow-anchor: none;
 }
+.list:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 .row {
   height: 46px;
   cursor: pointer;
@@ -1349,6 +1398,8 @@ html:has(.app.chart-only) { overflow: hidden; }
 .talk-delete-action { color: var(--down); font-weight: 700; }
 .talk-item-dialog form > [role="alert"] { color: var(--down); }
 .talk-photo { min-height: 30px; margin: 8px 0; color: var(--text-dim); font-size: 12px; }
+.talk-photo-retry { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.talk-photo-retry button { min-height: 34px; color: var(--text); }
 .talk-photo-open { display: block; max-width: 100%; padding: 0; border: 0; border-radius: 10px; background: transparent; cursor: zoom-in; }
 .talk-photo-open img { display: block; max-width: 100%; max-height: 330px; border: 1px solid var(--border); border-radius: 10px; object-fit: contain; }
 .analysis-dialog.talk-photo-viewer[open] {
@@ -2196,6 +2247,16 @@ html:has(.app.chart-only) { overflow: hidden; }
   }
   .toolbar .interval-strip > button { min-width: 40px; min-height: 36px; flex: none; }
   .toolbar .interval-strip + .sep { display: none; }
+  .chart-analysis-tools {
+    display: flex;
+    flex: 0 0 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .chart-analysis-tools > .tb-btn { flex: none; }
   .mobile-chart-tool { display: inline-block; }
   .chart-legend-toggle,
   .chart-legend-panel:not([data-expanded="true"]) > .chart-legend { display: none; }
@@ -2245,6 +2306,7 @@ html:has(.app.chart-only) { overflow: hidden; }
   .market-badge strong { font-size: 12px; }
   .bitcoin-fortune-trigger { gap: 3px; min-height: 34px; padding-inline: 3px; font-size: 11px; }
   .bitcoin-fortune-icon { width: 18px; height: 18px; font-size: 13px; }
+  .market-social-actions :is(.talk-trigger, .asset-rankings-trigger, .market-index-trigger) { padding-inline: 6px; }
   .symbol { gap: 4px 8px; }
   .symbol-picker { padding-inline: 7px 14px; }
   .symbol-picker .symbol-name { font-size: 14px; }
@@ -2272,9 +2334,9 @@ html:has(.app.chart-only) { overflow: hidden; }
 }
 
 .app :is(
-  .toolbar > .tb-btn,
+  .chart-analysis-tools > .tb-btn,
   .toolbar :where(.interval-strip, .layout-btns) > .tb-btn,
-  .chart-ctrls > button,
+  .chart-ctrls :where(button),
   .tabs > button,
   .symbol-picker,
   .bell,

@@ -190,7 +190,20 @@ export default function Chart({ market, interval, indicators, preferences, signe
   const [priceMenu, setPriceMenu] = useState<{ x: number; y: number; point: Point; market: string; interval: Interval } | null>(null)
   const legendId = useId()
   const [legendExpanded, setLegendExpanded] = useState<boolean>()
+  const optionsId = useId()
+  const chartControlsRef = useRef<HTMLDivElement>(null)
+  const optionsButtonRef = useRef<HTMLButtonElement>(null)
+  const [optionsOpen, setOptionsOpen] = useState(false)
   const menuOpen = priceMenu?.market === market && priceMenu.interval === interval
+
+  useEffect(() => {
+    if (!optionsOpen) return
+    const closeOutside = (event: PointerEvent) => {
+      if (!chartControlsRef.current?.contains(event.target as Node)) setOptionsOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    return () => document.removeEventListener('pointerdown', closeOutside)
+  }, [optionsOpen])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -776,6 +789,13 @@ export default function Chart({ market, interval, indicators, preferences, signe
     })
 
     chartRef.current = chart
+    const timeScale = chart.timeScale()
+    const updatePriceGutter = (width: number) => {
+      if (width <= 0) return
+      el.parentElement?.style.setProperty('--chart-price-gutter', `${Math.max(0, el.clientWidth - width)}px`)
+    }
+    timeScale.subscribeSizeChange(updatePriceGutter)
+    updatePriceGutter(timeScale.width())
     candleRef.current = candles
     swingMarkersRef.current = createSeriesMarkers(candles)
     zoneOverlayRef.current = priceZoneOverlay(chart, candles)
@@ -1537,80 +1557,91 @@ export default function Chart({ market, interval, indicators, preferences, signe
             ))}
           </div>
         ))}
-      <div className="chart-ctrls">
-        {active && <>
-          {isBitcoin && <button type="button" className={`ctrl-btn ${showHalvings ? 'on' : ''}`} aria-pressed={showHalvings}
-            onClick={onToggleHalvings}>반감기</button>}
-          {isBitcoin && showHalvings && showHalvingWindow && (
-            <button type="button" className="ctrl-btn" disabled={status !== 'ready'}
-              aria-label={`다음 반감기 ${NEXT_HALVING_LABEL} 구간 보기`} onClick={jumpToHalvingWindow}>
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
-                <path d="M2 8h10m-4-4 4 4-4 4m6-9v10" />
-              </svg>
-            </button>
-          )}
-          <button type="button" className={`ctrl-btn ${showVolumeSpikes ? 'on' : ''}`} aria-pressed={showVolumeSpikes}
-            data-tooltip="직전 20봉 평균의 2배 이상인 거래량에 별표 표시"
-            onClick={onToggleVolumeSpikes}>거래량 별표</button>
-          <button type="button" className="ctrl-btn zone-toggle buy" aria-pressed={showBuyZones}
-            onClick={() => onToggleZones('support')}>매수 후보</button>
-          <button type="button" className="ctrl-btn zone-toggle sell" aria-pressed={showSellZones}
-            onClick={() => onToggleZones('resistance')}>매도 후보</button>
-          {indicators.includes('rsi') && <button type="button" className="ctrl-btn"
-            aria-pressed={rsiShading} onClick={onToggleRsiShading}>RSI 음영</button>}
-          {indicators.includes('rsi') && (
-            <button type="button" className={`ctrl-btn ${rsiDivergence ? 'on' : ''}`}
-              aria-pressed={rsiDivergence} onClick={onToggleRsiDivergence}
-              data-tooltip="원은 RSI 피벗, 마름모는 3봉 마감 뒤 확정. 첫 저점 RSI 40 이하·첫 고점 RSI 60 이상">RSI 다이버전스</button>
-          )}
-        </>}
-        {active && <button type="button" className="ctrl-btn mascot-toggle" aria-pressed={showMascot}
-          data-tooltip="차트 위 치이카와 표시" onClick={onToggleMascot}>치이카와</button>}
+      <div ref={chartControlsRef} className="chart-ctrls" data-options-open={optionsOpen} onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !optionsOpen) return
+        event.preventDefault()
+        event.stopPropagation()
+        setOptionsOpen(false)
+        optionsButtonRef.current?.focus()
+      }}>
         <button type="button" className="ctrl-btn mobile-chart-tool" aria-controls={legendId} aria-expanded={legendExpanded ?? false}
           onClick={() => setLegendExpanded((shown) => !(shown ?? false))}>차트 값</button>
-        {active && <button type="button" className="ctrl-btn" disabled={status !== 'ready' || capturing}
-          data-tooltip="현재 차트를 PNG로 저장" onClick={async () => {
-            const chart = chartRef.current
-            if (!chart) return
-            setCapturing(true)
-            setCaptureFailed(false)
-            try {
-              const capture = await captureChart(chart, market, interval)
-              if (matchMedia('(max-width: 900px), (pointer: coarse)').matches) {
-                setCapturePreview({ url: URL.createObjectURL(capture.png), filename: capture.filename })
-              } else downloadChart(capture)
-            } catch {
-              setCaptureFailed(true)
-            } finally {
-              setCapturing(false)
-            }
-          }}>{capturing ? '저장 중…' : '캡처'}</button>}
-        {captureFailed && <span role="status" className="ctrl-btn">캡처를 저장하지 못했습니다.</span>}
-        {capturePreview && <AnalysisDialog title="차트 캡처" className="capture-dialog" closeText="×"
-          onClose={() => setCapturePreview(null)}>
-          <img className="capture-preview" src={capturePreview.url} alt="캡처한 차트" />
-          <div className="capture-actions">
-            <button type="button" className="tb-btn" onClick={() => setCapturePreview(null)}>취소</button>
-            <a className="tb-btn on" href={capturePreview.url} download={capturePreview.filename}>PNG 저장</a>
-          </div>
-        </AnalysisDialog>}
-        {active && <button type="button" className="ctrl-btn" disabled={status !== 'ready'} onClick={() => {
-          const bars = candlesRef.current
-          if (bars.length < 2) return
-          setValidation(bars.slice())
-        }}>신호 검증</button>}
-        {(['log', 'percent'] as const).map((m) => (
-          <button
-            key={m}
-            className={`ctrl-btn ${scaleMode === m ? 'on' : ''}`}
-            data-tooltip={m === 'log' ? '로그 스케일' : '퍼센트 스케일 (화면 첫 봉 기준)'}
-            aria-pressed={scaleMode === m}
-            onClick={() => setScaleMode((cur) => (cur === m ? 'normal' : m))}
-          >
-            {m === 'log' ? 'log' : '%'}
-          </button>
-        ))}
+        <button type="button" ref={optionsButtonRef} className="ctrl-btn chart-options-trigger"
+          aria-label="차트 옵션 더보기" aria-expanded={optionsOpen} aria-controls={optionsId}
+          onClick={() => setOptionsOpen((shown) => !shown)}>더보기</button>
+        <div id={optionsId} className="chart-options" role="group" aria-label="차트 옵션">
+          {active && <>
+            {isBitcoin && <button type="button" className={`ctrl-btn ${showHalvings ? 'on' : ''}`} aria-pressed={showHalvings}
+              onClick={onToggleHalvings}>반감기</button>}
+            {isBitcoin && showHalvings && showHalvingWindow && (
+              <button type="button" className="ctrl-btn" disabled={status !== 'ready'}
+                aria-label={`다음 반감기 ${NEXT_HALVING_LABEL} 구간 보기`} onClick={jumpToHalvingWindow}>
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+                  <path d="M2 8h10m-4-4 4 4-4 4m6-9v10" />
+                </svg>
+              </button>
+            )}
+            <button type="button" className={`ctrl-btn ${showVolumeSpikes ? 'on' : ''}`} aria-pressed={showVolumeSpikes}
+              data-tooltip="직전 20봉 평균의 2배 이상인 거래량에 별표 표시"
+              onClick={onToggleVolumeSpikes}>거래량 별표</button>
+            <button type="button" className="ctrl-btn zone-toggle buy" aria-pressed={showBuyZones}
+              onClick={() => onToggleZones('support')}>매수 후보</button>
+            <button type="button" className="ctrl-btn zone-toggle sell" aria-pressed={showSellZones}
+              onClick={() => onToggleZones('resistance')}>매도 후보</button>
+            {indicators.includes('rsi') && <button type="button" className="ctrl-btn"
+              aria-pressed={rsiShading} onClick={onToggleRsiShading}>RSI 음영</button>}
+            {indicators.includes('rsi') && (
+              <button type="button" className={`ctrl-btn ${rsiDivergence ? 'on' : ''}`}
+                aria-pressed={rsiDivergence} onClick={onToggleRsiDivergence}
+                data-tooltip="원은 RSI 피벗, 마름모는 3봉 마감 뒤 확정. 첫 저점 RSI 40 이하·첫 고점 RSI 60 이상">RSI 다이버전스</button>
+            )}
+          </>}
+          {active && <button type="button" className="ctrl-btn mascot-toggle" aria-pressed={showMascot}
+            data-tooltip="차트 위 치이카와 표시" onClick={onToggleMascot}>치이카와</button>}
+          {active && <button type="button" className="ctrl-btn" disabled={status !== 'ready' || capturing}
+            data-tooltip="현재 차트를 PNG로 저장" onClick={async () => {
+              const chart = chartRef.current
+              if (!chart) return
+              setCapturing(true)
+              setCaptureFailed(false)
+              try {
+                const capture = await captureChart(chart, market, interval)
+                if (matchMedia('(max-width: 900px), (pointer: coarse)').matches) {
+                  setCapturePreview({ url: URL.createObjectURL(capture.png), filename: capture.filename })
+                } else downloadChart(capture)
+              } catch {
+                setCaptureFailed(true)
+              } finally {
+                setCapturing(false)
+              }
+            }}>{capturing ? '저장 중…' : '캡처'}</button>}
+          {captureFailed && <span role="status" className="ctrl-btn">캡처를 저장하지 못했습니다.</span>}
+          {active && <button type="button" className="ctrl-btn" disabled={status !== 'ready'} onClick={() => {
+            const bars = candlesRef.current
+            if (bars.length < 2) return
+            setValidation(bars.slice())
+          }}>신호 검증</button>}
+          {(['log', 'percent'] as const).map((m) => (
+            <button
+              key={m}
+              className={`ctrl-btn ${scaleMode === m ? 'on' : ''}`}
+              data-tooltip={m === 'log' ? '로그 스케일' : '퍼센트 스케일 (화면 첫 봉 기준)'}
+              aria-pressed={scaleMode === m}
+              onClick={() => setScaleMode((cur) => (cur === m ? 'normal' : m))}
+            >
+              {m === 'log' ? 'log' : '%'}
+            </button>
+          ))}
+        </div>
       </div>
+      {capturePreview && <AnalysisDialog title="차트 캡처" className="capture-dialog" closeText="×"
+        onClose={() => setCapturePreview(null)}>
+        <img className="capture-preview" src={capturePreview.url} alt="캡처한 차트" />
+        <div className="capture-actions">
+          <button type="button" className="tb-btn" onClick={() => setCapturePreview(null)}>취소</button>
+          <a className="tb-btn on" href={capturePreview.url} download={capturePreview.filename}>PNG 저장</a>
+        </div>
+      </AnalysisDialog>}
       {status === 'loading' && <div className="chart-overlay">불러오는 중…</div>}
       {status === 'error' && <div className="chart-overlay">시세를 불러오지 못했습니다</div>}
       {validation && <SwingValidation bars={validation} market={market} interval={interval} onClose={() => setValidation(null)} />}

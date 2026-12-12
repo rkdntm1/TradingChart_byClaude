@@ -238,8 +238,8 @@ export async function deleteTalkComment(id: number) {
   if (error) throw error
 }
 
-export async function downloadTalkPhoto(path: string) {
-  const { data, error } = await client().storage.from(PHOTOS).download(path)
+export async function downloadTalkPhoto(path: string, signal: AbortSignal) {
+  const { data, error } = await client().storage.from(PHOTOS).download(path, {}, { signal })
   if (error) throw error
   return data
 }

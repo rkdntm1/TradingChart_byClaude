@@ -205,22 +205,24 @@ function TalkByline({ author, date, me, now, profile, badges }: {
 
 function TalkPhoto({ path }: { path: string }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [url, setUrl] = useState('')
-  const [failed, setFailed] = useState(false)
+  const [photo, setPhoto] = useState<{ status: 'idle' | 'loading' | 'failed' } | { status: 'ready'; url: string }>({ status: 'idle' })
+  const [attempt, setAttempt] = useState(0)
   const [expanded, setExpanded] = useState(false)
   useEffect(() => {
     const element = ref.current
     if (!element) return
-    let active = true
+    const controller = new AbortController()
     let objectUrl = ''
     const load = async () => {
+      setPhoto({ status: 'loading' })
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)])
       try {
-        const blob = await downloadTalkPhoto(path)
-        if (!active) return
+        const blob = await downloadTalkPhoto(path, signal)
+        signal.throwIfAborted()
         objectUrl = URL.createObjectURL(blob)
-        setUrl(objectUrl)
+        setPhoto({ status: 'ready', url: objectUrl })
       } catch {
-        if (active) setFailed(true)
+        if (!controller.signal.aborted) setPhoto({ status: 'failed' })
       }
     }
     const observer = new IntersectionObserver(entries => {
@@ -228,20 +230,30 @@ function TalkPhoto({ path }: { path: string }) {
       observer.disconnect()
       void load()
     }, { rootMargin: '120px' })
-    observer.observe(element)
+    if (attempt > 0) void load()
+    else observer.observe(element)
     return () => {
-      active = false
+      controller.abort()
       observer.disconnect()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [path])
+  }, [path, attempt])
 
   return <div ref={ref} className="talk-photo">
-    {url ? <button type="button" className="talk-photo-open" aria-label="첨부 사진 전체화면 보기"
+    {photo.status === 'ready' ? <button type="button" className="talk-photo-open" aria-label="첨부 사진 전체화면 보기"
       aria-haspopup="dialog" onClick={() => setExpanded(true)}>
-      <img src={url} alt="게시글 첨부 사진" />
-    </button> : failed ? '사진을 불러오지 못했습니다.' : '사진을 불러오는 중…'}
-    {expanded && <TalkImageViewer title="첨부 사진" src={url} onClose={() => setExpanded(false)} />}
+      <img src={photo.url} alt="게시글 첨부 사진" onError={() => {
+        setExpanded(false)
+        setPhoto({ status: 'failed' })
+      }} />
+    </button> : photo.status === 'failed' ? <div className="talk-photo-retry">
+      <span role="status">사진을 불러오지 못했습니다.</span>
+      <button type="button" className="tb-btn" onClick={() => {
+        setPhoto({ status: 'loading' })
+        setAttempt(value => value + 1)
+      }}>다시 시도</button>
+    </div> : photo.status === 'loading' ? <span role="status">사진을 불러오는 중…</span> : '첨부 사진'}
+    {expanded && photo.status === 'ready' && <TalkImageViewer title="첨부 사진" src={photo.url} onClose={() => setExpanded(false)} />}
   </div>
 }
 

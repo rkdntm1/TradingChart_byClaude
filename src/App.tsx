@@ -551,62 +551,64 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
           ))}
           </div>
           <span className="sep" />
-          {INDICATORS.map((d) => (
-            <button
-              key={d.id}
-              className={`tb-btn ${indicators.includes(d.id) ? 'on' : ''}`}
-              aria-pressed={indicators.includes(d.id)}
-              onClick={() => toggleIndicator(d.id)}
-            >
-              {d.label}
-            </button>
-          ))}
-          <button
-            className={`tb-btn ${showSwings === 'on' ? 'on' : ''}`}
-            aria-pressed={showSwings === 'on'}
-            data-tooltip="가격 변동폭·RSI·거래량으로 선별한 고점·저점 후보 (이후 5봉 마감 시 표시)"
-            onClick={() => setShowSwings(showSwings === 'on' ? 'off' : 'on')}
-          >
-            고점·저점
-          </button>
-          <button
-            className={`tb-btn ${settingsOpen ? 'on' : ''}`}
-            data-settings-toggle
-            data-tooltip="지표 설정"
-            aria-label="지표 설정"
-            aria-expanded={settingsOpen}
-            onClick={() => setSettingsOpen((o) => !o)}
-          >
-            ⚙ 설정
-          </button>
-          {settingsOpen && (
-            <IndicatorSettings params={indicatorParams} onApply={applyIndicatorParams} onClose={closeSettings} mobile={narrow} />
-          )}
-          <span className="layout-btns" role="group" aria-label="차트 배치">
-            {LAYOUTS.map((l) => (
+          <div className="chart-analysis-tools">
+            {INDICATORS.map((d) => (
               <button
-                key={l.id}
-                className={`tb-btn layout-btn ${layout === l.id ? 'on' : ''}`}
-                data-tooltip={l.label}
-                aria-label={l.label}
-                aria-pressed={layout === l.id}
-                onClick={() => setLayout(l.id)}
+                key={d.id}
+                className={`tb-btn ${indicators.includes(d.id) ? 'on' : ''}`}
+                aria-pressed={indicators.includes(d.id)}
+                onClick={() => toggleIndicator(d.id)}
               >
-                <LayoutIcon id={l.id} />
+                {d.label}
               </button>
             ))}
-          </span>
-          {count > 1 && !narrow && (
-            <button className={`tb-btn ${syncCharts === 'on' ? 'on' : ''}`} aria-pressed={syncCharts === 'on'} onClick={toggleChartSync}>
-              차트 연동
+            <button
+              className={`tb-btn ${showSwings === 'on' ? 'on' : ''}`}
+              aria-pressed={showSwings === 'on'}
+              data-tooltip="가격 변동폭·RSI·거래량으로 선별한 고점·저점 후보 (이후 5봉 마감 시 표시)"
+              onClick={() => setShowSwings(showSwings === 'on' ? 'off' : 'on')}
+            >
+              고점·저점
             </button>
-          )}
-          <select className="tb-btn" aria-label="차트 종류" value={chartKind} onChange={(event) => setChartKind(event.target.value as ChartKind)}>
-            <option value="candles">캔들</option>
-            <option value="line">라인</option>
-            <option value="heikin">하이킨아시</option>
-          </select>
-          <button className="tb-btn" type="button" disabled={markets.length < 2} onClick={() => setCompareOpen(true)}>종목 비교</button>
+            <button
+              className={`tb-btn ${settingsOpen ? 'on' : ''}`}
+              data-settings-toggle
+              data-tooltip="지표 설정"
+              aria-label="지표 설정"
+              aria-expanded={settingsOpen}
+              onClick={() => setSettingsOpen((o) => !o)}
+            >
+              ⚙ 설정
+            </button>
+            {settingsOpen && (
+              <IndicatorSettings params={indicatorParams} onApply={applyIndicatorParams} onClose={closeSettings} mobile={narrow} />
+            )}
+            <span className="layout-btns" role="group" aria-label="차트 배치">
+              {LAYOUTS.map((l) => (
+                <button
+                  key={l.id}
+                  className={`tb-btn layout-btn ${layout === l.id ? 'on' : ''}`}
+                  data-tooltip={l.label}
+                  aria-label={l.label}
+                  aria-pressed={layout === l.id}
+                  onClick={() => setLayout(l.id)}
+                >
+                  <LayoutIcon id={l.id} />
+                </button>
+              ))}
+            </span>
+            {count > 1 && !narrow && (
+              <button className={`tb-btn ${syncCharts === 'on' ? 'on' : ''}`} aria-pressed={syncCharts === 'on'} onClick={toggleChartSync}>
+                차트 연동
+              </button>
+            )}
+            <select className="tb-btn" aria-label="차트 종류" value={chartKind} onChange={(event) => setChartKind(event.target.value as ChartKind)}>
+              <option value="candles">캔들</option>
+              <option value="line">라인</option>
+              <option value="heikin">하이킨아시</option>
+            </select>
+            <button className="tb-btn" type="button" disabled={markets.length < 2} onClick={() => setCompareOpen(true)}>종목 비교</button>
+          </div>
         </div>
         <div className={`chart-grid layout-${layout}`}>
           {cells.slice(0, count).map((c, i) => {

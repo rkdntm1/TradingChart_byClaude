@@ -43,12 +43,13 @@ const write = (key: string, value: string) => {
 
 const isInterval = (v: unknown): v is Interval => INTERVALS.some((iv) => iv.id === v)
 
-function loadCells(initialActive: number): Cell[] {
+function loadCells(): Cell[] {
   // The first chart starts from the single-chart settings saved by earlier versions.
   const savedMarket = read('chartview:market')
+  const savedInterval = read('chartview:interval')
   const first: Cell = {
     market: savedMarket && !isLegacyKoreanStock(savedMarket) ? savedMarket : 'KRW-BTC',
-    interval: isInterval(read('chartview:interval')) ? (read('chartview:interval') as Interval) : '1D',
+    interval: isInterval(savedInterval) ? savedInterval : '1D',
   }
   let saved: unknown = null
   try {
@@ -61,7 +62,7 @@ function loadCells(initialActive: number): Cell[] {
     const c = list[i] as Partial<Cell> | undefined
     return {
       market: typeof c?.market === 'string' && c.market && !isLegacyKoreanStock(c.market) ? c.market : fallback.market,
-      interval: i === initialActive ? '1D' : isInterval(c?.interval) ? c.interval : fallback.interval,
+      interval: isInterval(c?.interval) ? c.interval : fallback.interval,
     }
   })
 }
@@ -85,7 +86,7 @@ export function useChartLayout(syncIntervals: boolean) {
   const count = LAYOUTS.find((l) => l.id === layout)!.count
   const activeIndex = Math.min(activeRaw, count - 1)
   const [cells, setCells] = useState(() => {
-    const saved = loadCells(activeIndex)
+    const saved = loadCells()
     return syncIntervals && count > 1 ? applyInterval(saved, saved[activeIndex].interval, 0, count) : saved
   })
   const { market, interval } = cells[activeIndex]

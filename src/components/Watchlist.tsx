@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import {
   cleanName,
   formatPrice,
@@ -26,6 +26,8 @@ interface Sort {
   dir: 1 | -1 // 1 = ascending
 }
 const DEFAULT_SORT: Sort = { key: 'value', dir: -1 }
+const MARKET_ROW_HEIGHT = 46
+const MARKET_ROW_BUFFER = 6
 
 type FavoriteSection = { id: string; name: string; codes: string[] }
 const DEFAULT_SECTION = 'default'
@@ -75,8 +77,27 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
   const favorites = useMemo(() => sections.flatMap(section => section.codes), [sections])
   const [sectionEditor, setSectionEditor] = useState<{ id?: string; name: string }>()
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
+  const listRef = useRef<HTMLDivElement>(null)
+  const [scrollTop, setScrollTop] = useState(0)
+  const [listHeight, setListHeight] = useState(0)
   const sheetRef = useRef<HTMLDialogElement>(null)
   const backdrop = useDialogBackdrop(onCloseSheet)
+  useLayoutEffect(() => {
+    const list = listRef.current
+    if (list) list.scrollTop = 0
+  }, [onCloseSheet, tab, query, sort])
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const measure = () => {
+      setListHeight(list.clientHeight)
+      setScrollTop(list.scrollTop)
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(list)
+    measure()
+    return () => observer.disconnect()
+  }, [onCloseSheet])
   useEffect(() => {
     const sheet = sheetRef.current
     if (!sheet || !onCloseSheet) return
@@ -181,6 +202,11 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
       return DEFAULT_SORT
     })
   const arrow = (key: SortKey) => (sort.key === key ? (sort.dir === -1 ? ' ▼' : ' ▲') : '')
+  const windowSize = Math.ceil(listHeight / MARKET_ROW_HEIGHT) + 2 * MARKET_ROW_BUFFER + 1
+  const rowStart = tab === 'fav' ? 0 : Math.max(0, Math.min(
+    Math.floor(scrollTop / MARKET_ROW_HEIGHT) - MARKET_ROW_BUFFER, rows.length - windowSize,
+  ))
+  const rowEnd = tab === 'fav' ? rows.length : Math.min(rows.length, rowStart + windowSize)
 
   const renderRows = (items: Market[], section?: FavoriteSection) => items.map((m, index) => (
     <Row
@@ -309,7 +335,8 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
           거래대금{arrow('value')}
         </button>
       </div>
-      <div className="list">
+      <div className="list" role="region" aria-label="종목 목록" tabIndex={0}
+        ref={listRef} onScroll={event => setScrollTop(event.currentTarget.scrollTop)}>
         {tab === 'fav' && signedIn ? favoriteGroups.map(({ section, items }) => (
           <section key={section.id} aria-label={section.name}>
             <header className={`favorite-section-heading${dropSection === section.id ? ' is-drop-target' : ''}`}
@@ -336,7 +363,11 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
             </header>
             {renderRows(items, section)}
           </section>
-        )) : renderRows(rows)}
+        )) : <>
+          {rowStart > 0 && <div aria-hidden="true" style={{ height: rowStart * MARKET_ROW_HEIGHT }} />}
+          {renderRows(rows.slice(rowStart, rowEnd))}
+          {rowEnd < rows.length && <div aria-hidden="true" style={{ height: (rows.length - rowEnd) * MARKET_ROW_HEIGHT }} />}
+        </>}
         {tab === 'us' && query.trim() ? (
           <UsSearch
             query={query}
