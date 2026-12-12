@@ -2391,7 +2391,6 @@ html:has(.app.chart-only) { overflow: hidden; }
 }
 
 .app .chart { background: var(--bg); }
-.brand-mark { filter: hue-rotate(180deg) saturate(.9); }
 .app :is(.symbol-price, .symbol-change, .stats b, .chart-legend, .row .num) {
   font-family: var(--chart-axis-font);
 }

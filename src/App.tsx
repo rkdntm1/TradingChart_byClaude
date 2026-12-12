@@ -407,14 +407,14 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   }
 
   useEffect(() => {
-    document.title = t ? `${formatPrice(t.trade_price, market)} ${pairLabel(market)} · V.C.` : 'V.C.'
+    document.title = t ? `${formatPrice(t.trade_price, market)} ${pairLabel(market)} · V.C.` : 'V.C. — View Chart'
   }, [t, market])
 
   return (
     <div className={`app${chartOnly ? ' chart-only' : ''}`}>
       <header className="topbar">
         <div className="brand">
-          <img className="brand-mark" src={`${import.meta.env.BASE_URL}chartview-mark.svg`} width="24" height="24" alt="" />
+          <img className="brand-mark" src={`${import.meta.env.BASE_URL}chartview-mark.svg?v=2`} width="24" height="24" alt="" />
           V.C.
         </div>
         <div className="symbol">
