@@ -462,7 +462,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
                 strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
                 <path d="M2 13.5h12M4 10.5V8m4 2.5V5m4 5.5V2.5" />
               </svg>
-              자산 시총
+              시총
             </button>
             <button type="button" className="tb-btn market-index-trigger" aria-haspopup="dialog"
               onClick={() => setMarketIndexesOpen(true)}>
@@ -470,7 +470,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
                 strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M2 2v11h12m-9-3 3-3 2 1 4-4" />
               </svg>
-              시장 지표
+              도미
             </button>
           </div>
         </div>

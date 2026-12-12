@@ -81,7 +81,7 @@ export default function AssetRankings({ onClose }: { onClose: () => void }) {
   }, [])
 
   const loading = featured === undefined || (snapshot === undefined && !failed)
-  return <AnalysisDialog title="자산 시총 순위" className="asset-rankings-dialog" closeText="×" onClose={onClose}>
+  return <AnalysisDialog title="시총" className="asset-rankings-dialog" closeText="×" onClose={onClose}>
     {loading ? <p role="status">자산 시총과 순위를 불러오는 중…</p> : <>
       <div className="asset-featured-grid" aria-label="비트코인·이더리움·금·은 시가총액">
         {FEATURED.map(card => {

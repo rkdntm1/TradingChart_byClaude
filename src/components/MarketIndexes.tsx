@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import AnalysisDialog from './AnalysisDialog'
 
 const INDEXES = [
+  { symbol: 'TOTAL', tab: 'TOTAL', name: '전체 암호화폐 시총' },
   { symbol: 'TOTAL2', tab: 'TOTAL2', name: '비트코인 제외 암호화폐 시총' },
   { symbol: 'TOTAL3', tab: 'TOTAL3', name: '비트코인·이더리움 제외 암호화폐 시총' },
   { symbol: 'BTC.D', tab: '비트 도미', name: '비트코인 시총 점유율' },
@@ -88,8 +89,8 @@ export default function MarketIndexes({ onClose }: { onClose: () => void }) {
     tabs.current[next]?.focus()
   }
 
-  return <AnalysisDialog title="시장 지표" className="market-index-dialog" closeText="×" onClose={onClose}>
-    <div className="market-index-tabs" role="tablist" aria-label="시장 지표 선택">
+  return <AnalysisDialog title="도미" className="market-index-dialog" closeText="×" onClose={onClose}>
+    <div className="market-index-tabs" role="tablist" aria-label="도미 차트 선택">
       {INDEXES.map(({ tab, symbol }, position) => <button key={symbol} type="button" role="tab"
         id={`${id}-${symbol}`} aria-controls={`${id}-chart`} aria-selected={position === selected}
         tabIndex={position === selected ? 0 : -1} ref={element => { tabs.current[position] = element }}
