@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   createChart,
@@ -188,7 +188,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
   const priceMenuRef = useRef<HTMLDivElement>(null)
   const lastChartTouch = useRef(-Infinity)
   const [priceMenu, setPriceMenu] = useState<{ x: number; y: number; point: Point; market: string; interval: Interval } | null>(null)
-  const [legendExpanded, setLegendExpanded] = useState(false)
+  const legendId = useId()
+  const [legendExpanded, setLegendExpanded] = useState<boolean>()
   const menuOpen = priceMenu?.market === market && priceMenu.interval === interval
 
   useEffect(() => {
@@ -619,6 +620,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
     const setChartInteractive = (on: boolean) => chart.applyOptions({ handleScroll: on, handleScale: on })
 
     const onPointerDown = (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest('.chart-latest')) return
       if (e.pointerType === 'touch') {
         lastChartTouch.current = performance.now()
         touchHold = e.isPrimary && toolRef.current === 'cursor' && local(e) &&
@@ -1359,19 +1361,6 @@ export default function Chart({ market, interval, indicators, preferences, signe
         onRedo={redo}
       />
       <div className={`chart-area ${tool !== 'cursor' ? 'drawing' : ''}`}>
-      {awayFromLatest && (
-        <button type="button" className="chart-latest"
-          aria-label="최신 봉으로 이동" data-tooltip="최신 봉으로 이동"
-          onClick={() => chartRef.current?.timeScale().scrollToRealTime()}>
-          최신 봉으로
-          <span className="chart-latest-icon" aria-hidden="true">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-              strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M2 8h8m-3-3 3 3-3 3m6-8v10" />
-            </svg>
-          </span>
-        </button>
-      )}
       {onToggleFullscreen && (
         <button type="button" className="chart-expand"
           aria-label={fullscreen ? '전체화면 닫기' : '차트 전체화면'}
@@ -1493,39 +1482,47 @@ export default function Chart({ market, interval, indicators, preferences, signe
           </button>
         </div>
       )}
-      <div className={`chart-legend ${legendExpanded ? 'is-expanded' : ''}`}>
-        {bar && (
-          <>
-            <span>시 <b className={up ? 'up' : 'down'}>{formatPrice(bar.open, market)}</b></span>
-            <span>고 <b className={up ? 'up' : 'down'}>{formatPrice(bar.high, market)}</b></span>
-            <span>저 <b className={up ? 'up' : 'down'}>{formatPrice(bar.low, market)}</b></span>
-            <span>종 <b className={up ? 'up' : 'down'}>{formatPrice(bar.close, market)}</b></span>
-            {change !== null && (
-              <b className={change >= 0 ? 'up' : 'down'}>
-                {change >= 0 ? '+' : ''}
-                {change.toFixed(2)}%
-              </b>
-            )}
-            <span>거래량 <b>{bar.volume.toLocaleString('ko-KR', { maximumFractionDigits: 3 })}</b></span>
-            {countdownSec !== null && (
-              <span className="countdown" title="현재 봉 마감까지 남은 시간">
-                ⏱ <b>{fmtCountdown(countdownSec)}</b>
-              </span>
-            )}
-          </>
-        )}
-        {groups
-          .filter((g) => g.pane === 0)
-          .map((g) => (
-            <div className="ind" key={g.id}>
-              {g.id === 'bb' && <span style={{ color: g.legend[0].color }}>{g.title}</span>}
-              {g.valuesAt(legendIndex).map((v) => (
-                <span key={v.label} style={{ color: v.color }}>
-                  {v.label} <b>{fmtValue(v.value, v.kind, refPrice)}</b>
+      <div className="chart-legend-panel" data-expanded={legendExpanded}>
+        <div id={legendId} className="chart-legend">
+          {bar && (
+            <>
+              <span>시 <b className={up ? 'up' : 'down'}>{formatPrice(bar.open, market)}</b></span>
+              <span>고 <b className={up ? 'up' : 'down'}>{formatPrice(bar.high, market)}</b></span>
+              <span>저 <b className={up ? 'up' : 'down'}>{formatPrice(bar.low, market)}</b></span>
+              <span>종 <b className={up ? 'up' : 'down'}>{formatPrice(bar.close, market)}</b></span>
+              {change !== null && (
+                <b className={change >= 0 ? 'up' : 'down'}>
+                  {change >= 0 ? '+' : ''}
+                  {change.toFixed(2)}%
+                </b>
+              )}
+              <span>거래량 <b>{bar.volume.toLocaleString('ko-KR', { maximumFractionDigits: 3 })}</b></span>
+              {countdownSec !== null && (
+                <span className="countdown" title="현재 봉 마감까지 남은 시간">
+                  ⏱ <b>{fmtCountdown(countdownSec)}</b>
                 </span>
-              ))}
-            </div>
-          ))}
+              )}
+            </>
+          )}
+          {groups
+            .filter((g) => g.pane === 0)
+            .map((g) => (
+              <div className="ind" key={g.id}>
+                {g.id === 'bb' && <span style={{ color: g.legend[0].color }}>{g.title}</span>}
+                {g.valuesAt(legendIndex).map((v) => (
+                  <span key={v.label} style={{ color: v.color }}>
+                    {v.label} <b>{fmtValue(v.value, v.kind, refPrice)}</b>
+                  </span>
+                ))}
+              </div>
+            ))}
+        </div>
+        <button type="button" className="ctrl-btn chart-legend-toggle" aria-controls={legendId}
+          aria-label={(legendExpanded ?? true) ? '차트 값 접기' : '차트 값 펼치기'}
+          aria-expanded={legendExpanded ?? true}
+          onClick={() => setLegendExpanded((shown) => !(shown ?? true))}>
+          {(legendExpanded ?? true) ? '−' : '+'}
+        </button>
       </div>
       {groups
         .filter((g) => g.pane > 0)
@@ -1569,8 +1566,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
         </>}
         {active && <button type="button" className="ctrl-btn mascot-toggle" aria-pressed={showMascot}
           data-tooltip="차트 위 치이카와 표시" onClick={onToggleMascot}>치이카와</button>}
-        <button type="button" className="ctrl-btn mobile-chart-tool" aria-pressed={legendExpanded}
-          onClick={() => setLegendExpanded((shown) => !shown)}>차트 값</button>
+        <button type="button" className="ctrl-btn mobile-chart-tool" aria-controls={legendId} aria-expanded={legendExpanded ?? false}
+          onClick={() => setLegendExpanded((shown) => !(shown ?? false))}>차트 값</button>
         {active && <button type="button" className="ctrl-btn" disabled={status !== 'ready' || capturing}
           data-tooltip="현재 차트를 PNG로 저장" onClick={async () => {
             const chart = chartRef.current
@@ -1628,6 +1625,18 @@ export default function Chart({ market, interval, indicators, preferences, signe
           performance.now() - lastChartTouch.current < 750
         if (touch || openPriceMenu(event.clientX, event.clientY)) event.preventDefault()
       }}>
+        {awayFromLatest && (
+          <button type="button" className="chart-latest" aria-label="최신 봉으로 이동"
+            onClick={() => chartRef.current?.timeScale().scrollToRealTime()}>
+            최신 봉으로
+            <span className="chart-latest-icon" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M2 8h8m-3-3 3 3-3 3m6-8v10" />
+              </svg>
+            </span>
+          </button>
+        )}
         {active && showMascot && status === 'ready' && <ChartMascot key={`${market}:${interval}:${kind}`} chartRef={chartRef} seriesRef={candleRef}
           candlesRef={candlesRef} interactive={tool === 'cursor'} />}
       </div>

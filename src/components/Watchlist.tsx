@@ -396,6 +396,18 @@ interface RowProps {
   }
 }
 
+function MarketIcon({ symbol, stock }: { symbol: string; stock: boolean }) {
+  const directory = stock ? 'companies' : 'cryptos'
+  const ticker = stock ? symbol : `${symbol}-USD`
+  const src = `https://assetmarketcap.com/static/icons/${directory}/${encodeURIComponent(ticker)}.png`
+
+  return <span className="watchlist-icon" aria-hidden="true">
+    {symbol.slice(0, 3)}
+    <img key={src} src={src} alt="" loading="lazy" decoding="async" draggable={false} referrerPolicy="no-referrer"
+      onError={(event) => { event.currentTarget.hidden = true }} />
+  </span>
+}
+
 const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, onToggleFav, onRemove, reorder, sectionMove }: RowProps) {
   const prev = useRef(ticker?.trade_price)
   const [flash, setFlash] = useState('')
@@ -426,25 +438,28 @@ const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, on
       >
         {favorite ? '★' : '☆'}
       </button>
-      <div className="name">
+      <div className="watchlist-symbol">
         {reorder && <span className="fav-grip" aria-hidden="true">⠿</span>}
-        <b>{market.korean_name}</b>
-        <small>
-          {pairLabel(market.market)}
-          {onRemove && (
-            <button
-              className="row-rm"
-              title="목록에서 빼기"
-              aria-label={`${market.base} 목록에서 빼기`}
-              onClick={(e) => {
-                e.stopPropagation()
-                onRemove(market.market)
-              }}
-            >
-              빼기
-            </button>
-          )}
-        </small>
+        <MarketIcon symbol={market.base} stock={market.market.startsWith('US-')} />
+        <div className="name">
+          <b>{market.korean_name}</b>
+          <small>
+            <span>{pairLabel(market.market)}</span>
+            {onRemove && (
+              <button
+                className="row-rm"
+                title="목록에서 빼기"
+                aria-label={`${market.base} 목록에서 빼기`}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onRemove(market.market)
+                }}
+              >
+                빼기
+              </button>
+            )}
+          </small>
+        </div>
       </div>
       <span className={`num ${cls} ${flash}`}>{ticker ? formatPrice(ticker.trade_price, market.market) : '-'}</span>
       <span className={`num ${cls}`}>
@@ -493,8 +508,9 @@ function UsSearch({ query, listed, onAdd }: { query: string; listed: Set<string>
       {full && <div className="empty">목록이 가득 찼습니다 (최대 {MAX_EXTRA_US}개). 추가한 종목을 빼고 다시 시도하세요.</div>}
       {others.map((a) => (
         <button key={a.symbol} className="us-result" onClick={() => setFull(!onAdd(a))} title={a.name}>
+          <MarketIcon symbol={a.symbol} stock />
           <b>{a.symbol}</b>
-          <span>{cleanName(a.name)}</span>
+          <span className="us-result-name">{cleanName(a.name)}</span>
           <em>+ 추가</em>
         </button>
       ))}
