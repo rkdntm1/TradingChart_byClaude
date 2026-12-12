@@ -2283,8 +2283,9 @@ html:has(.app.chart-only) { overflow: hidden; }
     align-items: center;
     gap: 4px;
     overflow-x: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none;
   }
+  .chart-analysis-tools::-webkit-scrollbar { display: none; }
   .chart-analysis-tools > .tb-btn { flex: none; }
   .mobile-chart-tool { display: inline-block; }
   .chart-legend-toggle,

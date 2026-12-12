@@ -94,7 +94,7 @@ export default function AssetRankings({ onClose }: { onClose: () => void }) {
               <span className="asset-featured-mark" aria-hidden="true">{card.mark}</span>
               <strong>{card.name}</strong><small>{card.ticker}</small>
               {snapshot && <span className="asset-featured-rank"
-                title={ranked ? 'ChartView 주식·코인·금·은 통합 시총 순위' : 'AssetMarketCap 상위 100위 집계 범위'}>
+                title={ranked ? 'V.C. 주식·코인·금·은 통합 시총 순위' : 'AssetMarketCap 상위 100위 집계 범위'}>
                 {ranked ? `시총 ${ranked.rank}위` : '상위 100위 밖'}
               </span>}
             </div>

@@ -22,7 +22,7 @@ export async function captureChart(chart: IChartApi, market: string, interval: I
   context.textBaseline = 'middle'
   context.fillStyle = colors.getPropertyValue('--text').trim() || '#e6e8eb'
   context.font = `600 ${14 * scale}px ${colors.fontFamily || 'system-ui'}`
-  context.fillText(`${market} · ${interval} · ChartView`, 10 * scale, heading / 2, canvas.width - 20 * scale)
+  context.fillText(`${market} · ${interval} · V.C.`, 10 * scale, heading / 2, canvas.width - 20 * scale)
   context.fillStyle = colors.getPropertyValue('--text-dim').trim() || '#8a8f98'
   context.font = `${11 * scale}px ${colors.fontFamily || 'system-ui'}`
   context.fillText('Charting by TradingView Lightweight Charts', 10 * scale,
@@ -32,7 +32,7 @@ export async function captureChart(chart: IChartApi, market: string, interval: I
     canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Cannot encode PNG')), 'image/png')
   })
   const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '-')
-  return { png, filename: `ChartView-${market}-${interval}-${stamp}Z.png` }
+  return { png, filename: `V.C.-${market}-${interval}-${stamp}Z.png` }
 }
 
 export function downloadChart({ png, filename }: Awaited<ReturnType<typeof captureChart>>) {

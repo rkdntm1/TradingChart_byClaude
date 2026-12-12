@@ -173,7 +173,7 @@ export default function App() {
       onTalkMention={mention => { if (userId) setTalk({ userId, mention }) }}
       onAccount={() => setMode(account.user ? 'account' : 'login')} onLocked={askLogin} />
     {dialogMode && !birthMode && <AccountDialog mode={dialogMode} onClose={close} onLogin={() => setMode('login')}
-      userLabel={userLabel ?? account.profile?.account_name ?? 'ChartView 회원'}
+      userLabel={userLabel ?? account.profile?.account_name ?? 'V.C. 회원'}
       talkProfile={talkProfile}
       onBirthDetails={account.profile ? () => setBirthMode('account') : undefined}
       onEditProfile={account.user ? openTalkProfile : undefined}
@@ -407,7 +407,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   }
 
   useEffect(() => {
-    document.title = t ? `${formatPrice(t.trade_price, market)} ${pairLabel(market)} · ChartView` : 'ChartView'
+    document.title = t ? `${formatPrice(t.trade_price, market)} ${pairLabel(market)} · V.C.` : 'V.C.'
   }, [t, market])
 
   return (
@@ -415,7 +415,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
       <header className="topbar">
         <div className="brand">
           <img className="brand-mark" src={`${import.meta.env.BASE_URL}chartview-mark.svg`} width="24" height="24" alt="" />
-          ChartView
+          V.C.
         </div>
         <div className="symbol">
           {narrow ? (
