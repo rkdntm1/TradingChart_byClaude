@@ -80,6 +80,34 @@ const NEXT_HALVING_WINDOW = [
 const NEXT_HALVING_LABEL = '2028년 3~4월 예상'
 export type ChartKind = 'candles' | 'line' | 'heikin'
 
+function readChartAppearance(element: HTMLElement) {
+  const css = getComputedStyle(element)
+  return {
+    colors: { up: css.getPropertyValue('--up').trim() || UP, down: css.getPropertyValue('--down').trim() || DOWN },
+    layout: {
+      textColor: css.getPropertyValue('--text-dim').trim() || '#8a8f98',
+      fontFamily: css.getPropertyValue('--chart-axis-font').trim() || 'inherit',
+    },
+    grid: {
+      vertLines: { color: css.getPropertyValue('--chart-grid-vertical').trim() || 'rgba(128,128,128,0.08)' },
+      horzLines: { color: css.getPropertyValue('--chart-grid-horizontal').trim() || 'rgba(128,128,128,0.08)' },
+    },
+  }
+}
+
+const candlePaletteOptions = ({ up, down }: { up: string; down: string }, lineMode: boolean) => ({
+  upColor: lineMode ? 'transparent' : up,
+  downColor: lineMode ? 'transparent' : down,
+  borderUpColor: up,
+  borderDownColor: down,
+  wickUpColor: up,
+  wickDownColor: down,
+})
+
+const volumeBar = (bar: Candle, { up, down }: { up: string; down: string }) => ({
+  time: toTime(bar.time), value: bar.volume, color: `${bar.close >= bar.open ? up : down}66`,
+})
+
 function heikinAshi(bar: Candle, previous?: Candle): Candle {
   const close = (bar.open + bar.high + bar.low + bar.close) / 4
   const open = previous ? (previous.open + previous.close) / 2 : (bar.open + bar.close) / 2
@@ -120,6 +148,8 @@ interface Props {
   active?: boolean
   sync?: EventTarget
   kind: ChartKind
+  newspaper: boolean
+  mobileOptions?: React.ReactNode
   /** Called when the user places an alert with the chart's alert tool. */
   onAlertAt: (price: number) => void
   canAlertAt: boolean
@@ -171,7 +201,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, rsiDivergence, onToggleRsiDivergence, showSwings, showVolumeSpikes, onToggleVolumeSpikes, showHalvings, onToggleHalvings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onRemoveAlert, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind }: Props) {
+export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, rsiDivergence, onToggleRsiDivergence, showSwings, showVolumeSpikes, onToggleVolumeSpikes, showHalvings, onToggleHalvings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onRemoveAlert, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind, newspaper, mobileOptions }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const alertsRef = useRef(alertPrices)
@@ -484,36 +514,21 @@ export default function Chart({ market, interval, indicators, preferences, signe
   // Create the chart once.
   useEffect(() => {
     const el = containerRef.current!
-    const theme = getComputedStyle(el)
-    candleColors.current = {
-      up: theme.getPropertyValue('--up').trim() || UP,
-      down: theme.getPropertyValue('--down').trim() || DOWN,
-    }
-    const { up: riseColor, down: fallColor } = candleColors.current
+    const { colors, layout, grid } = readChartAppearance(el)
+    candleColors.current = colors
     const chart = createChart(el, {
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
-        textColor: theme.getPropertyValue('--text-dim').trim() || '#8a8f98',
-        fontFamily: theme.getPropertyValue('--chart-axis-font').trim() || 'inherit',
+        ...layout,
       },
-      grid: {
-        vertLines: { color: theme.getPropertyValue('--chart-grid-vertical').trim() || 'rgba(128,128,128,0.08)' },
-        horzLines: { color: theme.getPropertyValue('--chart-grid-horizontal').trim() || 'rgba(128,128,128,0.08)' },
-      },
+      grid,
       crosshair: { mode: CrosshairMode.Normal },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 6 },
       localization: { locale: 'ko-KR', priceFormatter: (p: number) => formatPrice(p, marketRef.current) },
     })
-    const candles = chart.addSeries(CandlestickSeries, {
-      upColor: riseColor,
-      downColor: fallColor,
-      borderUpColor: riseColor,
-      borderDownColor: fallColor,
-      wickUpColor: riseColor,
-      wickDownColor: fallColor,
-    })
+    const candles = chart.addSeries(CandlestickSeries, candlePaletteOptions(colors, false))
     candles.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.22 } })
     lineRef.current = chart.addSeries(LineSeries, { color: '#4f8cff', lineWidth: 2 })
     const volume = chart.addSeries(HistogramSeries, {
@@ -863,7 +878,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
         renderer: () => ({
           draw: target => target.useMediaCoordinateSpace(({ context, mediaSize }) => {
             context.save()
-            context.strokeStyle = '#fff'
+            context.strokeStyle = newspaper ? '#665d51' : '#fff'
             context.lineWidth = 1
             context.beginPath()
             for (const time of times) {
@@ -885,7 +900,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
               })
               const [start, end] = coordinates
               if (start !== null && end !== null && end > 0 && start < mediaSize.width && end > start) {
-                context.fillStyle = 'rgba(255, 255, 255, .08)'
+                context.fillStyle = newspaper ? 'rgba(102, 93, 81, .10)' : 'rgba(255, 255, 255, .08)'
                 context.fillRect(start, 0, end - start, mediaSize.height)
                 context.setLineDash([5, 4])
                 context.beginPath()
@@ -896,7 +911,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
                 }
                 context.stroke()
                 context.font = '12px system-ui, sans-serif'
-                context.fillStyle = '#fff'
+                context.fillStyle = newspaper ? '#423831' : '#fff'
                 const labelWidth = context.measureText(NEXT_HALVING_LABEL).width
                 context.fillText(NEXT_HALVING_LABEL, Math.max(4, Math.min(start + 5, mediaSize.width - labelWidth - 4)), 42)
               }
@@ -908,7 +923,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
     }
     series.attachPrimitive(primitive)
     return () => { if (chartRef.current === chart) series.detachPrimitive(primitive) }
-  }, [interval, isBitcoin, market, showHalvings, showHalvingWindow])
+  }, [interval, isBitcoin, market, newspaper, showHalvings, showHalvingWindow])
 
   const jumpToHalvingWindow = () => {
     const end = primRef.current?.timeToLogical(NEXT_HALVING_WINDOW[1])
@@ -975,6 +990,17 @@ export default function Chart({ market, interval, indicators, preferences, signe
       sync.removeEventListener('range', receiveRange)
     }
   }, [active, interval, sync])
+
+  // Retheme the mounted chart in place so the current range and drawings survive.
+  useEffect(() => {
+    const element = containerRef.current
+    if (!element) return
+    const { colors, layout, grid } = readChartAppearance(element)
+    candleColors.current = colors
+    chartRef.current?.applyOptions({ layout, grid })
+    candleRef.current?.applyOptions(candlePaletteOptions(colors, kind === 'line'))
+    volumeRef.current?.setData(candlesRef.current.map(bar => volumeBar(bar, colors)))
+  }, [newspaper, kind])
 
   // Price scale: normal / logarithmic / percentage.
   useEffect(() => {
@@ -1113,17 +1139,11 @@ export default function Chart({ market, interval, indicators, preferences, signe
     let reachedStart = false
     let displayed: Candle[] = []
     const lineMode = kind === 'line'
-    const { up: riseColor, down: fallColor } = candleColors.current
     candleSeries.applyOptions({
-      upColor: lineMode ? 'transparent' : riseColor, downColor: lineMode ? 'transparent' : fallColor,
       borderVisible: !lineMode, wickVisible: !lineMode, priceLineVisible: !lineMode, lastValueVisible: !lineMode,
     })
 
-    const volBar = (c: Candle) => ({
-      time: toTime(c.time),
-      value: c.volume,
-      color: c.close >= c.open ? riseColor + '66' : fallColor + '66',
-    })
+    const volBar = (c: Candle) => volumeBar(c, candleColors.current)
     const volumeMarkers = volumeMarkersRef.current!
     const spikeAt = (bars: Candle[], index: number) => {
       if (index < 20) return false
@@ -1570,6 +1590,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
           aria-label="차트 옵션 더보기" aria-expanded={optionsOpen} aria-controls={optionsId}
           onClick={() => setOptionsOpen((shown) => !shown)}>더보기</button>
         <div id={optionsId} className="chart-options" role="group" aria-label="차트 옵션">
+          {mobileOptions}
           {active && <>
             {isBitcoin && <button type="button" className={`ctrl-btn ${showHalvings ? 'on' : ''}`} aria-pressed={showHalvings}
               onClick={onToggleHalvings}>반감기</button>}

@@ -73,7 +73,7 @@ export function useAlerts(
   const removeAlert = useCallback((id: string) => setAlerts((prev) => prev.filter((a) => a.id !== id)), [])
   const acknowledgeHistory = useCallback((ids: string[]) => {
     const seen = new Set(ids)
-    setAlerts(prev => prev.filter(alert => !alert.triggeredAt || !seen.has(alert.id)))
+    setAlerts(prev => prev.map(alert => alert.triggeredAt && seen.has(alert.id) && !alert.read ? { ...alert, read: true } : alert))
   }, [])
   const dismissToast = useCallback((id: string) => setToasts((prev) => prev.filter((t) => t.id !== id)), [])
 

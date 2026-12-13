@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { notificationPermission, requestNotificationPermission, type PriceAlert } from '../lib/alerts'
+import { MAX_RECENT_PRICE_ALERTS, notificationPermission, requestNotificationPermission, type PriceAlert } from '../lib/alerts'
 import { formatPrice, priceUnit, type Ticker } from '../lib/market'
 import type { TalkMention } from '../lib/talk'
 
@@ -23,6 +23,20 @@ export default function AlertPanel(p: Props) {
   const [permission, setPermission] = useState(notificationPermission)
   const ref = useRef<HTMLDivElement>(null)
   const { onClose } = p
+  const unread = p.history.filter(alert => !alert.read)
+  const recent = p.history.filter(alert => alert.read).slice(0, MAX_RECENT_PRICE_ALERTS)
+
+  const renderHistory = (items: PriceAlert[]) => <ul className="ap-list ap-history">
+    {items.map(a => <li key={a.id}>
+      <button type="button" className="ap-history-link" onClick={() => { p.onOpenMarket(a.market); p.onClose() }}>
+        <span className={a.direction === 'above' ? 'up' : 'down'} aria-hidden="true">{a.direction === 'above' ? '▲' : '▼'}</span>
+        <span className="ap-item">
+          <b>{p.nameOf(a.market)}</b> {formatPrice(a.price, a.market)}
+          <small>{timeText(a.triggeredAt!)} · {formatPrice(a.triggeredPrice!, a.market)}{priceUnit(a.market)} 도달</small>
+        </span>
+      </button>
+    </li>)}
+  </ul>
 
   // Outside click and Escape both acknowledge the visible alerts.
   useEffect(() => {
@@ -49,7 +63,7 @@ export default function AlertPanel(p: Props) {
       </div>
 
       {p.mentionsUnavailable && <section><p className="ap-empty" role="status">Talk 알림을 불러오지 못했습니다.</p></section>}
-      {!p.mentionsUnavailable && !p.active.length && !p.history.length && !p.mentions.length && (
+      {!p.mentionsUnavailable && !p.active.length && !unread.length && !p.mentions.length && (
         <section><p className="ap-empty">알림이 없습니다.</p></section>
       )}
       {p.mentions.length > 0 && (
@@ -100,28 +114,28 @@ export default function AlertPanel(p: Props) {
             )
           })}
         </ul>
+        <p className="ap-monitor-status">
+          이 페이지에서 시세를 받는 동안 감시합니다.
+          {permission === 'granted' && ' 브라우저 알림 켜짐'}
+          {permission === 'denied' && ' 브라우저 알림 차단됨'}
+          {permission === 'unsupported' && ' 현재 브라우저에서는 화면 알림만 표시됩니다.'}
+        </p>
         {permission === 'default' && <button type="button" className="tb-btn"
           onClick={async () => setPermission(await requestNotificationPermission())}>브라우저 알림 켜기</button>}
       </section>}
 
-      {p.history.length > 0 && (
+      {unread.length > 0 && (
         <section>
-          <h4>발동한 가격 알림</h4>
-          <ul className="ap-list ap-history">
-            {p.history.map((a) => (
-              <li key={a.id} onClick={() => { p.onOpenMarket(a.market); p.onClose() }}>
-                <span className={a.direction === 'above' ? 'up' : 'down'}>{a.direction === 'above' ? '▲' : '▼'}</span>
-                <div className="ap-item">
-                  <b>{p.nameOf(a.market)}</b> {formatPrice(a.price, a.market)}
-                  <small>
-                    {timeText(a.triggeredAt!)} · {formatPrice(a.triggeredPrice!, a.market)}{priceUnit(a.market)} 도달
-                  </small>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <h4>새 가격 알림</h4>
+          {renderHistory(unread)}
         </section>
       )}
+      {recent.length > 0 && <section>
+        <details className="ap-recent-history">
+          <summary>최근 가격 알림 기록 <span className="ap-count">{recent.length}</span></summary>
+          {renderHistory(recent)}
+        </details>
+      </section>}
     </div>
   )
 }

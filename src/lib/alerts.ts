@@ -12,10 +12,11 @@ export interface PriceAlert {
   createdAt: number // ms
   triggeredAt?: number // ms, set once fired
   triggeredPrice?: number
+  read?: boolean
 }
 
 const KEY = 'chartview:alerts'
-const MAX_HISTORY = 30
+export const MAX_RECENT_PRICE_ALERTS = 30
 
 export function loadAlerts(): PriceAlert[] {
   try {
@@ -33,7 +34,7 @@ export function saveAlerts(alerts: PriceAlert[]) {
     const history = alerts
       .filter((a) => a.triggeredAt)
       .sort((a, b) => b.triggeredAt! - a.triggeredAt!)
-      .slice(0, MAX_HISTORY)
+      .slice(0, MAX_RECENT_PRICE_ALERTS)
     localStorage.setItem(KEY, JSON.stringify([...active, ...history]))
   } catch {
     /* storage unavailable */

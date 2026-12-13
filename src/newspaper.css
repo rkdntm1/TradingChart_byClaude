@@ -1,0 +1,129 @@
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-height: 36px;
+  white-space: nowrap;
+}
+.theme-toggle svg { flex: none; }
+.theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.newspaper-watchlist-heading { display: none; }
+
+@media (max-width: 600px) {
+  .theme-toggle { min-width: 36px; padding-inline: 6px; gap: 4px; font-size: 11px; }
+}
+
+:root[data-newspaper] {
+  --bg: #fbf8f1;
+  --panel: #f7f3e9;
+  --panel-2: #f1ebdf;
+  --border: #c8c0b1;
+  --text: #211f1b;
+  --text-dim: #675f52;
+  --accent: #762a27;
+  --up: #23614e;
+  --down: #a03b33;
+  --hover: #762a2710;
+  --active: #762a271a;
+  --chart-axis-font: 'Segoe UI', system-ui, sans-serif;
+  --chart-grid-horizontal: #e2dbcf;
+  --newspaper-serif: Georgia, Batang, 'AppleMyungjo', serif;
+  color-scheme: light;
+}
+
+[data-newspaper] .app > .topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'brand actions' 'market market' 'symbol symbol';
+  gap: 0 14px;
+  border-block-start: 3px solid var(--text);
+  border-block-end: 1px solid var(--border);
+  padding: 0 clamp(12px, 2.25vw, 32px);
+}
+[data-newspaper] .topbar > .brand {
+  grid-area: brand;
+  padding-block: 7px;
+  font: 700 clamp(40px, 5vw, 76px) / .95 var(--newspaper-serif);
+  letter-spacing: -.07em;
+}
+[data-newspaper] .brand-mark { display: none; }
+[data-newspaper] .topbar > .top-right { grid-area: actions; margin: 0; min-width: 0; }
+[data-newspaper] .topbar > .topbar-market {
+  grid-area: market;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: 100%;
+  border-block-start: 4px double var(--text);
+  border-block-end: 1px solid var(--border);
+  padding-block: 4px;
+}
+[data-newspaper] .market-social-actions > button {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 2px;
+  color: var(--accent);
+  box-shadow: none;
+}
+[data-newspaper] .market-social-actions > button:hover { background: var(--hover); }
+[data-newspaper] .market-badges { background: transparent; border-radius: 2px; }
+[data-newspaper] .app .topbar > .symbol {
+  grid-area: symbol;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding-block: 7px 10px;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  column-gap: 12px;
+}
+[data-newspaper] .topbar .symbol-name {
+  font: 700 clamp(22px, 3.2vw, 45px) / 1.12 var(--newspaper-serif);
+  letter-spacing: -.045em;
+}
+[data-newspaper] .topbar .symbol-price {
+  color: var(--text);
+  font: 700 clamp(22px, 3.4vw, 46px) / 1.08 var(--newspaper-serif);
+  letter-spacing: -.055em;
+}
+[data-newspaper] .topbar .symbol :is(.symbol-price, .symbol-change) { text-align: right; }
+[data-newspaper] .app .topbar .symbol > .mkt-status { grid-area: 3 / 1 / 4 / -1; justify-self: start; max-width: 100%; }
+[data-newspaper] .app :is(.toolbar .tb-btn, .toolbar select, .chart-ctrls button, .tabs > button, .bell, .account-trigger, .theme-toggle, .symbol-picker) {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  box-shadow: none;
+}
+[data-newspaper] .app :is(.toolbar .tb-btn, .chart-ctrls button, .tabs > button, .theme-toggle):is(.on, [aria-pressed="true"]) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+[data-newspaper] .app :is(.toolbar .tb-btn, .tabs > button, .theme-toggle):hover { border-color: var(--accent); }
+[data-newspaper] .app .chart { background: var(--bg); }
+[data-newspaper] .side .newspaper-watchlist-heading {
+  display: block;
+  margin: 0;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  font: 700 22px / 1 var(--newspaper-serif);
+}
+[data-newspaper] .notice-dialog .notice-action { color: var(--bg); }
+[data-newspaper] .notice-dialog .notice-action:hover { background: #662422; }
+[data-newspaper] .bitcoin-fortune-dialog { background: var(--panel); }
+[data-newspaper] .asset-ranking-table tr[data-featured="bitcoin"] { --asset-highlight: #81430e; }
+[data-newspaper] .asset-ranking-table tr[data-featured="ethereum"] { --asset-highlight: #5b449e; }
+[data-newspaper] .asset-ranking-table tr[data-featured="gold"] { --asset-highlight: #735415; }
+[data-newspaper] .asset-ranking-table tr[data-featured="silver"] { --asset-highlight: #4e5b6d; }
+[data-newspaper] .asset-featured-card[data-featured="bitcoin"] { --coin-bg: #f5e5d3; --coin-text: #81430e; --coin-border: #c89468; }
+[data-newspaper] .asset-featured-card[data-featured="ethereum"] { --coin-bg: #ece5f5; --coin-text: #5b449e; --coin-border: #b3a0d2; }
+[data-newspaper] .asset-featured-card[data-featured="gold"] { --coin-bg: #f4e8c8; --coin-text: #735415; --coin-border: #bda363; }
+[data-newspaper] .asset-featured-card[data-featured="silver"] { --coin-bg: #e7eaf0; --coin-text: #4e5b6d; --coin-border: #a5afc0; }
+
+@media (max-width: 900px) {
+  [data-newspaper] .topbar > .topbar-market { flex-direction: row; }
+  [data-newspaper] .app .symbol-picker { padding-inline: 4px 15px; border-color: transparent; }
+  [data-newspaper] .app .topbar .symbol-picker { width: auto; max-width: 100%; justify-items: start; text-align: left; }
+  [data-newspaper] .app .topbar .symbol-title { max-width: 100%; }
+  [data-newspaper] .app .topbar .symbol-code { justify-self: start; }
+}

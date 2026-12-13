@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import {
   cleanName,
   formatPrice,
@@ -10,16 +10,18 @@ import {
   searchUsAssets,
   SOURCES,
   sourceOf,
+  usStocksEnabled,
   type Market,
   type SourceId,
   type Ticker,
-  type UsAsset,
 } from '../lib/market'
 import { useDialogBackdrop } from '../hooks/useDialogBackdrop'
 import { favoriteKey, type Preferences } from '../lib/accountPreferences'
 import MarketIcon from './MarketIcon'
 
 type Tab = SourceId | 'fav'
+type SearchScope = Tab | 'all'
+const SOURCE_NAMES: Record<SourceId, string> = { bithumb: '빗썸', binance: '바이낸스', us: '미국주식' }
 type SortKey = 'value' | 'change' | 'price'
 interface Sort {
   key: SortKey
@@ -71,7 +73,32 @@ interface Props {
 
 export default function Watchlist({ preferences, signedIn, onFavoriteLocked, markets, tickers, selected, onSelect, onAddUs, onRemoveUs, onCloseSheet }: Props) {
   const [query, setQuery] = useState('')
+  const [searchFocused, setSearchFocused] = useState(false)
   const [tab, setTab] = useState<Tab>(() => sourceOf(selected).id)
+  const [searchScope, setSearchScope] = useState<SearchScope>('all')
+  const [highlighted, setHighlighted] = useState<string>()
+  const [recent, setRecent] = useState<string[]>([])
+  const [stockSearch, setStockSearch] = useState<{ term: string; markets: Market[]; failed?: boolean }>()
+  const [stockLimitReached, setStockLimitReached] = useState(false)
+  const term = query.trim().toLowerCase()
+  const scope = term ? searchScope : tab
+  const searchStocks = usStocksEnabled && Boolean(term) && (scope === 'all' || scope === 'us')
+  const stockResult = searchStocks && stockSearch?.term === term ? stockSearch : undefined
+  useEffect(() => {
+    if (!searchStocks) return
+    let cancelled = false
+    const timer = setTimeout(() => {
+      searchUsAssets(term).then(results => {
+        if (cancelled) return
+        setStockSearch({ term, markets: results.map(({ symbol, name }) => ({
+          market: `US-${symbol}`, source: 'us', base: symbol, quote: 'USD', korean_name: cleanName(name), english_name: name,
+        })) })
+      }).catch(() => {
+        if (!cancelled) setStockSearch({ term, markets: [], failed: true })
+      })
+    }, 200)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [searchStocks, term])
   const [initialSections] = useState(() => loadSections(preferences))
   const [sections, setSections] = useState(initialSections)
   const favorites = useMemo(() => sections.flatMap(section => section.codes), [sections])
@@ -85,7 +112,7 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
   useLayoutEffect(() => {
     const list = listRef.current
     if (list) list.scrollTop = 0
-  }, [onCloseSheet, tab, query, sort])
+  }, [onCloseSheet, scope, term, sort])
   useEffect(() => {
     const list = listRef.current
     if (!list) return
@@ -107,7 +134,7 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
   const [dragged, setDragged] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<{ code: string; after: boolean } | null>(null)
   const [dropSection, setDropSection] = useState<string>()
-  const manualOrder = tab === 'fav' && sort.key === 'value' && sort.dir === -1
+  const manualOrder = scope === 'fav' && sort.key === 'value' && sort.dir === -1
 
   const clearDrag = () => {
     setDragged(null)
@@ -164,14 +191,15 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
   tickersRef.current = tickers
   const tickerCount = Object.keys(tickers).length
   const changeCount = sort.key === 'change' ? Object.values(tickers).filter((ticker) => ticker.signed_change_rate != null).length : 0
+  const knownMarkets = useMemo(() => new Map(markets.map(m => [m.market, m])), [markets])
   const rows = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = term
     const t = tickersRef.current
     const matches = (m: Market) =>
       !q ||
       m.korean_name.toLowerCase().includes(q) ||
       m.english_name.toLowerCase().includes(q) ||
-      m.market.toLowerCase().includes(q)
+      m.market.toLowerCase().includes(q) || pairLabel(m.market).toLowerCase().includes(q)
     const metric = (m: Market) => {
       const tk = t[m.market]
       if (!tk) return null
@@ -184,15 +212,22 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
       if (vb === null) return -1
       return (va - vb) * sort.dir
     }
-    if (tab === 'fav') {
+    if (scope === 'fav') {
       // Favorites mix KRW, USDT and USD, so by default keep the order they were added in.
-      const byCode = new Map(markets.map((m) => [m.market, m]))
-      const favs = favorites.map((c) => byCode.get(c)).filter((m): m is Market => !!m && matches(m))
+      const favs = favorites.map((c) => knownMarkets.get(c)).filter((m): m is Market => !!m && matches(m))
       return sort.key === 'value' && sort.dir === -1 ? favs : favs.sort(bySort)
     }
-    return markets.filter((m) => m.source === tab && matches(m)).sort(bySort)
+    const listed = markets.filter((m) => (scope === 'all' || m.source === scope) && matches(m))
+    if (!q) return listed.sort(bySort)
+    const rank = (m: Market) => {
+      if ([m.base, m.market, pairLabel(m.market), m.korean_name, m.english_name].some(value => value.toLowerCase() === q)) return 0
+      return m.base.toLowerCase().startsWith(q) ? 1 : 2
+    }
+    const additional = stockResult?.markets.filter(m => !knownMarkets.has(m.market)) ?? []
+    return [...listed, ...additional].sort((a, b) => rank(a) - rank(b)
+      || (scope === 'all' ? a.base.localeCompare(b.base) : bySort(a, b)))
     // tickerCount: re-sort once each source's first tickers arrive
-  }, [markets, tab, favorites, query, sort, tickerCount > 0, Math.floor(tickerCount / 100), changeCount])
+  }, [markets, knownMarkets, scope, favorites, term, sort, stockResult, tickerCount > 0, Math.floor(tickerCount / 100), changeCount])
 
   // Click a column to sort by it (descending first); click again to flip; a third time resets.
   const onSort = (key: SortKey) =>
@@ -203,10 +238,22 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
     })
   const arrow = (key: SortKey) => (sort.key === key ? (sort.dir === -1 ? ' ▼' : ' ▲') : '')
   const windowSize = Math.ceil(listHeight / MARKET_ROW_HEIGHT) + 2 * MARKET_ROW_BUFFER + 1
-  const rowStart = tab === 'fav' ? 0 : Math.max(0, Math.min(
+  const rowStart = scope === 'fav' ? 0 : Math.max(0, Math.min(
     Math.floor(scrollTop / MARKET_ROW_HEIGHT) - MARKET_ROW_BUFFER, rows.length - windowSize,
   ))
-  const rowEnd = tab === 'fav' ? rows.length : Math.min(rows.length, rowStart + windowSize)
+  const rowEnd = scope === 'fav' ? rows.length : Math.min(rows.length, rowStart + windowSize)
+
+  const openMarket = useCallback((market: Market) => {
+    const code = knownMarkets.has(market.market) ? market.market : onAddUs(market.base, market.english_name)
+    if (!code) { setStockLimitReached(true); return }
+    setQuery('')
+    setHighlighted(undefined)
+    setStockLimitReached(false)
+    if (code !== selected) {
+      setRecent(current => [selected, ...current.filter(item => item !== selected && item !== code)].slice(0, 5))
+    }
+    onSelect(code)
+  }, [knownMarkets, onAddUs, onSelect, selected])
 
   const renderRows = (items: Market[], section?: FavoriteSection) => items.map((m, index) => (
     <Row
@@ -214,9 +261,11 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
       market={m}
       ticker={tickers[m.market]}
       selected={m.market === selected}
+      highlighted={m.market === highlighted}
+      showSource={scope === 'all'}
       favorite={favorites.includes(m.market)}
-      onSelect={onSelect}
-      onToggleFav={toggleFav}
+      onSelect={openMarket}
+      onToggleFav={knownMarkets.has(m.market) ? toggleFav : undefined}
       onRemove={isUserAddedUs(m.market) ? onRemoveUs : undefined}
       sectionMove={section && sections.length > 1 ? (
         <select aria-label={`${m.korean_name} ${pairLabel(m.market)} 섹션 이동`} value={section.id}
@@ -256,10 +305,12 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
       } : undefined}
     />
   ))
-  const favoriteGroups = tab === 'fav' ? sections.map(section => ({
+  const favoriteGroups = scope === 'fav' ? sections.map(section => ({
     section, items: rows.filter(row => section.codes.includes(row.market)),
   })) : []
-  const firstRow = tab === 'fav' ? favoriteGroups.find(group => group.items.length)?.items[0] : rows[0]
+  const keyboardRows = scope === 'fav' ? favoriteGroups.flatMap(group => group.items) : rows
+  const currentResult = keyboardRows.find(row => row.market === highlighted)
+  const recentMarkets = recent.filter(code => code !== selected).flatMap(code => knownMarkets.get(code) ?? [])
   const sectionForm = (label: string) => sectionEditor && (
     <form className="favorite-section-tools" onSubmit={event => {
       event.preventDefault()
@@ -286,6 +337,7 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
 
   const content = (
     <aside className="side">
+      {!onCloseSheet && <h2 className="newspaper-watchlist-heading">종목 목록</h2>}
       {onCloseSheet && <div className="ap-head">
         <b>종목 선택</b>
         <button type="button" className="ap-x" onClick={onCloseSheet} aria-label="종목 목록 닫기">✕</button>
@@ -293,37 +345,85 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
       <div className="side-head">
         <input
           className="search"
+          aria-label="종목명 또는 심볼 검색"
           placeholder="종목명 또는 심볼 검색"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
+          onChange={(e) => {
+            if (!term) setSearchScope('all')
+            setQuery(e.target.value)
+            setHighlighted(undefined)
+            setStockLimitReached(false)
+          }}
           onKeyDown={(event) => {
-            if (event.key !== 'Enter' || event.nativeEvent.isComposing || !firstRow) return
+            if (!term || event.nativeEvent.isComposing || !keyboardRows.length) return
+            if (!['Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) return
             event.preventDefault()
-            onSelect(firstRow.market)
-            setQuery('')
+            if (event.key === 'Enter') {
+              if (currentResult || !searchStocks || stockResult || keyboardRows[0].base.toLowerCase() === term) {
+                openMarket(currentResult ?? keyboardRows[0])
+              }
+              return
+            }
+            const index = currentResult ? keyboardRows.indexOf(currentResult) : (event.key === 'ArrowDown' ? -1 : keyboardRows.length)
+            const nextIndex = Math.max(0, Math.min(keyboardRows.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))
+            const next = keyboardRows[nextIndex]
+            setHighlighted(next.market)
+            const list = listRef.current
+            if (!list) return
+            if (scope === 'fav') {
+              list.querySelector(`[data-market="${CSS.escape(next.market)}"]`)?.scrollIntoView({ block: 'nearest' })
+            } else {
+              const start = nextIndex * MARKET_ROW_HEIGHT
+              if (start < list.scrollTop) list.scrollTop = start
+              else if (start + MARKET_ROW_HEIGHT > list.scrollTop + list.clientHeight) {
+                list.scrollTop = start + MARKET_ROW_HEIGHT - list.clientHeight
+              }
+              setScrollTop(list.scrollTop)
+            }
           }}
         />
+        <span className="watchlist-announcement" role="status">
+          {searchFocused && currentResult ? `${currentResult.korean_name}, ${pairLabel(currentResult.market)}, ${SOURCE_NAMES[currentResult.source]}` : ''}
+        </span>
         <div className="tabs">
+          {term && <button type="button" className={`tb-btn ${scope === 'all' ? 'on' : ''}`} aria-pressed={scope === 'all'}
+            onClick={() => { setSearchScope('all'); setHighlighted(undefined) }}>전체 시장</button>}
           {SOURCES.map((s) => (
-            <button key={s.id} className={`tb-btn ${tab === s.id ? 'on' : ''}`} onClick={() => setTab(s.id)}>
+            <button key={s.id} className={`tb-btn ${scope === s.id ? 'on' : ''}`} aria-pressed={scope === s.id}
+              onClick={() => { if (term) setSearchScope(s.id); else setTab(s.id); setHighlighted(undefined) }}>
               {s.label}
             </button>
           ))}
-          <button className={`tb-btn ${tab === 'fav' ? 'on' : ''}`} onClick={() => setTab('fav')}>
+          <button className={`tb-btn ${scope === 'fav' ? 'on' : ''}`} aria-pressed={scope === 'fav'}
+            onClick={() => { if (term) setSearchScope('fav'); else setTab('fav'); setHighlighted(undefined) }}>
             관심 {favorites.length}
           </button>
         </div>
+        {!term && recentMarkets.length > 0 && <div className="watchlist-recent" aria-label="최근 본 종목">
+          <span>최근 본 종목</span>
+          {recentMarkets.map(m => <button type="button" className="tb-btn" key={m.market}
+            onClick={() => openMarket(m)}>{pairLabel(m.market)}</button>)}
+        </div>}
+        {searchStocks && (!stockResult || stockResult.failed) && <small className="watchlist-search-status" role="status">
+          {stockResult?.failed ? '미국 전체 종목을 불러오지 못했습니다.' : '미국 전체 종목 검색 중…'}
+        </small>}
+        {stockLimitReached && <small className="watchlist-search-status" role="alert">
+          미국주식 목록이 가득 찼습니다 (최대 {MAX_EXTRA_US}개). 추가한 종목을 빼고 다시 시도하세요.
+        </small>}
       </div>
-      {tab === 'fav' && !manualOrder && (
+      {scope === 'fav' && !manualOrder && (
         <button className="tb-btn" onClick={() => setSort(DEFAULT_SORT)}>저장한 순서로 보기</button>
       )}
-      {tab === 'fav' && signedIn && <div className="favorite-section-tools">
+      {scope === 'fav' && signedIn && <div className="favorite-section-tools">
         <button type="button" className="tb-btn" onClick={() => setSectionEditor({ name: '' })}>+ 섹션 추가</button>
       </div>}
-      {tab === 'fav' && signedIn && sectionEditor && !sectionEditor.id && sectionForm('추가')}
+      {scope === 'fav' && signedIn && sectionEditor && !sectionEditor.id && sectionForm('추가')}
       <div className="list-head">
         <i />
         <i>종목</i>
+        {scope === 'all' ? <><i>현재가</i><i>전일대비</i><i>거래대금</i></> : <>
         <button className={`sort-btn ${sort.key === 'price' ? 'on' : ''}`} onClick={() => onSort('price')}>
           현재가{arrow('price')}
         </button>
@@ -334,10 +434,11 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
         <button className={`sort-btn ${sort.key === 'value' ? 'on' : ''}`} onClick={() => onSort('value')}>
           거래대금{arrow('value')}
         </button>
+        </>}
       </div>
       <div className="list" role="region" aria-label="종목 목록" tabIndex={0}
         ref={listRef} onScroll={event => setScrollTop(event.currentTarget.scrollTop)}>
-        {tab === 'fav' && signedIn ? favoriteGroups.map(({ section, items }) => (
+        {scope === 'fav' && signedIn ? favoriteGroups.map(({ section, items }) => (
           <section key={section.id} aria-label={section.name}>
             <header className={`favorite-section-heading${dropSection === section.id ? ' is-drop-target' : ''}`}
               onDragOver={event => {
@@ -368,26 +469,11 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
           {renderRows(rows.slice(rowStart, rowEnd))}
           {rowEnd < rows.length && <div aria-hidden="true" style={{ height: (rows.length - rowEnd) * MARKET_ROW_HEIGHT }} />}
         </>}
-        {tab === 'us' && query.trim() ? (
-          <UsSearch
-            query={query}
-            listed={new Set(markets.filter((m) => m.source === 'us').map((m) => m.market))}
-            onAdd={(a) => {
-              const code = onAddUs(a.symbol, a.name)
-              if (code) {
-                onSelect(code)
-                setQuery('')
-              }
-              return code !== null
-            }}
-          />
-        ) : (
-          !rows.length && <div className="empty">
-            {tab === 'fav' && !signedIn ? '로그인하면 저장한 관심종목을 볼 수 있습니다.'
-              : tab === 'fav' && !query.trim() && !favorites.length ? '종목 옆 별을 눌러 관심종목에 추가하세요.'
+        {!rows.length && (!searchStocks || stockResult) && <div className="empty">
+            {scope === 'fav' && !signedIn ? '로그인하면 저장한 관심종목을 볼 수 있습니다.'
+              : scope === 'fav' && !term && !favorites.length ? '종목 옆 별을 눌러 관심종목에 추가하세요.'
               : markets.length ? '검색 결과가 없습니다' : '불러오는 중…'}
-          </div>
-        )}
+        </div>}
       </div>
       <div className="foot">
         시세: 빗썸 · 바이낸스 · Alpaca(IEX) · 차트:{' '}
@@ -409,9 +495,11 @@ interface RowProps {
   market: Market
   ticker?: Ticker
   selected: boolean
+  highlighted: boolean
+  showSource: boolean
   favorite: boolean
-  onSelect: (market: string) => void
-  onToggleFav: (market: string) => void
+  onSelect: (market: Market) => void
+  onToggleFav?: (market: string) => void
   /** Present for user-added US stocks: removes the row from the list. */
   onRemove?: (market: string) => void
   sectionMove?: React.ReactNode
@@ -428,7 +516,7 @@ interface RowProps {
   }
 }
 
-const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, onToggleFav, onRemove, reorder, sectionMove }: RowProps) {
+const Row = memo(function Row({ market, ticker, selected, highlighted, showSource, favorite, onSelect, onToggleFav, onRemove, reorder, sectionMove }: RowProps) {
   const prev = useRef(ticker?.trade_price)
   const [flash, setFlash] = useState('')
 
@@ -445,10 +533,11 @@ const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, on
 
   const cls = !ticker || ticker.change === 'EVEN' ? '' : ticker.change === 'RISE' ? 'up' : 'down'
   return (
-    <div className={`row ${selected ? 'sel' : ''} ${reorder ? 'row-order-editing' : ''} ${reorder?.dragging ? 'row-dragging' : ''} ${reorder?.drop ? `row-drop-${reorder.drop}` : ''}`}
+    <div className={`row ${selected ? 'sel' : ''} ${highlighted ? 'row-highlighted' : ''} ${reorder ? 'row-order-editing' : ''} ${reorder?.dragging ? 'row-dragging' : ''} ${reorder?.drop ? `row-drop-${reorder.drop}` : ''}`}
+      data-market={market.market}
       draggable={Boolean(reorder)} onDragStart={reorder?.start} onDragEnd={reorder?.end}
-      onClick={() => onSelect(market.market)} onDragOver={reorder?.over} onDrop={reorder?.finish}>
-      <button
+      onClick={() => onSelect(market)} onDragOver={reorder?.over} onDrop={reorder?.finish}>
+      {onToggleFav ? <button
         className={`star ${favorite ? 'on' : ''}`}
         title={favorite ? '관심종목 해제' : '관심종목 추가'}
         onClick={(e) => {
@@ -457,14 +546,19 @@ const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, on
         }}
       >
         {favorite ? '★' : '☆'}
-      </button>
+      </button> : <span />}
       <div className="watchlist-symbol">
         {reorder && <span className="fav-grip" aria-hidden="true">⠿</span>}
         <MarketIcon symbol={market.base} stock={market.market.startsWith('US-')} />
         <div className="name">
-          <b>{market.korean_name}</b>
+          <button type="button" className="watchlist-open-market" aria-current={selected ? 'true' : undefined}
+            aria-label={`${market.korean_name} ${pairLabel(market.market)} ${SOURCE_NAMES[market.source]}`}
+            onClick={(event) => { event.stopPropagation(); onSelect(market) }}>
+            {market.korean_name}
+          </button>
           <small>
             <span>{pairLabel(market.market)}</span>
+            {showSource && <span className="watchlist-source">{SOURCE_NAMES[market.source]}</span>}
             {onRemove && (
               <button
                 className="row-rm"
@@ -496,44 +590,3 @@ const Row = memo(function Row({ market, ticker, selected, favorite, onSelect, on
     </div>
   )
 })
-
-/** Search every listed US stock (downloaded on first use) and add one to the list. */
-function UsSearch({ query, listed, onAdd }: { query: string; listed: Set<string>; onAdd: (a: UsAsset) => boolean }) {
-  const [results, setResults] = useState<UsAsset[] | null>(null)
-  const [error, setError] = useState(false)
-  const [full, setFull] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    setError(false)
-    // Debounce typing a little; the first call also downloads the symbol list.
-    const id = setTimeout(() => {
-      searchUsAssets(query)
-        .then((r) => !cancelled && setResults(r))
-        .catch(() => !cancelled && setError(true))
-    }, 200)
-    return () => {
-      cancelled = true
-      clearTimeout(id)
-    }
-  }, [query])
-
-  const others = (results ?? []).filter((a) => !listed.has(`US-${a.symbol}`))
-  return (
-    <div className="us-search">
-      <div className="us-search-head">미국 전체 종목에서 찾기</div>
-      {error && <div className="empty">종목 목록을 불러오지 못했습니다</div>}
-      {!error && results === null && <div className="empty">종목 목록 불러오는 중…</div>}
-      {!error && results !== null && !others.length && <div className="empty">추가할 종목이 없습니다</div>}
-      {full && <div className="empty">목록이 가득 찼습니다 (최대 {MAX_EXTRA_US}개). 추가한 종목을 빼고 다시 시도하세요.</div>}
-      {others.map((a) => (
-        <button key={a.symbol} className="us-result" onClick={() => setFull(!onAdd(a))} title={a.name}>
-          <MarketIcon symbol={a.symbol} stock />
-          <b>{a.symbol}</b>
-          <span className="us-result-name">{cleanName(a.name)}</span>
-          <em>+ 추가</em>
-        </button>
-      ))}
-    </div>
-  )
-}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import AlertPanel from './components/AlertPanel'
 import Chart, { type ChartKind } from './components/Chart'
 import ChartErrorBoundary from './components/ChartErrorBoundary'
@@ -43,6 +43,7 @@ import {
   usSession,
 } from './lib/market'
 import './App.css'
+import './newspaper.css'
 
 const query = new URLSearchParams(window.location.search)
 const chartPreview = query.get('style') === 'compact' || query.get('zones') === 'preview' || query.get('latest') === 'preview'
@@ -92,6 +93,12 @@ function LayoutIcon({ id }: { id: LayoutId }) {
 
 export default function App() {
   const account = useAccount()
+  const [theme, setTheme] = usePersisted<'classic' | 'newspaper'>('chartview:theme', 'classic')
+  const newspaper = theme === 'newspaper'
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-newspaper', newspaper)
+    return () => document.documentElement.removeAttribute('data-newspaper')
+  }, [newspaper])
   const [mode, setMode] = useState<AccountDialogMode | null>(authFailed ? 'login' : null)
   const [birthMode, setBirthMode] = useState<'account' | 'fortune' | null>(null)
   const [talk, setTalk] = useState<{ userId: string; mention?: TalkMention }>()
@@ -159,6 +166,7 @@ export default function App() {
   return <>
     <ChartView key={account.store ? account.user?.id : 'guest'}
       preferences={account.store ?? guestPreferences} signedIn={Boolean(account.store)}
+      newspaper={newspaper} onToggleTheme={() => setTheme(value => value === 'newspaper' ? 'classic' : 'newspaper')}
       birth={birth} fortuneRequest={fortuneRequest} onPersonal={openBirthDetails}
       onFortune={account.user ? openFortune : undefined}
       onTalk={() => {
@@ -210,7 +218,7 @@ export default function App() {
   </>
 }
 
-function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccount, onLocked, birth, fortuneRequest, onFortune, onTalk, onPersonal, showFortune, mentions, mentionsUnavailable, mentionUserId, onTalkMention }: {
+function ChartView({ preferences, signedIn, newspaper, onToggleTheme, accountLabel, accountAvatar, onAccount, onLocked, birth, fortuneRequest, onFortune, onTalk, onPersonal, showFortune, mentions, mentionsUnavailable, mentionUserId, onTalkMention }: {
   birth?: BirthDetails
   fortuneRequest: number
   onFortune?: () => void
@@ -219,6 +227,8 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   showFortune: boolean
   preferences: Preferences
   signedIn: boolean
+  newspaper: boolean
+  onToggleTheme: () => void
   accountLabel: string
   accountAvatar?: string | null
   mentions: TalkMention[]
@@ -292,7 +302,8 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   const lastSeenMention = seenMentions?.key === mentionReadKey
     ? seenMentions.id : Number(browserPreferences.read(mentionReadKey)) || 0
   const unreadMentions = mentions.filter(mention => mention.id > lastSeenMention)
-  const unreadCount = alertsOpen ? 0 : unreadMentions.length + history.length
+  const unreadPriceAlerts = useMemo(() => history.filter(alert => !alert.read), [history])
+  const unreadCount = alertsOpen ? 0 : unreadMentions.length + unreadPriceAlerts.length
 
   // Indicator periods etc., saved as JSON and validated on load.
   const [indicatorParams, setIndicatorParams] = useState<IndicatorParams>(() => {
@@ -310,17 +321,25 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const [marketsOpen, setMarketsOpen] = useState(false)
   const closeMarkets = useCallback(() => setMarketsOpen(false), [])
-  const selectMarket = (code: string) => {
+  const selectMarket = useCallback((code: string) => {
     setMarket(code)
     closeMarkets()
     // Let the modal close and restore focus before moving the page.
     if (narrow) requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-  }
+  }, [closeMarkets, narrow, setMarket])
+  const addSearchedStock = useCallback((symbol: string, name: string) => addUsMarket(symbol, name)?.market ?? null, [addUsMarket])
   const [compareOpen, setCompareOpen] = useState(false)
   const [assetRankingsOpen, setAssetRankingsOpen] = useState(false)
   const [marketIndexesOpen, setMarketIndexesOpen] = useState(false)
   const [chartOnly, setChartOnly] = useState(false)
   const singleChart = narrow || chartOnly
+  const chartKindPicker = (className: string) => (
+    <select className={className} aria-label="차트 종류" value={chartKind} onChange={(event) => setChartKind(event.target.value as ChartKind)}>
+      <option value="candles">캔들</option>
+      <option value="line">라인</option>
+      <option value="heikin">하이킨아시</option>
+    </select>
+  )
 
   useEffect(() => {
     const onFullscreen = () => {
@@ -354,13 +373,13 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
   }, [chartOnly, exitChartOnly])
   const closeAlerts = useCallback(() => {
     setAlertsOpen(false)
-    if (history.length) acknowledgeHistory(history.map(alert => alert.id))
+    if (unreadPriceAlerts.length) acknowledgeHistory(unreadPriceAlerts.map(alert => alert.id))
     if (mentionUserId && unreadMentions.length) {
       const id = Math.max(...unreadMentions.map(mention => mention.id))
       setSeenMentions({ key: mentionReadKey, id })
       browserPreferences.write(mentionReadKey, String(id))
     }
-  }, [acknowledgeHistory, history, mentionReadKey, mentionUserId, unreadMentions])
+  }, [acknowledgeHistory, unreadPriceAlerts, mentionReadKey, mentionUserId, unreadMentions])
   const alertPricesByMarket = useMemo(() => {
     const map: Record<string, typeof EMPTY> = {}
     for (const a of active) (map[a.market] ??= []).push({ id: a.id, price: a.price })
@@ -494,6 +513,14 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
               </div>
             </div>
           )}
+          <button type="button" className="tb-btn theme-toggle" aria-label="신문 테마" aria-pressed={newspaper}
+            title={newspaper ? '기본 테마로 돌아가기' : '신문 테마로 전환'} onClick={onToggleTheme}>
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <rect x="3" y="4" width="14" height="12" rx="1" />
+              <path d="M6 7.5h8M6 11h3m2 0h3m-8 2.5h3m2 0h3" />
+            </svg>
+            <span>신문 테마</span>
+          </button>
           <button
             className={`bell ${alertsOpen ? 'on' : ''}`}
             data-alert-toggle
@@ -545,7 +572,15 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
       <main className="main">
         <div className="toolbar">
           <div className="interval-strip" role="group" aria-label="시간봉">
-          {INTERVALS.map((iv) => (
+          {narrow ? <label className="mobile-interval-picker">
+            <span>시간봉</span>
+            <select className="tb-btn" value={interval} onChange={(event) => {
+              const next = INTERVALS.find(iv => iv.id === event.target.value)
+              if (next) setInterval(next.id)
+            }}>
+              {INTERVALS.map(iv => <option key={iv.id} value={iv.id}>{iv.label}</option>)}
+            </select>
+          </label> : INTERVALS.map((iv) => (
             <button
               key={iv.id}
               className={`tb-btn ${iv.id === interval ? 'on' : ''}`}
@@ -608,12 +643,10 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
                 차트 연동
               </button>
             )}
-            <select className="tb-btn" aria-label="차트 종류" value={chartKind} onChange={(event) => setChartKind(event.target.value as ChartKind)}>
-              <option value="candles">캔들</option>
-              <option value="line">라인</option>
-              <option value="heikin">하이킨아시</option>
-            </select>
-            <button className="tb-btn" type="button" disabled={markets.length < 2} onClick={() => setCompareOpen(true)}>종목 비교</button>
+            {!narrow && <>
+              {chartKindPicker('tb-btn')}
+              <button className="tb-btn" type="button" disabled={markets.length < 2} onClick={() => setCompareOpen(true)}>종목 비교</button>
+            </>}
           </div>
         </div>
         <div className={`chart-grid layout-${layout}`}>
@@ -676,6 +709,11 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
                   active={i === activeIndex}
                   sync={syncCharts === 'on' && count > 1 && !singleChart ? chartSync : undefined}
                   kind={chartKind}
+                  newspaper={newspaper}
+                  mobileOptions={narrow && i === activeIndex && <div className="mobile-chart-options-primary">
+                    {chartKindPicker('ctrl-btn')}
+                    <button className="ctrl-btn" type="button" disabled={markets.length < 2} onClick={() => setCompareOpen(true)}>종목 비교</button>
+                  </div>}
                 />
                 </ChartErrorBoundary>
               </div>
@@ -696,7 +734,7 @@ function ChartView({ preferences, signedIn, accountLabel, accountAvatar, onAccou
         selected={market}
         onSelect={selectMarket}
         onCloseSheet={narrow && marketsOpen ? closeMarkets : undefined}
-        onAddUs={(symbol, name) => addUsMarket(symbol, name)?.market ?? null}
+        onAddUs={addSearchedStock}
         onRemoveUs={(code) => {
           removeUsMarket(code)
           if (code === market) setMarket('US-AAPL')
