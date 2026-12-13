@@ -1,0 +1,51 @@
+.snowfall {
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.snowfall--screen { position: fixed; z-index: 86; }
+.snowfall--chart {
+  position: absolute;
+  inset-inline-end: var(--chart-price-gutter, 0px);
+  inset-block-end: 24px;
+  z-index: 2;
+}
+.snowfall-flake {
+  position: absolute;
+  top: -14px;
+  left: var(--snow-left);
+  width: 1px;
+  height: calc(100% + 28px);
+  animation: snowfall-fall var(--snow-duration) var(--snow-delay) linear infinite;
+}
+.snowfall-flake::before {
+  display: block;
+  width: var(--snow-size);
+  height: var(--snow-size);
+  border-radius: 50%;
+  background: rgb(255 255 255 / var(--snow-opacity));
+  box-shadow: 0 0 0 .6px #7f9caf80, 0 0 3px #aac1d399;
+  content: '';
+}
+.snowfall-flake:nth-child(7n)::before {
+  background: transparent;
+  box-shadow: none;
+  color: #f9fdff;
+  font-size: calc(var(--snow-size) + 3px);
+  line-height: 1;
+  text-shadow: 0 0 1.8px #587587, 0 0 2px #8aabbc;
+  content: '✦';
+}
+@keyframes snowfall-fall {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--snow-drift), 100%, 0); }
+}
+.chart-grid:not(.layout-1) .snowfall--chart .snowfall-flake:nth-child(n+15) { display: none; }
+
+@media (max-width: 650px) {
+  .snowfall--screen .snowfall-flake:nth-child(n+27) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowfall-flake { top: var(--snow-still-top); animation: none; }
+  .snowfall-flake:nth-child(n+19) { display: none; }
+}

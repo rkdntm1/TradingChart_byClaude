@@ -21,6 +21,7 @@ import Tooltips from './components/Tooltips'
 import Watchlist from './components/Watchlist'
 import MarketIcon from './components/MarketIcon'
 import OptionPicker from './components/OptionPicker'
+import Snowfall, { type SnowfallMode } from './components/Snowfall'
 import AccountDialog, { type AccountDialogMode, type AccountGate } from './components/AccountDialog'
 import BirthDetailsDialog from './components/BirthDetailsDialog'
 import TalkDialog from './components/TalkDialog'
@@ -255,6 +256,7 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
   const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on', undefined, preferences)
   const [showVolumeSpikes, setShowVolumeSpikes] = usePersisted<'on' | 'off'>('chartview:volume-spikes', 'on')
   const [christmasBackground, setChristmasBackground] = usePersisted<'auto' | 'on' | 'off'>('chartview:christmas-background', 'auto')
+  const [snowfall, setSnowfall] = usePersisted<SnowfallMode>('chartview:snowfall', 'screen')
   const [showHalvings, setShowHalvings] = usePersisted<'on' | 'off'>('chartview:btc-halvings', 'on')
   const [showDrawings, setShowDrawings] = usePersisted<'on' | 'off'>('chartview:show-drawings', 'on', undefined, preferences)
   const [buyZones, setBuyZones] = usePersisted<'on' | 'off'>('chartview:preview-buy-zones', 'on', 'chartview:preview-zones', preferences)
@@ -694,6 +696,8 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
                   showVolumeSpikes={showVolumeSpikes === 'on'}
                   christmasBackground={christmasBackground}
                   onChristmasBackgroundChange={enabled => setChristmasBackground(enabled ? 'on' : 'off')}
+                  snowfall={snowfall}
+                  onSnowfallChange={setSnowfall}
                   showHalvings={showHalvings === 'on'}
                   onToggleHalvings={() => setShowHalvings(value => value === 'on' ? 'off' : 'on')}
                   onToggleVolumeSpikes={() => setShowVolumeSpikes(value => value === 'on' ? 'off' : 'on')}
@@ -750,6 +754,7 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
         <img className="mascot-arrival-image" src={mascotArrivalImage} width="447" height="447" alt="" hidden={mascotNotice !== 'on'} />
         <img src={mascotFarewellImage} width="567" height="338" alt="" hidden={mascotNotice !== 'off'} />
       </div>
+      {snowfall === 'screen' && <Snowfall scope="screen" />}
     </div>
   )
 }

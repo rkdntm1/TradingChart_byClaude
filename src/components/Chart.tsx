@@ -56,12 +56,18 @@ import {
 } from '../lib/drawings'
 import DrawingToolbar from './DrawingToolbar'
 import ChartMascot from './ChartMascot'
+import Snowfall, { type SnowfallMode } from './Snowfall'
 import PriceZoneDetails from './PriceZoneDetails'
 import { GUEST_DRAWING_LIMIT, type Preferences } from '../lib/accountPreferences'
 
 /** Fired after a chart saves drawings, so other charts showing the same market can reload. */
 const DRAWINGS_EVENT = 'chartview:drawings'
 const drawingClipboard = new WeakMap<Preferences, { market: string; drawing: Drawing }>()
+const SNOWFALL_OPTIONS: ReadonlyArray<{ id: SnowfallMode; label: string }> = [
+  { id: 'screen', label: '화면 전체' },
+  { id: 'chart', label: '차트 안' },
+  { id: 'off', label: '끄기' },
+]
 
 function saveAndNotify(preferences: Preferences, market: string, drawings: Drawing[], source: string) {
   saveDrawings(preferences, market, drawings)
@@ -131,6 +137,8 @@ interface Props {
   showVolumeSpikes: boolean
   christmasBackground: 'auto' | 'on' | 'off'
   onChristmasBackgroundChange: (enabled: boolean) => void
+  snowfall: SnowfallMode
+  onSnowfallChange: (mode: SnowfallMode) => void
   showHalvings: boolean
   onToggleHalvings: () => void
   onToggleVolumeSpikes: () => void
@@ -205,7 +213,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, rsiDivergence, onToggleRsiDivergence, showSwings, showVolumeSpikes, christmasBackground, onChristmasBackgroundChange, onToggleVolumeSpikes, showHalvings, onToggleHalvings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onRemoveAlert, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind, newspaper, mobileOptions }: Props) {
+export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, rsiDivergence, onToggleRsiDivergence, showSwings, showVolumeSpikes, christmasBackground, onChristmasBackgroundChange, snowfall, onSnowfallChange, onToggleVolumeSpikes, showHalvings, onToggleHalvings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onRemoveAlert, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind, newspaper, mobileOptions }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const alertsRef = useRef(alertPrices)
@@ -1635,6 +1643,13 @@ export default function Chart({ market, interval, indicators, preferences, signe
           <div className="chart-seasonal-options">
             <button type="button" className={`ctrl-btn ${showChristmasBackground ? 'on' : ''}`} aria-pressed={showChristmasBackground}
               onClick={() => onChristmasBackgroundChange(!showChristmasBackground)}>크리스마스 배경</button>
+            <div className="chart-snow-options" role="group" aria-label="눈 내림 범위">
+              <span>눈 내림</span>
+              {SNOWFALL_OPTIONS.map(({ id, label }) => (
+                <button key={id} type="button" className={`ctrl-btn${snowfall === id ? ' on' : ''}`}
+                  aria-pressed={snowfall === id} onClick={() => onSnowfallChange(id)}>{label}</button>
+              ))}
+            </div>
           </div>
           {active && <>
             {isBitcoin && <button type="button" className={`ctrl-btn ${showHalvings ? 'on' : ''}`} aria-pressed={showHalvings}
@@ -1722,6 +1737,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
           performance.now() - lastChartTouch.current < 750
         if (touch || openPriceMenu(event.clientX, event.clientY)) event.preventDefault()
       }}>
+        {snowfall === 'chart' && <Snowfall scope="chart" />}
         {awayFromLatest && (
           <button type="button" className="chart-latest" aria-label="최신 봉으로 이동"
             onClick={() => chartRef.current?.timeScale().scrollToRealTime()}>
