@@ -25,7 +25,7 @@ function snowflakes() {
 }
 
 const flakes = snowflakes()
-const SNOW_SETTLE_DELAY = 2_000
+const SNOW_SETTLE_DELAY = 1_000
 
 export default memo(function Snowfall({ scope }: { scope: Exclude<SnowfallMode, 'off'> }) {
   const visibleFlakes = scope === 'screen' ? flakes : flakes.slice(0, 24)
