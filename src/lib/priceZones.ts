@@ -120,6 +120,7 @@ export function priceZoneOverlay(chart: IChartApi, series: ISeriesApi<'Candlesti
   let zones: Zone[] = []
   let higher: readonly Zone[] = []
   let higherLabel = ''
+  let newspaper = false
   let shown: Record<Side, boolean> = { support: true, resistance: true }
   let redraw: (() => void) | undefined
   const renderer: IPrimitivePaneRenderer = {
@@ -127,7 +128,7 @@ export function priceZoneOverlay(chart: IChartApi, series: ISeriesApi<'Candlesti
       if (!shown.support && !shown.resistance) return
       target.useMediaCoordinateSpace(({ context: ctx, mediaSize: { width, height } }) => {
         ctx.save()
-        ctx.font = '11px system-ui, sans-serif'
+        ctx.font = `${newspaper ? '600 ' : ''}11px system-ui, sans-serif`
         ctx.textAlign = 'right'
         ctx.textBaseline = 'middle'
         for (const zone of zones) {
@@ -139,11 +140,15 @@ export function priceZoneOverlay(chart: IChartApi, series: ISeriesApi<'Candlesti
           const x = Math.max(0, left)
           const y = Math.max(0, top)
           const bandHeight = Math.min(height, bottom) - y
-          const rgb = zone.side === 'support' ? '38,166,126' : '224,102,109'
+          const support = zone.side === 'support'
+          const rgb = newspaper ? (support ? '20,114,82' : '168,53,58') : (support ? '38,166,126' : '224,102,109')
           const overlap = overlappingZone(zone, higher)
-          ctx.setLineDash(zone.status === 'breach' ? [4, 3] : [])
-          ctx.fillStyle = `rgba(${rgb},${zone.status === 'breach' ? .05 : .12})`
-          ctx.strokeStyle = `rgba(${rgb},${overlap ? .65 : .34})`
+          const breach = zone.status === 'breach'
+          const fillOpacity = newspaper ? (breach ? .13 : .24) : (breach ? .05 : .12)
+          const edgeOpacity = newspaper ? (overlap ? .92 : .70) : (overlap ? .65 : .34)
+          ctx.setLineDash(breach ? [4, 3] : [])
+          ctx.fillStyle = `rgba(${rgb},${fillOpacity})`
+          ctx.strokeStyle = `rgba(${rgb},${edgeOpacity})`
           ctx.fillRect(x, y, width - x, bandHeight)
           ctx.strokeRect(x + .5, y + .5, width - x - 1, Math.max(0, bandHeight - 1))
           if (bandHeight >= 14) {
@@ -152,7 +157,7 @@ export function priceZoneOverlay(chart: IChartApi, series: ISeriesApi<'Candlesti
             const fullLabel = detail ? `${label} · ${detail}` : label
             const availableWidth = width - x - 18
             if (ctx.measureText(label).width <= availableWidth) {
-              ctx.fillStyle = `rgba(${rgb},.95)`
+              ctx.fillStyle = newspaper ? (support ? '#104936' : '#77252b') : `rgba(${rgb},.95)`
               ctx.fillText(ctx.measureText(fullLabel).width <= availableWidth ? fullLabel : label, width - 9, y + bandHeight / 2)
             }
           }
@@ -169,6 +174,10 @@ export function priceZoneOverlay(chart: IChartApi, series: ISeriesApi<'Candlesti
   }
   series.attachPrimitive(primitive)
   return {
+    setNewspaper(enabled: boolean) {
+      newspaper = enabled
+      redraw?.()
+    },
     setVisible(support: boolean, resistance: boolean) {
       shown = { support, resistance }
       redraw?.()

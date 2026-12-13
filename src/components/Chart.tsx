@@ -11,6 +11,7 @@ import {
   LineStyle,
   PriceScaleMode,
   type IChartApi,
+  type IPanePrimitive,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
   type ISeriesPrimitive,
@@ -837,10 +838,10 @@ export default function Chart({ market, interval, indicators, preferences, signe
 
   useEffect(() => {
     const chart = chartRef.current
-    const series = candleRef.current
-    if (!showChristmasBackground || !chart || !series) return
+    const pane = chart?.panes()[0]
+    if (!showChristmasBackground || !chart || !pane) return
     const image = new Image()
-    const primitive: ISeriesPrimitive<Time> = {
+    const primitive: IPanePrimitive<Time> = {
       paneViews: () => [{
         zOrder: () => 'bottom',
         renderer: () => ({
@@ -857,13 +858,13 @@ export default function Chart({ market, interval, indicators, preferences, signe
     let attached = false
     image.onload = () => {
       if (chartRef.current !== chart) return
-      series.attachPrimitive(primitive)
+      pane.attachPrimitive(primitive)
       attached = true
     }
     image.src = christmasBackdrop
     return () => {
       image.onload = null
-      if (attached && chartRef.current === chart) series.detachPrimitive(primitive)
+      if (attached && chartRef.current === chart) pane.detachPrimitive(primitive)
     }
   }, [newspaper, showChristmasBackground])
 
@@ -1034,6 +1035,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
     const { colors, layout, grid } = readChartAppearance(element)
     candleColors.current = colors
     chartRef.current?.applyOptions({ layout, grid })
+    zoneOverlayRef.current?.setNewspaper(newspaper)
     candleRef.current?.applyOptions(candlePaletteOptions(colors, kind === 'line'))
     volumeRef.current?.setData(candlesRef.current.map(bar => volumeBar(bar, colors)))
   }, [newspaper, kind])

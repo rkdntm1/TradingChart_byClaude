@@ -25,6 +25,7 @@ function snowflakes() {
 }
 
 const flakes = snowflakes()
+const SNOW_SETTLE_DELAY = 2_000
 
 export default memo(function Snowfall({ scope }: { scope: Exclude<SnowfallMode, 'off'> }) {
   const visibleFlakes = scope === 'screen' ? flakes : flakes.slice(0, 24)
@@ -37,7 +38,7 @@ export default memo(function Snowfall({ scope }: { scope: Exclude<SnowfallMode, 
     const reset = () => {
       bank.removeAttribute('data-settling')
       window.clearTimeout(idleTimer)
-      idleTimer = window.setTimeout(() => bank.setAttribute('data-settling', ''), 500)
+      idleTimer = window.setTimeout(() => bank.setAttribute('data-settling', ''), SNOW_SETTLE_DELAY)
     }
     const onDrag = (event: PointerEvent) => {
       if (event.buttons) reset()
