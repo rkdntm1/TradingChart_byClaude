@@ -356,7 +356,8 @@ function ChartView({ preferences, signedIn, newspaper, onToggleTheme, accountLab
     }
   }, [])
 
-  const enterChartOnly = () => {
+  const enterChartOnly = (index: number) => {
+    if (index !== activeIndex) setActive(index)
     setChartOnly(true)
     if (document.fullscreenEnabled && !document.fullscreenElement) {
       void document.documentElement.requestFullscreen().catch(() => {})
@@ -651,13 +652,14 @@ function ChartView({ preferences, signedIn, newspaper, onToggleTheme, accountLab
         </div>
         <div className={`chart-grid layout-${layout}`}>
           {cells.slice(0, count).map((c, i) => {
-            if (singleChart && i !== activeIndex) return null
+            if (narrow && i !== activeIndex) return null
             const tk = tickers[c.market]
             const tone = !tk || tk.change === 'EVEN' ? '' : tk.change === 'RISE' ? 'up' : 'down'
             return (
               <div
                 key={i}
                 className={`chart-cell ${i === activeIndex ? 'active' : ''}`}
+                hidden={chartOnly && i !== activeIndex}
                 onPointerDownCapture={() => i !== activeIndex && setActive(i)}
               >
                 {count > 1 && (
@@ -704,7 +706,7 @@ function ChartView({ preferences, signedIn, newspaper, onToggleTheme, accountLab
                   onAlertAt={(price) => addAlertFor(c.market, price)}
                   canAlertAt={tk?.trade_price !== undefined}
                   fullscreen={chartOnly}
-                  onToggleFullscreen={narrow || chartOnly ? (chartOnly ? exitChartOnly : enterChartOnly) : undefined}
+                  onToggleFullscreen={chartOnly ? exitChartOnly : () => enterChartOnly(i)}
                   marketOpen={isMarketOpen(c.market)}
                   active={i === activeIndex}
                   sync={syncCharts === 'on' && count > 1 && !singleChart ? chartSync : undefined}

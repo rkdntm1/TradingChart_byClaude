@@ -1973,6 +1973,7 @@ html:has(.app.chart-only) { overflow: hidden; }
   min-height: 0;
   background: var(--panel);
 }
+.chart-cell[hidden] { display: none; }
 /* Highlight the active chart when there is more than one. */
 .chart-grid:not(.layout-1) .chart-cell.active::after {
   content: '';
