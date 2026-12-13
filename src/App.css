@@ -878,10 +878,10 @@ html:has(.app.chart-only) { overflow: hidden; }
   pointer-events: auto;
 }
 .chart-ctrls[data-options-open="true"] > .chart-options { display: flex; }
+.chart-seasonal-options { display: contents; }
 .chart-options .ctrl-btn { min-height: 28px; }
 @media (min-width: 901px) {
   @container chart-area (min-width: 761px) {
-    .chart-ctrls > .chart-options-trigger { display: none; }
     .chart-ctrls > .chart-options {
       display: flex;
       position: static;
@@ -895,7 +895,21 @@ html:has(.app.chart-only) { overflow: hidden; }
       box-shadow: none;
       pointer-events: none;
     }
+    .chart-options > .chart-seasonal-options {
+      display: none;
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 6px);
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 4px 16px #0005;
+      pointer-events: auto;
+    }
+    .chart-ctrls[data-options-open="true"] .chart-seasonal-options { display: flex; }
     .chart-options .ctrl-btn { min-height: 0; }
+    .chart-seasonal-options > .ctrl-btn { min-height: 30px; }
   }
 }
 .ctrl-btn,

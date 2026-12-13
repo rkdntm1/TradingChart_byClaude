@@ -4,12 +4,19 @@ import hachiwareHanbok from '../assets/fortune-hachiware-hanbok.png'
 import momongaHanbok from '../assets/fortune-momonga-hanbok.png'
 import kurimanjuHanbok from '../assets/fortune-kurimanju-hanbok.png'
 import shisaHanbok from '../assets/fortune-shisa-hanbok.png'
+import chiikawaChristmas from '../assets/fortune-chiikawa-christmas.png'
+import usagiChristmas from '../assets/fortune-usagi-christmas.png'
+import hachiwareChristmas from '../assets/fortune-hachiware-christmas.png'
+import momongaChristmas from '../assets/fortune-momonga-christmas.png'
+import kurimanjuChristmas from '../assets/fortune-kurimanju-christmas.png'
+import shisaChristmas from '../assets/fortune-shisa-christmas.png'
 
 interface Character {
   id: string
   name: string
   title: string
   image: string
+  christmasImage: string
   greeting: string
   charm: string
   advice: Record<string, string>
@@ -17,7 +24,7 @@ interface Character {
 
 export const fortuneCast: readonly Character[] = [
   {
-    id: 'chiikawa', name: '치이카와', title: '복주머니 도령', image: chiikawaHanbok,
+    id: 'chiikawa', name: '치이카와', title: '복주머니 도령', image: chiikawaHanbok, christmasImage: chiikawaChristmas,
     greeting: '으응… 오늘 복이 어디 숨어 있는지, 같이 볼래요?', charm: '복주머니에 챙길 물건',
     advice: {
       '목(木)': '처음부터 크게 키우려면 조금 떨리니까… 떠오른 생각 하나만 적어 둬도 좋아요.',
@@ -28,7 +35,7 @@ export const fortuneCast: readonly Character[] = [
     },
   },
   {
-    id: 'usagi', name: '우사기', title: '깡총 도사', image: usagiHanbok,
+    id: 'usagi', name: '우사기', title: '깡총 도사', image: usagiHanbok, christmasImage: usagiChristmas,
     greeting: '야하! 깡총 도사가 오늘의 복괘를 펼친다!', charm: '야하! 오늘의 행운템',
     advice: {
       '목(木)': '야하! 미뤄 둔 것 중에 제일 작은 거 하나만 지금 해 봐!',
@@ -39,7 +46,7 @@ export const fortuneCast: readonly Character[] = [
     },
   },
   {
-    id: 'hachiware', name: '하치와레', title: '푸른귀 명리사', image: hachiwareHanbok,
+    id: 'hachiware', name: '하치와레', title: '푸른귀 명리사', image: hachiwareHanbok, christmasImage: hachiwareChristmas,
     greeting: '오늘의 운세를 같이 읽어 보자! 내 생각도 한마디 들려줄게.', charm: '같이 챙겨볼 행운템',
     advice: {
       '목(木)': '좋은 생각이 있으면 친구한테 한마디 해 볼까? 말하다 보면 다음에 뭘 할지 보일지도 몰라.',
@@ -50,7 +57,7 @@ export const fortuneCast: readonly Character[] = [
     },
   },
   {
-    id: 'momonga', name: '모몽가', title: '달빛 선녀', image: momongaHanbok,
+    id: 'momonga', name: '모몽가', title: '달빛 선녀', image: momongaHanbok, christmasImage: momongaChristmas,
     greeting: '흠, 나한테까지 왔으니까 달빛에 비친 복을 살짝 보여줄게.', charm: '선녀가 골라 준 물건',
     advice: {
       '목(木)': '마음에 든 생각을 한 줄만 적어 둬. 나중에 얼마나 자랐는지 나한테도 보여줘야 해!',
@@ -61,7 +68,7 @@ export const fortuneCast: readonly Character[] = [
     },
   },
   {
-    id: 'kurimanju', name: '쿠리만쥬', title: '밤참 역술가', image: kurimanjuHanbok,
+    id: 'kurimanju', name: '쿠리만쥬', title: '밤참 역술가', image: kurimanjuHanbok, christmasImage: kurimanjuChristmas,
     greeting: '허어… 밤참 하나 놓고, 오늘 들어온 복부터 천천히 봅시다.', charm: '밤참 곁에 둘 물건',
     advice: {
       '목(木)': '시작은 아주 작게 합시다. 내일 또 손댈 수 있을 정도면 딱 좋아요.',
@@ -72,7 +79,7 @@ export const fortuneCast: readonly Character[] = [
     },
   },
   {
-    id: 'shisa', name: '시사', title: '찻잔 점술사', image: shisaHanbok,
+    id: 'shisa', name: '시사', title: '찻잔 점술사', image: shisaHanbok, christmasImage: shisaChristmas,
     greeting: '어서 오세요! 따뜻한 차를 따르는 동안 오늘의 기운을 같이 볼까요?', charm: '찻잔 옆에 챙겨 둘 물건',
     advice: {
       '목(木)': '배우고 싶은 일이 있으면 오늘 할 수 있는 첫 단계만 해 봐요. 처음엔 다 한 걸음부터예요!',
@@ -84,7 +91,7 @@ export const fortuneCast: readonly Character[] = [
   },
 ]
 
-export default function FortuneCastPreview({ character }: { character: Character }) {
-  return <img className="fortune-cast-avatar" data-character={character.id} src={character.image}
+export default function FortuneCastPreview({ character, christmas }: { character: Character; christmas: boolean }) {
+  return <img className="fortune-cast-avatar" data-character={character.id} src={christmas ? character.christmasImage : character.image}
     width="144" height="144" alt="" />
 }

@@ -34,6 +34,8 @@ import { buildIndicator, DEFAULT_PARAMS, INDICATORS, type IndicatorGroup, type I
 import { swingPivots } from '../lib/indicators'
 import { priceZones, priceZoneOverlay, type Zone } from '../lib/priceZones'
 import { captureChart, downloadChart } from '../lib/chartCapture'
+import { isChristmasSeason } from '../lib/seasonal'
+import christmasBackdrop from '../assets/chart-christmas-background.jpg'
 import SwingValidation from './SwingValidation'
 import AnalysisDialog from './AnalysisDialog'
 import {
@@ -127,6 +129,8 @@ interface Props {
   indicators: IndicatorId[]
   showSwings: boolean
   showVolumeSpikes: boolean
+  christmasBackground: 'auto' | 'on' | 'off'
+  onChristmasBackgroundChange: (enabled: boolean) => void
   showHalvings: boolean
   onToggleHalvings: () => void
   onToggleVolumeSpikes: () => void
@@ -201,7 +205,7 @@ function fmtCountdown(sec: number): string {
   return d ? `${d}일 ${clock}` : clock
 }
 
-export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, rsiDivergence, onToggleRsiDivergence, showSwings, showVolumeSpikes, onToggleVolumeSpikes, showHalvings, onToggleHalvings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onRemoveAlert, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind, newspaper, mobileOptions }: Props) {
+export default function Chart({ market, interval, indicators, preferences, signedIn, onDrawingLimit, rsiShading, onToggleRsiShading, rsiDivergence, onToggleRsiDivergence, showSwings, showVolumeSpikes, christmasBackground, onChristmasBackgroundChange, onToggleVolumeSpikes, showHalvings, onToggleHalvings, showDrawings, onShowDrawings, showBuyZones, showSellZones, onToggleZones, showMascot, onToggleMascot, alertPrices, onRemoveAlert, onAlertAt, canAlertAt, fullscreen, onToggleFullscreen, marketOpen = true, indicatorParams = DEFAULT_PARAMS, active = true, sync, kind, newspaper, mobileOptions }: Props) {
   /** Identifies this chart in drawing-change events, so it ignores its own. */
   const instanceId = useRef(Math.random().toString(36).slice(2)).current
   const alertsRef = useRef(alertPrices)
@@ -293,6 +297,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
   magnetRef.current = magnet
   const [awayFromLatest, setAwayFromLatest] = useState(false)
   const [now, setNow] = useState(() => Date.now())
+  const christmas = isChristmasSeason(now)
+  const showChristmasBackground = christmasBackground === 'auto' ? christmas : christmasBackground === 'on'
   const [groups, setGroups] = useState<IndicatorGroup[]>([])
   const [precision, setPrecision] = useState(0)
   const [legend, setLegend] = useState<Legend | null>(null)
@@ -819,6 +825,38 @@ export default function Chart({ market, interval, indicators, preferences, signe
       groupsRef.current = []
     }
   }, [])
+
+  useEffect(() => {
+    const chart = chartRef.current
+    const series = candleRef.current
+    if (!showChristmasBackground || !chart || !series) return
+    const image = new Image()
+    const primitive: ISeriesPrimitive<Time> = {
+      paneViews: () => [{
+        zOrder: () => 'bottom',
+        renderer: () => ({
+          draw: target => target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+            const top = mediaSize.width < 500 ? Math.min(27, mediaSize.height * .12) : 0
+            context.save()
+            context.globalAlpha = newspaper ? (top ? .48 : .56) : .24
+            context.drawImage(image, 0, top, mediaSize.width, mediaSize.height - top)
+            context.restore()
+          }),
+        }),
+      }],
+    }
+    let attached = false
+    image.onload = () => {
+      if (chartRef.current !== chart) return
+      series.attachPrimitive(primitive)
+      attached = true
+    }
+    image.src = christmasBackdrop
+    return () => {
+      image.onload = null
+      if (attached && chartRef.current === chart) series.detachPrimitive(primitive)
+    }
+  }, [newspaper, showChristmasBackground])
 
   useEffect(() => {
     const drawings = primRef.current
@@ -1594,6 +1632,10 @@ export default function Chart({ market, interval, indicators, preferences, signe
           onClick={() => setOptionsOpen((shown) => !shown)}>더보기</button>
         <div id={optionsId} className="chart-options" role="group" aria-label="차트 옵션">
           {mobileOptions}
+          <div className="chart-seasonal-options">
+            <button type="button" className={`ctrl-btn ${showChristmasBackground ? 'on' : ''}`} aria-pressed={showChristmasBackground}
+              onClick={() => onChristmasBackgroundChange(!showChristmasBackground)}>크리스마스 배경</button>
+          </div>
           {active && <>
             {isBitcoin && <button type="button" className={`ctrl-btn ${showHalvings ? 'on' : ''}`} aria-pressed={showHalvings}
               onClick={onToggleHalvings}>반감기</button>}
@@ -1693,7 +1735,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
           </button>
         )}
         {active && showMascot && status === 'ready' && <ChartMascot key={`${market}:${interval}:${kind}`} chartRef={chartRef} seriesRef={candleRef}
-          candlesRef={candlesRef} interactive={tool === 'cursor'} />}
+          candlesRef={candlesRef} interactive={tool === 'cursor'} christmas={christmas} />}
       </div>
       {menuOpen && priceMenu && createPortal(
         <div ref={priceMenuRef} className="chart-price-menu" role="group" aria-label="가격 작업"

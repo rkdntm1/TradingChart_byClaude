@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { dailyFortune, maskBirthName, personalFortune, previewFortune } from '../lib/dailyFortune'
+import { isChristmasSeason } from '../lib/seasonal'
 import type { BirthDetails } from '../lib/cloudPreferences'
 import AnalysisDialog from './AnalysisDialog'
 import FortuneCastPreview, { fortuneCast } from './FortuneCastPreview'
@@ -157,6 +158,7 @@ export default function DailyFortune({ birth, request, onPersonal }: {
   }
   const character = hanbokCast ? fortuneCast[designMode ? castIndex : fortune.characterIndex] : characters[fortune.characterIndex]
   const cast = 'title' in character ? character : undefined
+  const christmas = isChristmasSeason(Date.parse(`${fortune.date}T00:00:00+09:00`))
   const name = cast?.title ?? character.name
   const poses = (sheet: string, motionIndex: number, layer: string, play: boolean) => (
     <div className={`fortune-character ${layer} ${spriteReady && play ? 'is-animated' : ''}`}
@@ -200,12 +202,12 @@ export default function DailyFortune({ birth, request, onPersonal }: {
         </div>}
         <div className="fortune-speaker">
           <div ref={avatarRef} className={`fortune-avatar ${spriteReady ? 'is-ready' : ''}`} role="img"
-            aria-label={'alt' in character ? character.alt : `${character.name} · ${character.title}`}>
+            aria-label={'alt' in character ? character.alt : `${character.name} · ${character.title}${christmas ? ' · 크리스마스 복장' : ''}`}>
             {'sheet' in character ? <>
               <img className="fortune-idle" src={character.image} width="144" height="144" alt="" />
               {poses(character.sheet, 0, 'fortune-greeting', !entered)}
               {poses(character.sheet, fortune.motionIndex, 'fortune-reaction', entered)}
-            </> : <FortuneCastPreview key={character.id} character={character} />}
+            </> : <FortuneCastPreview key={character.id} character={character} christmas={christmas} />}
           </div>
           <div className="fortune-speech-intro">
             <span className="fortune-name">{name}</span>

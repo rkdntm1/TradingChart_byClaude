@@ -7,6 +7,7 @@ interface Props {
   seriesRef: RefObject<ISeriesApi<'Candlestick'> | null>
   candlesRef: RefObject<Candle[]>
   interactive: boolean
+  christmas: boolean
 }
 
 interface Grab {
@@ -26,7 +27,15 @@ function renderedAnchor(sprite: HTMLButtonElement, fallback: { x: number; y: num
   return { x: transform.m41 + 27, y: transform.m42 + 44 }
 }
 
-export default memo(function ChartMascot({ chartRef, seriesRef, candlesRef, interactive }: Props) {
+function SantaHat({ offset }: { offset?: number }) {
+  return <g transform={offset ? `translate(0 ${offset})` : undefined} stroke="#642921" strokeWidth="1.1">
+    <path fill="#b4363c" d="M17 8.4c3.5-5.8 9.7-8.8 16.4-7.5 4.3.8 7.2 3.9 8.7 6.4l-3.8 1.4-4.5-3-1.1 3.6z" />
+    <path fill="#fff7e8" d="M16.6 8c4.4.3 10 .3 15.8-.7 2.9-.5 3.4 3.7.8 4.3-5.7 1.2-12.4 1.3-17.1.6-2.3-.3-1.8-4.3.5-4.2z" />
+    <circle fill="#fff7e8" cx="42" cy="7.4" r="2.6" />
+  </g>
+}
+
+export default memo(function ChartMascot({ chartRef, seriesRef, candlesRef, interactive, christmas }: Props) {
   const spriteRef = useRef<HTMLButtonElement>(null)
   const pauseUntil = useRef(0)
   const pauseAt = useRef<{ x: number; y: number } | null>(null)
@@ -273,6 +282,7 @@ export default memo(function ChartMascot({ chartRef, seriesRef, candlesRef, inte
           <ellipse fill="#fff7f3" stroke="none" cx="40.8" cy="38.9" rx="1.5" ry="1" />
           <path fill="none" strokeWidth=".55" d="m40.1 38.9.7.3.8-.4" />
         </g>
+        {christmas && <SantaHat />}
       </g>
       <g className="mascot-climb" fill="#fffdf9" stroke="#171417" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round">
         <path fill="none" stroke="#e1ae3f" strokeWidth="1.1" d="m5 13 3-5m-4 1 5 3m39-4 3 5m-4-1 5-3M4 29l1 6m-3-4 5-1m43-1-1 6m-2-4 5 1" />
@@ -284,6 +294,7 @@ export default memo(function ChartMascot({ chartRef, seriesRef, candlesRef, inte
         <path fill="none" strokeWidth=".9" d="m14.4 21.2-.6 1.6m2.6-1.7-.5 1.7m2.5-1.5-.5 1.5m17.8-1.5-.5 1.5m2.5-1.7-.5 1.7m2.4-1.6-.5 1.6M20.1 15.4q1-.7 2.4-.5m8.9 0q1.4-.2 2.4.5" />
         <path fill="none" strokeWidth="1.25" d="M18.6 19.4q2-2.1 4.2-1.2m8.4 0q2.3-.9 4.2 1.2m-9.7 6.2q1.2.7 2.6 0" />
         <path fill="#f6ccd2" strokeWidth="1.1" d="M23.9 20.9q1.7 1.9 3.2-.6 1.4 2.5 3.1.6l-1.5 1.3c-.2 2.4-1 3.3-1.6 3.3-1 0-1.7-1.3-1.6-3.2z" />
+        {christmas && <SantaHat offset={2} />}
       </g>
     </svg>
     </button>

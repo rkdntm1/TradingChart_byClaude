@@ -254,6 +254,7 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
   const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi', undefined, preferences)
   const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on', undefined, preferences)
   const [showVolumeSpikes, setShowVolumeSpikes] = usePersisted<'on' | 'off'>('chartview:volume-spikes', 'on')
+  const [christmasBackground, setChristmasBackground] = usePersisted<'auto' | 'on' | 'off'>('chartview:christmas-background', 'auto')
   const [showHalvings, setShowHalvings] = usePersisted<'on' | 'off'>('chartview:btc-halvings', 'on')
   const [showDrawings, setShowDrawings] = usePersisted<'on' | 'off'>('chartview:show-drawings', 'on', undefined, preferences)
   const [buyZones, setBuyZones] = usePersisted<'on' | 'off'>('chartview:preview-buy-zones', 'on', 'chartview:preview-zones', preferences)
@@ -691,6 +692,8 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
                   }}
                   showSwings={showSwings === 'on'}
                   showVolumeSpikes={showVolumeSpikes === 'on'}
+                  christmasBackground={christmasBackground}
+                  onChristmasBackgroundChange={enabled => setChristmasBackground(enabled ? 'on' : 'off')}
                   showHalvings={showHalvings === 'on'}
                   onToggleHalvings={() => setShowHalvings(value => value === 'on' ? 'off' : 'on')}
                   onToggleVolumeSpikes={() => setShowVolumeSpikes(value => value === 'on' ? 'off' : 'on')}
