@@ -92,8 +92,13 @@ export type ChartKind = 'candles' | 'line' | 'heikin'
 
 function readChartAppearance(element: HTMLElement) {
   const css = getComputedStyle(element)
+  const colors = { up: css.getPropertyValue('--up').trim() || UP, down: css.getPropertyValue('--down').trim() || DOWN }
   return {
-    colors: { up: css.getPropertyValue('--up').trim() || UP, down: css.getPropertyValue('--down').trim() || DOWN },
+    colors,
+    candleFill: {
+      up: css.getPropertyValue('--chart-candle-up').trim() || colors.up,
+      down: css.getPropertyValue('--chart-candle-down').trim() || colors.down,
+    },
     layout: {
       textColor: css.getPropertyValue('--text-dim').trim() || '#8a8f98',
       fontFamily: css.getPropertyValue('--chart-axis-font').trim() || 'inherit',
@@ -105,13 +110,13 @@ function readChartAppearance(element: HTMLElement) {
   }
 }
 
-const candlePaletteOptions = ({ up, down }: { up: string; down: string }, lineMode: boolean) => ({
-  upColor: lineMode ? 'transparent' : up,
-  downColor: lineMode ? 'transparent' : down,
-  borderUpColor: up,
-  borderDownColor: down,
-  wickUpColor: up,
-  wickDownColor: down,
+const candlePaletteOptions = ({ colors, candleFill }: ReturnType<typeof readChartAppearance>, lineMode: boolean) => ({
+  upColor: lineMode ? 'transparent' : candleFill.up,
+  downColor: lineMode ? 'transparent' : candleFill.down,
+  borderUpColor: colors.up,
+  borderDownColor: colors.down,
+  wickUpColor: colors.up,
+  wickDownColor: colors.down,
 })
 
 const volumeBar = (bar: Candle, { up, down }: { up: string; down: string }) => ({
@@ -530,7 +535,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
   // Create the chart once.
   useEffect(() => {
     const el = containerRef.current!
-    const { colors, layout, grid } = readChartAppearance(el)
+    const appearance = readChartAppearance(el)
+    const { colors, layout, grid } = appearance
     candleColors.current = colors
     const chart = createChart(el, {
       autoSize: true,
@@ -544,7 +550,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 6 },
       localization: { locale: 'ko-KR', priceFormatter: (p: number) => formatPrice(p, marketRef.current) },
     })
-    const candles = chart.addSeries(CandlestickSeries, candlePaletteOptions(colors, false))
+    const candles = chart.addSeries(CandlestickSeries, candlePaletteOptions(appearance, false))
     candles.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.22 } })
     lineRef.current = chart.addSeries(LineSeries, { color: '#4f8cff', lineWidth: 2 })
     const volume = chart.addSeries(HistogramSeries, {
@@ -1032,11 +1038,12 @@ export default function Chart({ market, interval, indicators, preferences, signe
   useEffect(() => {
     const element = containerRef.current
     if (!element) return
-    const { colors, layout, grid } = readChartAppearance(element)
+    const appearance = readChartAppearance(element)
+    const { colors, layout, grid } = appearance
     candleColors.current = colors
     chartRef.current?.applyOptions({ layout, grid })
     zoneOverlayRef.current?.setNewspaper(newspaper)
-    candleRef.current?.applyOptions(candlePaletteOptions(colors, kind === 'line'))
+    candleRef.current?.applyOptions(candlePaletteOptions(appearance, kind === 'line'))
     volumeRef.current?.setData(candlesRef.current.map(bar => volumeBar(bar, colors)))
   }, [newspaper, kind])
 
