@@ -45,7 +45,7 @@
 .snow-bank {
   position: absolute;
   inset: auto 0 0;
-  height: clamp(18px, 2.4vw, 30px);
+  height: clamp(54px, 7.2vw, 90px);
   filter: drop-shadow(0 -1px 1px #6e91ab30);
 }
 .snow-bank::before,
