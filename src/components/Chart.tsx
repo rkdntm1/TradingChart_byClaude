@@ -34,6 +34,7 @@ import { buildIndicator, DEFAULT_PARAMS, INDICATORS, type IndicatorGroup, type I
 import { swingPivots } from '../lib/indicators'
 import { priceZones, priceZoneOverlay, type Zone } from '../lib/priceZones'
 import { captureChart, downloadChart } from '../lib/chartCapture'
+import { drawChartBackdrop } from '../lib/chartBackdrop'
 import { isChristmasSeason } from '../lib/seasonal'
 import christmasBackdrop from '../assets/chart-christmas-background.jpg'
 import SwingValidation from './SwingValidation'
@@ -847,7 +848,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
             const top = mediaSize.width < 500 ? Math.min(27, mediaSize.height * .12) : 0
             context.save()
             context.globalAlpha = newspaper ? (top ? .48 : .56) : .24
-            context.drawImage(image, 0, top, mediaSize.width, mediaSize.height - top)
+            drawChartBackdrop(context, image, mediaSize.width, mediaSize.height - top, top)
             context.restore()
           }),
         }),

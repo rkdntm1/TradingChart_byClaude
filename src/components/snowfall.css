@@ -42,10 +42,30 @@
 }
 .chart-grid:not(.layout-1) .snowfall--chart .snowfall-flake:nth-child(n+15) { display: none; }
 
+.snow-bank {
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(13px, 2vw, 23px);
+  background:
+    radial-gradient(ellipse 25% 95% at 2% 114%, #f9fcff 89%, #d4e3ee 94%, transparent 100%),
+    radial-gradient(ellipse 20% 65% at 28% 120%, #f9fcff 90%, #d4e3ee 94%, transparent 100%),
+    radial-gradient(ellipse 21% 68% at 56% 118%, #f9fcff 90%, #d4e3ee 94%, transparent 100%),
+    radial-gradient(ellipse 18% 58% at 79% 117%, #f9fcff 88%, #d4e3ee 94%, transparent 100%),
+    radial-gradient(ellipse 19% 92% at 99% 112%, #f9fcff 89%, #d4e3ee 94%, transparent 100%),
+    linear-gradient(to top, #f4f8fc 7%, transparent 32%);
+  transform: translateY(100%);
+  opacity: 0;
+}
+.snow-bank[data-settling] { animation: snow-settle 22s ease-out both; }
+@keyframes snow-settle {
+  to { transform: translateY(0); opacity: .95; }
+}
+
 @media (max-width: 650px) {
   .snowfall--screen .snowfall-flake:nth-child(n+27) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .snowfall-flake { top: var(--snow-still-top); animation: none; }
   .snowfall-flake:nth-child(n+19) { display: none; }
+  .snow-bank[data-settling] { animation: none; transform: none; opacity: .95; }
 }

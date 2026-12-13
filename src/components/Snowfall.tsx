@@ -1,4 +1,4 @@
-import { memo, type CSSProperties } from 'react'
+import { memo, useEffect, useRef, type CSSProperties } from 'react'
 import './snowfall.css'
 
 export type SnowfallMode = 'screen' | 'chart' | 'off'
@@ -28,7 +28,41 @@ const flakes = snowflakes()
 
 export default memo(function Snowfall({ scope }: { scope: Exclude<SnowfallMode, 'off'> }) {
   const visibleFlakes = scope === 'screen' ? flakes : flakes.slice(0, 24)
+  const bankRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const bank = bankRef.current
+    if (!bank) return
+    let idleTimer: number
+    const reset = () => {
+      bank.removeAttribute('data-settling')
+      window.clearTimeout(idleTimer)
+      idleTimer = window.setTimeout(() => bank.setAttribute('data-settling', ''), 500)
+    }
+    const onDrag = (event: PointerEvent) => {
+      if (event.buttons) reset()
+    }
+    const onJump = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest('.chart-latest')) reset()
+    }
+    reset()
+    window.addEventListener('scroll', reset, { capture: true, passive: true })
+    window.addEventListener('wheel', reset, { capture: true, passive: true })
+    window.addEventListener('pointermove', onDrag, { capture: true, passive: true })
+    window.addEventListener('click', onJump, true)
+    window.addEventListener('resize', reset)
+    return () => {
+      window.clearTimeout(idleTimer)
+      window.removeEventListener('scroll', reset, true)
+      window.removeEventListener('wheel', reset, true)
+      window.removeEventListener('pointermove', onDrag, true)
+      window.removeEventListener('click', onJump, true)
+      window.removeEventListener('resize', reset)
+    }
+  }, [scope])
+
   return <div className={`snowfall snowfall--${scope}`} aria-hidden="true">
     {visibleFlakes.map((style, index) => <span className="snowfall-flake" key={index} style={style} />)}
+    {scope === 'screen' && <div className="snow-bank" ref={bankRef} />}
   </div>
 })
