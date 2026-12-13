@@ -45,7 +45,7 @@
 .snow-bank {
   position: absolute;
   inset: auto 0 0;
-  height: clamp(54px, 7.2vw, 90px);
+  height: 55%;
   filter: drop-shadow(0 -1px 1px #6e91ab30);
 }
 .snow-bank::before,
@@ -61,11 +61,10 @@
   --drift-opacity: .9;
   background: linear-gradient(to bottom, #fbfdff 5%, #f0f6fc 50%, #d9e6ef 100%);
   clip-path: polygon(
-     0 34%,  2% 28%,  4% 27%,  6% 31%,  9% 42%, 12% 53%, 15% 57%,
-    18% 55%, 21% 47%, 24% 40%, 27% 38%, 30% 42%, 34% 53%, 38% 63%,
-    41% 66%, 45% 63%, 49% 54%, 53% 47%, 57% 45%, 61% 48%, 66% 57%,
-    70% 59%, 74% 53%, 78% 45%, 82% 41%, 85% 37%, 88% 29%, 91% 19%,
-    94% 14%, 97% 15%, 100% 24%, 100% 100%, 0 100%
+     0 21%,  3% 16%,  6% 14%,  9% 15%, 12% 18%, 16% 23%, 20% 26%,
+    24% 27%, 28% 25%, 32% 22%, 36% 20%, 40% 20%, 44% 22%, 48% 25%,
+    52% 28%, 56% 29%, 60% 27%, 64% 24%, 68% 22%, 72% 21%, 76% 21%,
+    80% 20%, 84% 18%, 88% 15%, 92% 13%, 96% 14%, 100% 17%, 100% 100%, 0 100%
   );
 }
 .snow-bank::after {
@@ -78,8 +77,8 @@
     88% 70%, 91% 68%, 94% 62%, 97% 54%, 100% 50%, 100% 100%, 0 100%
   );
 }
-.snow-bank[data-settling]::before { animation: snow-settle 21s cubic-bezier(.2, .65, .4, 1) both; }
-.snow-bank[data-settling]::after { animation: snow-settle 17s 2s cubic-bezier(.2, .65, .4, 1) both; }
+.snow-bank[data-settling]::before { animation: snow-settle 36s cubic-bezier(.3, .3, .7, .85) both; }
+.snow-bank[data-settling]::after { animation: snow-settle 32s 2s cubic-bezier(.3, .3, .7, .85) both; }
 @keyframes snow-settle {
   to { transform: scaleY(1); opacity: var(--drift-opacity); }
 }
