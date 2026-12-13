@@ -792,17 +792,6 @@ export default function Chart({ market, interval, indicators, preferences, signe
       setLegend(legendAt(bars, i))
     })
 
-    // Show a "jump to latest" button once the newest bar scrolls out of view.
-    let away = false
-    chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-      const n = candlesRef.current.length
-      const next = !!range && n > 0 && (range.to < n - 3 || range.to > n + 12)
-      if (next !== away) {
-        away = next
-        setAwayFromLatest(next)
-      }
-    })
-
     chartRef.current = chart
     const timeScale = chart.timeScale()
     const updatePriceGutter = (width: number) => {
@@ -1133,6 +1122,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
     const candleSeries = candleRef.current!
     const lineSeries = lineRef.current!
     const volumeSeries = volumeRef.current!
+    const timeScale = chart.timeScale()
     const source = sourceOf(market)
     let cancelled = false
     let loadingMore = false
@@ -1144,6 +1134,14 @@ export default function Chart({ market, interval, indicators, preferences, signe
     })
 
     const volBar = (c: Candle) => volumeBar(c, candleColors.current)
+    const updateLatestVisibility = () => {
+      const last = candlesRef.current.at(-1)
+      const width = timeScale.width()
+      const x = last ? timeScale.timeToCoordinate(toTime(last.time)) : null
+      // Use the bar's full horizontal slot so partially visible candles never trigger the button.
+      const halfBar = x === null ? 0 : timeScale.options().barSpacing / 2
+      setAwayFromLatest(x !== null && width > 0 && (x + halfBar <= 0 || x - halfBar >= width))
+    }
     const volumeMarkers = volumeMarkersRef.current!
     const spikeAt = (bars: Candle[], index: number) => {
       if (index < 20) return false
@@ -1196,6 +1194,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
       candleSeries.setData((kind === 'heikin' ? displayed : bars).map(ohlcBar))
       lineSeries.setData(lineMode ? bars.map((bar) => ({ time: toTime(bar.time), value: bar.close })) : [])
       volumeSeries.setData(bars.map(volBar))
+      updateLatestVisibility()
       volumeSpikes.current = bars.flatMap((bar, index) => spikeAt(bars, index) ? [spike(bar)] : [])
       volumeMarkers.setMarkers(volumeSpikesEnabled.current ? volumeSpikes.current : [])
       groupsRef.current.forEach((g) => g.render(bars, false))
@@ -1227,6 +1226,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
         }
         groupsRef.current.forEach((g) => g.render(bars, !newBar))
         if (newBar) {
+          updateLatestVisibility()
           renderSwings()
           renderZones()
         }
@@ -1278,9 +1278,11 @@ export default function Chart({ market, interval, indicators, preferences, signe
         })
     }
     const onRange = (range: { from: number; to: number } | null) => {
+      updateLatestVisibility()
       if (range && range.from <= 15) loadOlder()
     }
-    chart.timeScale().subscribeVisibleLogicalRangeChange(onRange)
+    timeScale.subscribeVisibleLogicalRangeChange(onRange)
+    timeScale.subscribeSizeChange(updateLatestVisibility)
 
     source.fetchCandles(market, interval)
       .then((bars) => {
@@ -1346,7 +1348,8 @@ export default function Chart({ market, interval, indicators, preferences, signe
       cancelled = true
       cancelAnimationFrame(frame)
       unsubscribe()
-      chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange)
+      timeScale.unsubscribeVisibleLogicalRangeChange(onRange)
+      timeScale.unsubscribeSizeChange(updateLatestVisibility)
     }
   }, [market, interval, kind, higherInterval, higherLabel, signedIn])
 

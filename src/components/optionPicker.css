@@ -1,0 +1,64 @@
+.option-picker { position: relative; flex: none; }
+.option-picker-trigger,
+.option-picker-panel > button {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.option-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding-inline: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.option-picker-trigger svg { flex: none; }
+.option-picker-trigger:hover,
+.option-picker-trigger[aria-expanded="true"] { border-color: var(--accent); }
+.option-picker-trigger:focus-visible,
+.option-picker-panel > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.option-picker-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 5px);
+  inset-inline-start: 0;
+  z-index: 84;
+  display: grid;
+  gap: 4px;
+  min-width: 116px;
+  max-height: 48dvh;
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 6px 18px #0003;
+}
+.option-picker-panel[hidden] { display: none; }
+.option-picker-panel > button {
+  min-height: 33px;
+  padding: 4px 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.option-picker-panel > button:hover { border-color: var(--accent); }
+.option-picker-panel > button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.theme-picker .option-picker-panel { inset-inline: auto 0; }
+.mobile-interval-picker .option-picker-trigger { min-width: 66px; min-height: 32px; color: var(--accent); }
+.mobile-interval-picker .option-picker-panel { width: 134px; grid-template-columns: 1fr 1fr; }
+[data-newspaper] .option-picker-trigger,
+[data-newspaper] .option-picker-panel,
+[data-newspaper] .option-picker-panel > button { border-radius: 2px; }
+[data-newspaper] .option-picker-trigger { background: var(--bg); }
+[data-newspaper] .option-picker-panel > button[aria-pressed="true"] { color: var(--bg); background: var(--accent); }
+
+@media (max-width: 600px) {
+  .theme-picker .option-picker-trigger { gap: 4px; padding-inline: 6px; font-size: 11px; }
+  .theme-picker .option-picker-trigger svg:first-child { width: 13px; }
+}

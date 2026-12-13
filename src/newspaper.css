@@ -1,19 +1,4 @@
-.theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex: none;
-  min-height: 36px;
-  white-space: nowrap;
-}
-.theme-toggle svg { flex: none; }
-.theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .newspaper-watchlist-heading { display: none; }
-
-@media (max-width: 600px) {
-  .theme-toggle { min-width: 36px; padding-inline: 6px; gap: 4px; font-size: 11px; }
-}
 
 :root[data-newspaper] {
   --bg: #fbf8f1;
@@ -88,18 +73,18 @@
 }
 [data-newspaper] .topbar .symbol :is(.symbol-price, .symbol-change) { text-align: right; }
 [data-newspaper] .app .topbar .symbol > .mkt-status { grid-area: 3 / 1 / 4 / -1; justify-self: start; max-width: 100%; }
-[data-newspaper] .app :is(.toolbar .tb-btn, .toolbar select, .chart-ctrls button, .tabs > button, .bell, .account-trigger, .theme-toggle, .symbol-picker) {
+[data-newspaper] .app :is(.toolbar .tb-btn, .toolbar select, .chart-ctrls button, .tabs > button, .bell, .account-trigger, .symbol-picker) {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 2px;
   box-shadow: none;
 }
-[data-newspaper] .app :is(.toolbar .tb-btn, .chart-ctrls button, .tabs > button, .theme-toggle):is(.on, [aria-pressed="true"]) {
+[data-newspaper] .app :is(.toolbar .tb-btn, .chart-ctrls button, .tabs > button):is(.on, [aria-pressed="true"]) {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--bg);
 }
-[data-newspaper] .app :is(.toolbar .tb-btn, .tabs > button, .theme-toggle):hover { border-color: var(--accent); }
+[data-newspaper] .app :is(.toolbar .tb-btn, .tabs > button):hover { border-color: var(--accent); }
 [data-newspaper] .app .chart { background: var(--bg); }
 [data-newspaper] .side .newspaper-watchlist-heading {
   display: block;

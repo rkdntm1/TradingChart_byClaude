@@ -20,6 +20,7 @@ import mascotFarewellImage from './assets/mascot-farewell.png'
 import Tooltips from './components/Tooltips'
 import Watchlist from './components/Watchlist'
 import MarketIcon from './components/MarketIcon'
+import OptionPicker from './components/OptionPicker'
 import AccountDialog, { type AccountDialogMode, type AccountGate } from './components/AccountDialog'
 import BirthDetailsDialog from './components/BirthDetailsDialog'
 import TalkDialog from './components/TalkDialog'
@@ -48,6 +49,11 @@ import './newspaper.css'
 const query = new URLSearchParams(window.location.search)
 const chartPreview = query.get('style') === 'compact' || query.get('zones') === 'preview' || query.get('latest') === 'preview'
 const authFailed = query.has('error') || new URLSearchParams(window.location.hash.slice(1)).has('error')
+const THEMES = [
+  { id: 'newspaper', label: '신문 테마' },
+  { id: 'classic', label: '클래식 테마' },
+] as const
+type Theme = typeof THEMES[number]['id']
 
 function usePersisted<T extends string>(key: string, initial: T, fallbackKey?: string, store = browserPreferences) {
   const [value, setValue] = useState<T>(() => {
@@ -93,12 +99,11 @@ function LayoutIcon({ id }: { id: LayoutId }) {
 
 export default function App() {
   const account = useAccount()
-  const [theme, setTheme] = usePersisted<'classic' | 'newspaper'>('chartview:theme', 'classic')
-  const newspaper = theme === 'newspaper'
+  const [theme, setTheme] = usePersisted<Theme>('chartview:appearance', 'newspaper')
   useLayoutEffect(() => {
-    document.documentElement.toggleAttribute('data-newspaper', newspaper)
+    document.documentElement.toggleAttribute('data-newspaper', theme === 'newspaper')
     return () => document.documentElement.removeAttribute('data-newspaper')
-  }, [newspaper])
+  }, [theme])
   const [mode, setMode] = useState<AccountDialogMode | null>(authFailed ? 'login' : null)
   const [birthMode, setBirthMode] = useState<'account' | 'fortune' | null>(null)
   const [talk, setTalk] = useState<{ userId: string; mention?: TalkMention }>()
@@ -166,7 +171,7 @@ export default function App() {
   return <>
     <ChartView key={account.store ? account.user?.id : 'guest'}
       preferences={account.store ?? guestPreferences} signedIn={Boolean(account.store)}
-      newspaper={newspaper} onToggleTheme={() => setTheme(value => value === 'newspaper' ? 'classic' : 'newspaper')}
+      theme={theme} onThemeChange={setTheme}
       birth={birth} fortuneRequest={fortuneRequest} onPersonal={openBirthDetails}
       onFortune={account.user ? openFortune : undefined}
       onTalk={() => {
@@ -218,7 +223,7 @@ export default function App() {
   </>
 }
 
-function ChartView({ preferences, signedIn, newspaper, onToggleTheme, accountLabel, accountAvatar, onAccount, onLocked, birth, fortuneRequest, onFortune, onTalk, onPersonal, showFortune, mentions, mentionsUnavailable, mentionUserId, onTalkMention }: {
+function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, accountAvatar, onAccount, onLocked, birth, fortuneRequest, onFortune, onTalk, onPersonal, showFortune, mentions, mentionsUnavailable, mentionUserId, onTalkMention }: {
   birth?: BirthDetails
   fortuneRequest: number
   onFortune?: () => void
@@ -227,8 +232,8 @@ function ChartView({ preferences, signedIn, newspaper, onToggleTheme, accountLab
   showFortune: boolean
   preferences: Preferences
   signedIn: boolean
-  newspaper: boolean
-  onToggleTheme: () => void
+  theme: Theme
+  onThemeChange: (theme: Theme) => void
   accountLabel: string
   accountAvatar?: string | null
   mentions: TalkMention[]
@@ -514,14 +519,13 @@ function ChartView({ preferences, signedIn, newspaper, onToggleTheme, accountLab
               </div>
             </div>
           )}
-          <button type="button" className="tb-btn theme-toggle" aria-label="신문 테마" aria-pressed={newspaper}
-            title={newspaper ? '기본 테마로 돌아가기' : '신문 테마로 전환'} onClick={onToggleTheme}>
+          <OptionPicker label="테마 변경" className="theme-picker" value={theme} options={THEMES} onChange={onThemeChange}>
             <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
               <rect x="3" y="4" width="14" height="12" rx="1" />
               <path d="M6 7.5h8M6 11h3m2 0h3m-8 2.5h3m2 0h3" />
             </svg>
-            <span>신문 테마</span>
-          </button>
+            <span>테마 변경</span>
+          </OptionPicker>
           <button
             className={`bell ${alertsOpen ? 'on' : ''}`}
             data-alert-toggle
@@ -573,15 +577,12 @@ function ChartView({ preferences, signedIn, newspaper, onToggleTheme, accountLab
       <main className="main">
         <div className="toolbar">
           <div className="interval-strip" role="group" aria-label="시간봉">
-          {narrow ? <label className="mobile-interval-picker">
-            <span>시간봉</span>
-            <select className="tb-btn" value={interval} onChange={(event) => {
-              const next = INTERVALS.find(iv => iv.id === event.target.value)
-              if (next) setInterval(next.id)
-            }}>
-              {INTERVALS.map(iv => <option key={iv.id} value={iv.id}>{iv.label}</option>)}
-            </select>
-          </label> : INTERVALS.map((iv) => (
+          {narrow ? <OptionPicker label="시간봉" className="mobile-interval-picker" value={interval} options={INTERVALS} onChange={setInterval}>
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
+              <circle cx="8" cy="8" r="5.7" /><path d="M8 4.6v3.8h2.7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>{INTERVALS.find(iv => iv.id === interval)?.label}</span>
+          </OptionPicker> : INTERVALS.map((iv) => (
             <button
               key={iv.id}
               className={`tb-btn ${iv.id === interval ? 'on' : ''}`}
@@ -711,7 +712,7 @@ function ChartView({ preferences, signedIn, newspaper, onToggleTheme, accountLab
                   active={i === activeIndex}
                   sync={syncCharts === 'on' && count > 1 && !singleChart ? chartSync : undefined}
                   kind={chartKind}
-                  newspaper={newspaper}
+                  newspaper={theme === 'newspaper'}
                   mobileOptions={narrow && i === activeIndex && <div className="mobile-chart-options-primary">
                     {chartKindPicker('ctrl-btn')}
                     <button className="ctrl-btn" type="button" disabled={markets.length < 2} onClick={() => setCompareOpen(true)}>종목 비교</button>
