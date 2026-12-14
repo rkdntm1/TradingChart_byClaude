@@ -163,6 +163,9 @@ export default memo(function ChartMascot({ chartRef, seriesRef, candlesRef, inte
       if (before >= end) direction = -1
       if (!paused || offscreen) {
         const next = Math.max(start, Math.min(end, before + (paused ? 0 : direction * speed * elapsed)))
+        // Reverse at the clamped pixel edge before rounding through the candle index.
+        if (next === start) direction = 1
+        else if (next === end) direction = -1
         position = Math.max(0, Math.min(last, (next - left) * barsPerPixel))
       }
       const x = left + position / barsPerPixel
