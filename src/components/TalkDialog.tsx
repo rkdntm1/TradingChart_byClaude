@@ -308,7 +308,8 @@ function TalkComments({ postId, userId, now, ownProfile, onCountChange, targetCo
     }
   }
 
-  return <section className="talk-comments" aria-label="댓글">
+  return <section className="talk-comments" id={`talk-comments-${postId}`} aria-labelledby={`talk-comments-title-${postId}`}>
+    <h4 id={`talk-comments-title-${postId}`}>댓글</h4>
     <form onSubmit={submit}>
       <textarea aria-label="댓글 내용" placeholder="댓글을 입력해 주세요" rows={2}
         value={body} disabled={sending} onChange={event => setBody(event.target.value)} />
@@ -513,6 +514,7 @@ export default function TalkDialog({ userId, ownProfile, onEditProfile, onClose,
             {post.like_count}
           </button>
           <button type="button" className="tb-btn talk-comment-toggle" aria-expanded={openComments === post.id}
+            aria-controls={openComments === post.id ? `talk-comments-${post.id}` : undefined}
             aria-label={openComments === post.id ? '댓글 닫기' : `댓글 ${post.comment_count}개 열기`}
             onClick={() => setOpenComments(current => current === post.id ? null : post.id)}>
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
