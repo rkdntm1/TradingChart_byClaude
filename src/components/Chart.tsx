@@ -313,7 +313,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
   const [awayFromLatest, setAwayFromLatest] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const christmas = isChristmasSeason(now)
-  const showChristmasBackground = christmasBackground === 'auto' ? christmas : christmasBackground === 'on'
+  const showChristmasBackground = newspaper && (christmasBackground === 'auto' ? christmas : christmasBackground === 'on')
   const [groups, setGroups] = useState<IndicatorGroup[]>([])
   const [precision, setPrecision] = useState(0)
   const [legend, setLegend] = useState<Legend | null>(null)
@@ -854,7 +854,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
           draw: target => target.useMediaCoordinateSpace(({ context, mediaSize }) => {
             const top = mediaSize.width < 500 ? Math.min(27, mediaSize.height * .12) : 0
             context.save()
-            context.globalAlpha = newspaper ? (top ? .48 : .56) : .24
+            context.globalAlpha = top ? .48 : .56
             drawChartBackdrop(context, image, mediaSize.width, mediaSize.height - top, top)
             context.restore()
           }),
@@ -872,7 +872,7 @@ export default function Chart({ market, interval, indicators, preferences, signe
       image.onload = null
       if (attached && chartRef.current === chart) pane.detachPrimitive(primitive)
     }
-  }, [newspaper, showChristmasBackground])
+  }, [showChristmasBackground])
 
   useEffect(() => {
     const drawings = primRef.current
@@ -1651,8 +1651,10 @@ export default function Chart({ market, interval, indicators, preferences, signe
         <div id={optionsId} className="chart-options" role="group" aria-label="차트 옵션">
           {mobileOptions}
           <div className="chart-seasonal-options">
-            <button type="button" className={`ctrl-btn ${showChristmasBackground ? 'on' : ''}`} aria-pressed={showChristmasBackground}
-              onClick={() => onChristmasBackgroundChange(!showChristmasBackground)}>크리스마스 배경</button>
+            {newspaper && (
+              <button type="button" className={`ctrl-btn ${showChristmasBackground ? 'on' : ''}`} aria-pressed={showChristmasBackground}
+                onClick={() => onChristmasBackgroundChange(!showChristmasBackground)}>크리스마스 배경</button>
+            )}
             <div className="chart-snow-options" role="group" aria-label="눈 내림 범위">
               <span>눈 내림</span>
               {SNOWFALL_OPTIONS.map(({ id, label }) => (

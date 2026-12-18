@@ -336,7 +336,7 @@ export default function Watchlist({ preferences, signedIn, onFavoriteLocked, mar
   )
 
   const content = (
-    <aside className="side">
+    <aside className="side" id="chart-watchlist">
       {!onCloseSheet && <h2 className="newspaper-watchlist-heading">종목 목록</h2>}
       {onCloseSheet && <div className="ap-head">
         <b>종목 선택</b>
@@ -552,6 +552,7 @@ const Row = memo(function Row({ market, ticker, selected, highlighted, showSourc
         <MarketIcon symbol={market.base} stock={market.market.startsWith('US-')} />
         <div className="name">
           <button type="button" className="watchlist-open-market" aria-current={selected ? 'true' : undefined}
+            title={market.korean_name}
             aria-label={`${market.korean_name} ${pairLabel(market.market)} ${SOURCE_NAMES[market.source]}`}
             onClick={(event) => { event.stopPropagation(); onSelect(market) }}>
             {market.korean_name}

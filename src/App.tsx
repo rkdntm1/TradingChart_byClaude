@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import AlertPanel from './components/AlertPanel'
 import Chart, { type ChartKind } from './components/Chart'
 import ChartErrorBoundary from './components/ChartErrorBoundary'
@@ -46,6 +46,7 @@ import {
 } from './lib/market'
 import './App.css'
 import './newspaper.css'
+import './classic-workspace.css'
 
 const query = new URLSearchParams(window.location.search)
 const chartPreview = query.get('style') === 'compact' || query.get('zones') === 'preview' || query.get('latest') === 'preview'
@@ -70,6 +71,12 @@ function usePersisted<T extends string>(key: string, initial: T, fallbackKey?: s
 }
 
 const EMPTY: { id: string; price: number }[] = []
+const MIN_WATCHLIST_WIDTH = 320
+const MAX_WATCHLIST_WIDTH = 520
+
+function clampWatchlistWidth(width: number) {
+  return Math.min(MAX_WATCHLIST_WIDTH, Math.max(MIN_WATCHLIST_WIDTH, Math.round(width)))
+}
 
 /** True while the viewport is phone/tablet sized (matches the CSS breakpoint). */
 function useNarrow(query = '(max-width: 900px)') {
@@ -252,6 +259,10 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
   const [chartSync] = useState(() => new EventTarget())
   // Phones: only the active chart is mounted (no hidden charts holding data connections).
   const narrow = useNarrow()
+  const classicDesktop = theme === 'classic' && !narrow
+  const classicMobile = theme === 'classic' && narrow
+  const [classicWatchlist, setClassicWatchlist] = usePersisted<'shown' | 'hidden'>('chartview:classic-watchlist', 'shown')
+  const watchlistHidden = classicDesktop && classicWatchlist === 'hidden'
   const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi', undefined, preferences)
   const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on', undefined, preferences)
   const [showVolumeSpikes, setShowVolumeSpikes] = usePersisted<'on' | 'off'>('chartview:volume-spikes', 'on')
@@ -340,6 +351,14 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
   const [assetRankingsOpen, setAssetRankingsOpen] = useState(false)
   const [marketIndexesOpen, setMarketIndexesOpen] = useState(false)
   const [chartOnly, setChartOnly] = useState(false)
+  const [savedWatchlistWidth, setSavedWatchlistWidth] = usePersisted<string>('chartview:watchlist-width', '')
+  const [draggedWatchlistWidth, setDraggedWatchlistWidth] = useState<number>()
+  const watchlistDrag = useRef({ x: 0, width: 0 })
+  const canResizeWatchlist = !narrow && !watchlistHidden && !chartOnly
+  const defaultWatchlistWidth = classicDesktop ? 350 : 380
+  const watchlistWidth = clampWatchlistWidth(
+    draggedWatchlistWidth ?? (Number(savedWatchlistWidth) || defaultWatchlistWidth),
+  )
   const singleChart = narrow || chartOnly
   const chartKindPicker = (className: string) => (
     <select className={className} aria-label="차트 종류" value={chartKind} onChange={(event) => setChartKind(event.target.value as ChartKind)}>
@@ -367,7 +386,7 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
   const enterChartOnly = (index: number) => {
     if (index !== activeIndex) setActive(index)
     setChartOnly(true)
-    if (document.fullscreenEnabled && !document.fullscreenElement) {
+    if (!classicMobile && document.fullscreenEnabled && !document.fullscreenElement) {
       void document.documentElement.requestFullscreen().catch(() => {})
     }
   }
@@ -438,12 +457,78 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
     document.title = t ? `${formatPrice(t.trade_price, market)} ${pairLabel(market)} · V.C.` : 'V.C. — View Chart'
   }, [t, market])
 
+  const marketTools = (
+    <div className="topbar-market">
+      {!isUs && <div className="market-badges">
+        <MarketSentiment />
+        <KimchiPremium base={baseOf(market)} tickers={tickers} />
+      </div>}
+      <div className="market-social-actions">
+        {!isUs && <BitcoinFortune />}
+        {onFortune && <button type="button" className="bitcoin-fortune-trigger daily-fortune-trigger"
+          aria-haspopup="dialog" onClick={onFortune}>
+          <span className="fortune-pouch-icon" aria-hidden="true">福</span>
+          재물운
+        </button>}
+        <button type="button" className="tb-btn talk-trigger" aria-haspopup="dialog" onClick={onTalk}>Talk</button>
+        <button type="button" className="tb-btn asset-rankings-trigger" aria-haspopup="dialog"
+          onClick={() => setAssetRankingsOpen(true)}>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+            strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+            <path d="M2 13.5h12M4 10.5V8m4 2.5V5m4 5.5V2.5" />
+          </svg>
+          시총
+        </button>
+        <button type="button" className="tb-btn market-index-trigger" aria-haspopup="dialog"
+          onClick={() => setMarketIndexesOpen(true)}>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+            strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M2 2v11h12m-9-3 3-3 2 1 4-4" />
+          </svg>
+          도미
+        </button>
+      </div>
+    </div>
+  )
+  const marketStats = t && (
+    <div className="stats">
+      <div>
+        고가<b className="up">{formatPrice(t.high_price, market)}</b>
+      </div>
+      <div>
+        저가<b className="down">{formatPrice(t.low_price, market)}</b>
+      </div>
+      <div>
+        거래대금(24H)<b>{formatVolume(t.acc_trade_price_24h, market)}</b>
+      </div>
+    </div>
+  )
+
+  const symbolQuote = t && <>
+    <span className={`symbol-price ${cls}`}>{formatPrice(t.trade_price, market)}</span>
+    <span className={`symbol-change ${cls}`}>
+      {t.signed_change_rate === null || t.signed_change_price === null
+        ? '-'
+        : `${sign}${(t.signed_change_rate * 100).toFixed(2)}% ${sign}${formatPrice(t.signed_change_price, market, t.trade_price)}`}
+    </span>
+  </>
+  const symbolSession = session && (
+    <span
+      className={`mkt-status ${holiday ? 'closed' : session}`}
+      title={lastTrade ? `최근 체결 ${lastTrade} (한국 시간)` : undefined}
+    >
+      {holiday ? '휴장·거래 없음' : US_SESSION_LABEL[session]}
+      {lastTrade && <small> · 최근 체결 {lastTrade}</small>}
+    </span>
+  )
+
   return (
-    <div className={`app${chartOnly ? ' chart-only' : ''}`}>
+    <div className={`app${chartOnly ? ' chart-only' : ''}${classicDesktop ? ' classic-workspace' : ''}${classicMobile ? ' classic-mobile' : ''}${watchlistHidden ? ' watchlist-hidden' : ''}${canResizeWatchlist ? ' watchlist-resizable' : ''}`}
+      style={canResizeWatchlist ? { '--watchlist-width': `${watchlistWidth}px` } as CSSProperties : undefined}>
       <header className="topbar">
         <div className="brand">
           <img className="brand-mark" src={`${import.meta.env.BASE_URL}chartview-mark.svg?v=2`} width="24" height="24" alt="" />
-          V.C.
+          <span>V.C.</span>
         </div>
         <div className="symbol">
           {narrow ? (
@@ -457,71 +542,23 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
             {symbolTitle}
             <span className="symbol-code">{pairLabel(market)}</span>
           </>}
-          {session && (
-            <span
-              className={`mkt-status ${holiday ? 'closed' : session}`}
-              title={lastTrade ? `최근 체결 ${lastTrade} (한국 시간)` : undefined}
-            >
-              {holiday ? '휴장·거래 없음' : US_SESSION_LABEL[session]}
-              {lastTrade && <small> · 최근 체결 {lastTrade}</small>}
-            </span>
-          )}
-          {t && (
-            <>
-              <span className={`symbol-price ${cls}`}>{formatPrice(t.trade_price, market)}</span>
-              <span className={`symbol-change ${cls}`}>
-                {t.signed_change_rate === null || t.signed_change_price === null
-                  ? '-'
-                  : `${sign}${(t.signed_change_rate * 100).toFixed(2)}% ${sign}${formatPrice(t.signed_change_price, market, t.trade_price)}`}
-              </span>
-            </>
-          )}
+          {!classicMobile && symbolSession}
+          {!classicMobile && symbolQuote}
         </div>
-        <div className="topbar-market">
-          {!isUs && <div className="market-badges">
-            <MarketSentiment />
-            <KimchiPremium base={baseOf(market)} tickers={tickers} />
-          </div>}
-          <div className="market-social-actions">
-            {!isUs && <BitcoinFortune />}
-            {onFortune && <button type="button" className="bitcoin-fortune-trigger daily-fortune-trigger"
-              aria-haspopup="dialog" onClick={onFortune}>
-              <span className="fortune-pouch-icon" aria-hidden="true">福</span>
-              재물운
-            </button>}
-            <button type="button" className="tb-btn talk-trigger" aria-haspopup="dialog" onClick={onTalk}>Talk</button>
-            <button type="button" className="tb-btn asset-rankings-trigger" aria-haspopup="dialog"
-              onClick={() => setAssetRankingsOpen(true)}>
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-                strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                <path d="M2 13.5h12M4 10.5V8m4 2.5V5m4 5.5V2.5" />
-              </svg>
-              시총
-            </button>
-            <button type="button" className="tb-btn market-index-trigger" aria-haspopup="dialog"
-              onClick={() => setMarketIndexesOpen(true)}>
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-                strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M2 2v11h12m-9-3 3-3 2 1 4-4" />
-              </svg>
-              도미
-            </button>
+        {theme === 'classic' ? <details className="classic-market-menu">
+          <summary className="tb-btn">시장 메뉴</summary>
+          <div className="classic-market-panel">
+            {classicMobile && (t || session) && <div className="classic-mobile-quote">{symbolQuote}{symbolSession}</div>}
+            {marketTools}{marketStats}
           </div>
-        </div>
+        </details> : marketTools}
         <div className="top-right">
-          {t && (
-            <div className="stats">
-              <div>
-                고가<b className="up">{formatPrice(t.high_price, market)}</b>
-              </div>
-              <div>
-                저가<b className="down">{formatPrice(t.low_price, market)}</b>
-              </div>
-              <div>
-                거래대금(24H)<b>{formatVolume(t.acc_trade_price_24h, market)}</b>
-              </div>
-            </div>
-          )}
+          {theme === 'newspaper' && marketStats}
+          {classicDesktop && <button type="button" className="tb-btn classic-watchlist-toggle"
+            aria-controls="chart-watchlist" aria-expanded={!watchlistHidden}
+            onClick={() => setClassicWatchlist(value => value === 'shown' ? 'hidden' : 'shown')}>
+            {watchlistHidden ? '종목 목록 열기' : '종목 목록 접기'}
+          </button>}
           <OptionPicker label="테마 변경" className="theme-picker" value={theme} options={THEMES} onChange={onThemeChange}>
             <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
               <rect x="3" y="4" width="14" height="12" rx="1" />
@@ -543,11 +580,11 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
             </svg>
             {unreadCount > 0 && <span className="badge">{unreadCount}</span>}
           </button>
-          <button type="button" className="tb-btn account-trigger" aria-haspopup="dialog" onClick={onAccount}>
+          <button type="button" className="tb-btn account-trigger" aria-label={accountLabel} aria-haspopup="dialog" onClick={onAccount}>
             {accountAvatar ? <TalkAvatar path={accountAvatar} fallback="나" /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <circle cx="12" cy="8" r="3.5" /><path d="M5 20v-2a7 7 0 0 1 14 0v2" />
             </svg>}
-            {accountLabel}
+            <span>{accountLabel}</span>
           </button>
         </div>
       </header>
@@ -580,7 +617,7 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
       <main className="main">
         <div className="toolbar">
           <div className="interval-strip" role="group" aria-label="시간봉">
-          {narrow ? <OptionPicker label="시간봉" className="mobile-interval-picker" value={interval} options={INTERVALS} onChange={setInterval}>
+          {narrow || classicDesktop ? <OptionPicker label="시간봉" className="mobile-interval-picker" value={interval} options={INTERVALS} onChange={setInterval}>
             <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
               <circle cx="8" cy="8" r="5.7" /><path d="M8 4.6v3.8h2.7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -732,6 +769,35 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
         </div>
       </main>
 
+      {canResizeWatchlist && <div className="watchlist-divider" role="separator" tabIndex={0}
+        aria-label="종목 목록 너비 조절" aria-controls="chart-watchlist" aria-orientation="vertical"
+        aria-valuemin={MIN_WATCHLIST_WIDTH} aria-valuemax={MAX_WATCHLIST_WIDTH} aria-valuenow={watchlistWidth}
+        title="드래그하거나 좌우 방향키로 종목 목록 너비 조절"
+        onPointerDown={event => {
+          if (!event.isPrimary || event.button !== 0) return
+          event.preventDefault()
+          event.currentTarget.focus()
+          event.currentTarget.setPointerCapture(event.pointerId)
+          watchlistDrag.current = { x: event.clientX, width: watchlistWidth }
+          setDraggedWatchlistWidth(watchlistWidth)
+        }}
+        onPointerMove={event => {
+          if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+          const { x, width } = watchlistDrag.current
+          setDraggedWatchlistWidth(clampWatchlistWidth(width + x - event.clientX))
+        }}
+        onPointerUp={event => {
+          if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+          const { x, width } = watchlistDrag.current
+          if (x !== event.clientX) setSavedWatchlistWidth(String(clampWatchlistWidth(width + x - event.clientX)))
+        }}
+        onLostPointerCapture={() => setDraggedWatchlistWidth(undefined)}
+        onKeyDown={event => {
+          const change = event.key === 'ArrowLeft' ? 16 : event.key === 'ArrowRight' ? -16 : 0
+          if (!change) return
+          event.preventDefault()
+          setSavedWatchlistWidth(String(clampWatchlistWidth(watchlistWidth + change)))
+        }} />}
       <Watchlist
         preferences={preferences}
         signedIn={signedIn}
