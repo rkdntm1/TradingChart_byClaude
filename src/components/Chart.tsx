@@ -761,7 +761,31 @@ export default function Chart({ market, interval, indicators, preferences, signe
       const bounds = el.getBoundingClientRect()
       const x = event.clientX - bounds.left
       const y = event.clientY - bounds.top
-      if (x < chart.timeScale().width() || y < 0 || y >= chart.paneSize(0).height || !event.deltaY) return
+      if (!event.deltaY) return
+
+      const rsi = groupsRef.current.find(group => group.id === 'rsi')
+      const rsiBounds = rsi ? chart.panes()[rsi.pane]?.getHTMLElement()?.getBoundingClientRect() : undefined
+      if (!event.ctrlKey && rsi && rsiBounds && event.clientY >= rsiBounds.top && event.clientY < rsiBounds.bottom) {
+        event.preventDefault()
+        event.stopPropagation()
+        const scale = chart.priceScale('right', rsi.pane)
+        const range = scale.getVisibleRange()
+        if (!range) return
+        const span = range.to - range.from
+        if (!Number.isFinite(span) || span <= 0) return
+        const nextSpan = Math.max(5, Math.min(100, span * (event.deltaY < 0 ? 1 / 1.12 : 1.12)))
+        if (nextSpan === 100) {
+          scale.setAutoScale(true)
+          return
+        }
+        const pointerValue = rsi.series.at(-1)?.coordinateToPrice(event.clientY - rsiBounds.top)
+        const anchor = Math.max(0, Math.min(1, ((pointerValue ?? (range.from + span / 2)) - range.from) / span))
+        const from = Math.max(0, Math.min(100 - nextSpan, range.from + (span - nextSpan) * anchor))
+        scale.setVisibleRange({ from, to: from + nextSpan })
+        return
+      }
+
+      if (x < chart.timeScale().width() || y < 0 || y >= chart.paneSize(0).height) return
       event.preventDefault()
       event.stopPropagation()
       const scale = candles.priceScale()

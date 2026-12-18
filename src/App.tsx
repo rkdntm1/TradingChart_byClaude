@@ -46,7 +46,7 @@ import {
 } from './lib/market'
 import './App.css'
 import './newspaper.css'
-import './classic-workspace.css'
+import './chart-workspace.css'
 
 const query = new URLSearchParams(window.location.search)
 const chartPreview = query.get('style') === 'compact' || query.get('zones') === 'preview' || query.get('latest') === 'preview'
@@ -259,10 +259,10 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
   const [chartSync] = useState(() => new EventTarget())
   // Phones: only the active chart is mounted (no hidden charts holding data connections).
   const narrow = useNarrow()
-  const classicDesktop = theme === 'classic' && !narrow
-  const classicMobile = theme === 'classic' && narrow
-  const [classicWatchlist, setClassicWatchlist] = usePersisted<'shown' | 'hidden'>('chartview:classic-watchlist', 'shown')
-  const watchlistHidden = classicDesktop && classicWatchlist === 'hidden'
+  const [watchlistVisibility, setWatchlistVisibility] = usePersisted<'shown' | 'hidden'>(
+    'chartview:watchlist-visibility', 'shown', 'chartview:classic-watchlist',
+  )
+  const watchlistHidden = !narrow && watchlistVisibility === 'hidden'
   const [indicatorStr, setIndicatorStr] = usePersisted<string>('chartview:indicators', 'ma,rsi', undefined, preferences)
   const [showSwings, setShowSwings] = usePersisted<'on' | 'off'>('chartview:swings', 'on', undefined, preferences)
   const [showVolumeSpikes, setShowVolumeSpikes] = usePersisted<'on' | 'off'>('chartview:volume-spikes', 'on')
@@ -355,9 +355,8 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
   const [draggedWatchlistWidth, setDraggedWatchlistWidth] = useState<number>()
   const watchlistDrag = useRef({ x: 0, width: 0 })
   const canResizeWatchlist = !narrow && !watchlistHidden && !chartOnly
-  const defaultWatchlistWidth = classicDesktop ? 350 : 380
   const watchlistWidth = clampWatchlistWidth(
-    draggedWatchlistWidth ?? (Number(savedWatchlistWidth) || defaultWatchlistWidth),
+    draggedWatchlistWidth ?? (Number(savedWatchlistWidth) || 350),
   )
   const singleChart = narrow || chartOnly
   const chartKindPicker = (className: string) => (
@@ -386,7 +385,7 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
   const enterChartOnly = (index: number) => {
     if (index !== activeIndex) setActive(index)
     setChartOnly(true)
-    if (!classicMobile && document.fullscreenEnabled && !document.fullscreenElement) {
+    if (!narrow && document.fullscreenEnabled && !document.fullscreenElement) {
       void document.documentElement.requestFullscreen().catch(() => {})
     }
   }
@@ -523,7 +522,7 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
   )
 
   return (
-    <div className={`app${chartOnly ? ' chart-only' : ''}${classicDesktop ? ' classic-workspace' : ''}${classicMobile ? ' classic-mobile' : ''}${watchlistHidden ? ' watchlist-hidden' : ''}${canResizeWatchlist ? ' watchlist-resizable' : ''}`}
+    <div className={`app${chartOnly ? ' chart-only' : ''} ${narrow ? 'workspace-mobile' : 'workspace-desktop'}${watchlistHidden ? ' watchlist-hidden' : ''}${canResizeWatchlist ? ' watchlist-resizable' : ''}`}
       style={canResizeWatchlist ? { '--watchlist-width': `${watchlistWidth}px` } as CSSProperties : undefined}>
       <header className="topbar">
         <div className="brand">
@@ -542,21 +541,20 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
             {symbolTitle}
             <span className="symbol-code">{pairLabel(market)}</span>
           </>}
-          {!classicMobile && symbolSession}
-          {!classicMobile && symbolQuote}
+          {!narrow && symbolSession}
+          {!narrow && symbolQuote}
         </div>
-        {theme === 'classic' ? <details className="classic-market-menu">
+        <details className="workspace-market-menu">
           <summary className="tb-btn">시장 메뉴</summary>
-          <div className="classic-market-panel">
-            {classicMobile && (t || session) && <div className="classic-mobile-quote">{symbolQuote}{symbolSession}</div>}
+          <div className="workspace-market-panel">
+            {narrow && (t || session) && <div className="workspace-market-quote">{symbolQuote}{symbolSession}</div>}
             {marketTools}{marketStats}
           </div>
-        </details> : marketTools}
+        </details>
         <div className="top-right">
-          {theme === 'newspaper' && marketStats}
-          {classicDesktop && <button type="button" className="tb-btn classic-watchlist-toggle"
+          {!narrow && <button type="button" className="tb-btn workspace-watchlist-toggle"
             aria-controls="chart-watchlist" aria-expanded={!watchlistHidden}
-            onClick={() => setClassicWatchlist(value => value === 'shown' ? 'hidden' : 'shown')}>
+            onClick={() => setWatchlistVisibility(value => value === 'shown' ? 'hidden' : 'shown')}>
             {watchlistHidden ? '종목 목록 열기' : '종목 목록 접기'}
           </button>}
           <OptionPicker label="테마 변경" className="theme-picker" value={theme} options={THEMES} onChange={onThemeChange}>
@@ -617,21 +615,12 @@ function ChartView({ preferences, signedIn, theme, onThemeChange, accountLabel, 
       <main className="main">
         <div className="toolbar">
           <div className="interval-strip" role="group" aria-label="시간봉">
-          {narrow || classicDesktop ? <OptionPicker label="시간봉" className="mobile-interval-picker" value={interval} options={INTERVALS} onChange={setInterval}>
+          <OptionPicker label="시간봉" className="mobile-interval-picker" value={interval} options={INTERVALS} onChange={setInterval}>
             <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
               <circle cx="8" cy="8" r="5.7" /><path d="M8 4.6v3.8h2.7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span>{INTERVALS.find(iv => iv.id === interval)?.label}</span>
-          </OptionPicker> : INTERVALS.map((iv) => (
-            <button
-              key={iv.id}
-              className={`tb-btn ${iv.id === interval ? 'on' : ''}`}
-              aria-pressed={iv.id === interval}
-              onClick={() => setInterval(iv.id)}
-            >
-              {iv.label}
-            </button>
-          ))}
+          </OptionPicker>
           </div>
           <span className="sep" />
           <div className="chart-analysis-tools">
